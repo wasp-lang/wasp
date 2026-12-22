@@ -74,9 +74,7 @@ In the DSL, a `route` points to a `page` by name. In the Wasp Spec, `route` take
       name: "todoApp",
       title: "ToDo App",
       wasp: { version: "^0.24.0" },
-      spec: [
-        route("MainRoute", "/", page(MainPage, { authRequired: true })),
-      ],
+      spec: [route("MainRoute", "/", page(MainPage, { authRequired: true }))],
     });
     ```
 
@@ -144,7 +142,10 @@ The DSL's `httpRoute: (GET, "/path")` becomes the first two arguments of `api`.
   <TabItem value="after" label="Wasp Spec">
     ```ts title="main.wasp.ts"
     import { api, apiNamespace, app } from "@wasp/spec";
-    import { barBaz, barNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
+    import {
+      barBaz,
+      barNamespaceMiddlewareFn,
+    } from "./src/apis" with { type: "ref" };
 
     export default app({
       // ...
@@ -199,36 +200,9 @@ The DSL's `perform: { fn, executorOptions }` is flattened: `fn` becomes the firs
 
 ### CRUD
 
-<Tabs sideBySide>
-  <TabItem value="before" label="Wasp DSL">
-    ```wasp title="main.wasp"
-    crud tasks {
-      entity: Task,
-      operations: {
-        getAll: {},
-        create: { overrideFn: import { createTask } from "@src/actions" }
-      }
-    }
-    ```
-  </TabItem>
-  <TabItem value="after" label="Wasp Spec">
-    ```ts title="main.wasp.ts"
-    import { app, crud } from "@wasp/spec";
-    import { createTask } from "./src/actions" with { type: "ref" };
-
-    export default app({
-      // ...
-      spec: [
-        crud("tasks", "Task", {
-          getAll: {},
-          create: { overrideFn: createTask },
-        }),
-      ],
-    });
-    ```
-
-  </TabItem>
-</Tabs>
+:::note
+Wasp no longer supports Automatic CRUD, so `crud` declarations have no Wasp Spec equivalent. Replace them with regular Queries and Actions by following the [Automatic CRUD migration guide](./crud.md).
+:::
 
 ### Top-level config: `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`
 
@@ -377,9 +351,9 @@ Wasp validates the Wasp Spec support files during migration, including the requi
 
 8. Rewrite your config:
 
-   You can use the mapping above. Top-level concerns (e.g. `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`) become keys of the `app({ ... })` object; pages, routes, queries, actions, APIs, jobs, and CRUDs go into the `spec` property.
+   You can use the mapping above. Top-level concerns (e.g. `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`) become keys of the `app({ ... })` object; pages, routes, queries, actions, APIs, and jobs go into the `spec` property.
 
-9. Run your app with `wasp start`. If everything is correct, your app should behave exactly as before.
+9. Run your app with `wasp dev`. If everything is correct, your app should behave exactly as before.
 
 :::note
 At some points, when the Spec needs to be regenerated, Wasp will tell you to run `wasp install` before being able to start the app. Usually, this might happen when upgrading Wasp versions, running `wasp clean`, or removing the `node_modules` folder.

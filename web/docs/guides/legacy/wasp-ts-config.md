@@ -1,6 +1,6 @@
 ---
 title: Migrating from the Wasp TS Config in 0.24
-description: Wasp 0.24 retired the class-based TS Config (new App) for the function-based Wasp Spec. Convert the app, specifications, imports, APIs, jobs and CRUD.
+description: Wasp 0.24 retired the class-based TS Config (new App) for the function-based Wasp Spec. Convert the app, specifications, imports, APIs and jobs.
 sidebar_label: "Wasp TS Config"
 comments: true
 ---
@@ -46,10 +46,7 @@ In the TS Config you could only reference your code with import objects (`{ impo
 
     export default app({
       // ...
-      spec: [
-        route("MainRoute", "/", page(MainPage)),
-        query(getTasks),
-      ],
+      spec: [route("MainRoute", "/", page(MainPage)), query(getTasks)],
     });
     ```
 
@@ -72,7 +69,7 @@ See the [Wasp Spec documentation](../../features/spec.md#splitting-your-spec-int
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Creating an app           | `new App(name, { ... });`                                                                                                                         | `app({ name, ..., spec: [...] });`                                                                                                      |
 | Configuring the app       | `app.auth(...);` <br/> `app.server(...);` <br/> `app.client(...);` <br/> `app.db(...);` <br/> `app.emailSender(...);` <br/> `app.webSocket(...);` | <pre>app(\{<br/> auth: ...,<br/> server: ...,<br/> client: ...,<br/> db: ...,<br/> emailSender: ...,<br/> webSocket: ...,<br/>});</pre> |
-| Adding app specifications | `app.route(...);` <br/> `app.query(...);` <br/> `app.action(...);` <br/> etc                                                                      | <pre>app(\{<br/> spec: [<br/> route(...),<br/> query(...),<br/> action(...),<br/> ]<br/>});</pre>                                       |
+| Adding app specifications | `app.route(...);` <br/> `app.query(...);` <br/> `app.action(...);` <br/> etc.                                                                     | <pre>app(\{<br/> spec: [<br/> route(...),<br/> query(...),<br/> action(...),<br/> ]<br/>});</pre>                                       |
 | Imports                   | `{ import, from }`                                                                                                                                | `import { ... } from "./src/..." with { type: "ref" };`                                                                                 |
 | Package name              | `wasp-config`                                                                                                                                     | `@wasp/spec`                                                                                                                         |
 
@@ -144,7 +141,10 @@ See the [Wasp Spec documentation](../../features/spec.md#splitting-your-spec-int
   <TabItem value="after" label="Wasp Spec">
     ```ts title="main.wasp.ts"
     import { api, apiNamespace, app } from "@wasp/spec";
-    import { barBaz, barNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
+    import {
+      barBaz,
+      barNamespaceMiddlewareFn,
+    } from "./src/apis" with { type: "ref" };
 
     export default app({
       // ...
@@ -197,36 +197,9 @@ See the [Wasp Spec documentation](../../features/spec.md#splitting-your-spec-int
 
 ### CRUD
 
-<Tabs sideBySide>
-  <TabItem value="before" label="TS Config">
-    ```ts title="main.wasp.ts"
-    app.crud("tasks", {
-      entity: "Task",
-      operations: {
-        getAll: {},
-        create: { overrideFn: { import: "createTask", from: "@src/actions" } },
-      },
-    });
-    ```
-  </TabItem>
-  <TabItem value="after" label="Wasp Spec">
-    ```ts title="main.wasp.ts"
-    import { app, crud } from "@wasp/spec";
-    import { createTask } from "./src/actions" with { type: "ref" };
-
-    export default app({
-      // ...
-      spec: [
-        crud("tasks", "Task", {
-          getAll: {},
-          create: { overrideFn: createTask },
-        }),
-      ],
-    });
-    ```
-
-  </TabItem>
-</Tabs>
+:::note
+Wasp no longer supports Automatic CRUD, so `app.crud()` calls have no Wasp Spec equivalent. Replace them with regular Queries and Actions by following the [Automatic CRUD migration guide](./crud.md).
+:::
 
 ### Top-level config: `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`
 
@@ -385,7 +358,7 @@ Wasp validates the Wasp Spec support files during migration, including the requi
           head: ["<link rel='icon' href='/favicon.ico' />"],
           spec: [
             // ...
-          ]
+          ],
         });
         ```
 
@@ -396,7 +369,7 @@ Wasp validates the Wasp Spec support files during migration, including the requi
     While previously we accepted any `*.wasp.ts` file name, with the Wasp Spec the entry file must be named `main.wasp.ts`. You can still split the rest of your config across other `*.wasp.ts` files.
     :::
 
-6.  Run your app with `wasp start`. If everything is correct, your app should behave exactly as before.
+6.  Run your app with `wasp dev`. If everything is correct, your app should behave exactly as before.
 
 :::note
 At some points, when the Spec needs to be regenerated, Wasp will tell you to run `wasp install` before being able to start the app. Usually, this might happen when upgrading Wasp versions, running `wasp clean`, or removing the `node_modules` folder.

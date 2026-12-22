@@ -1,8 +1,8 @@
 module Generator.FileDraft.CopyFileDraftTest where
 
 import Fixtures.Paths (systemSPRoot)
-import qualified Generator.MockWriteableMonad as Mock
-import qualified StrongPath as SP
+import Generator.MockWritableMonad qualified as Mock
+import StrongPath qualified as SP
 import Test.Hspec
 import Wasp.Generator.FileDraft
 
@@ -12,9 +12,9 @@ spec_CopyFileDraft = do
     it "Creates new file by copying existing file" $ do
       let mock = write dstDir fileDraft
       let mockLogs = Mock.getMockLogs mock Mock.defaultMockConfig
-      Mock.createDirectoryIfMissing_calls mockLogs
+      mockLogs.createDirectoryIfMissing_calls
         `shouldBe` [(True, SP.toFilePath $ SP.parent expectedDstPath)]
-      Mock.copyFile_calls mockLogs
+      mockLogs.copyFile_calls
         `shouldBe` [(SP.toFilePath expectedSrcPath, SP.toFilePath expectedDstPath)]
   where
     (dstDir, dstPath, srcPath) =

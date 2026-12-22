@@ -31,17 +31,17 @@ where
 
 import Control.Monad (forM_, void)
 import Control.Monad.IO.Class (liftIO)
-import qualified Data.Aeson as Aeson
-import qualified Data.ByteString.Lazy as BSL
+import Data.Aeson qualified as Aeson
+import Data.ByteString.Lazy qualified as BSL
 import Data.List (isSuffixOf)
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as TE
+import Data.Text qualified as T
+import Data.Text.Encoding qualified as TE
 import E2E.Assertions (assertOutputContains)
 import E2E.Command (Command, nodeModulesBin, waspCli, withEnv, withoutEnv)
 import E2E.Files (readJsonFile, replaceInFile, writeToFile)
 import E2E.Process (ProcessResult, run, runExpectingFailure)
 import E2E.TestM (TestM, failTest, getWorkingDir, inDirectory, resolvePath)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (canonicalizePath, doesDirectoryExist, listDirectory, renameDirectory)
 import System.FilePath ((</>))
 import Wasp.Cli.Command.CreateNewProject.ProjectDescription (parseWaspProjectNameIntoAppName)

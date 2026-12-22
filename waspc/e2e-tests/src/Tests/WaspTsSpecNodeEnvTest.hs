@@ -1,6 +1,6 @@
 module Tests.WaspTsSpecNodeEnvTest (test_waspTsSpecNodeEnv) where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import E2E
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 

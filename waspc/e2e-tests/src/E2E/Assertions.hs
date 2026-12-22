@@ -20,7 +20,7 @@ where
 
 import Control.Monad (unless)
 import Control.Monad.IO.Class (liftIO)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import E2E.Command (Command)
 import E2E.Process (ExpectedExit (..), ProcessResult (..), RunningProcess, failOnUnexpectedExit, failWithResult, readResult, runExpectingFailure, waitForExit)
 import E2E.TestM (TestM, failTest, resolvePath)
@@ -47,7 +47,7 @@ assertStdoutContains expectedText result =
 assertFailsWithoutInteractiveTerminal :: String -> Command -> TestM ()
 assertFailsWithoutInteractiveTerminal commandName cmd = do
   result <- runExpectingFailure cmd
-  assertOutputContains "stdin is not an interactive terminal" result
+  assertOutputContains "it isn't running in an interactive terminal" result
   assertOutputContains (T.pack $ "Usage: " ++ commandName) result
 
 -- | Waits for the process to exit, but at most for the given number of

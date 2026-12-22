@@ -1,6 +1,3 @@
-{-# LANGUAGE DeriveLift #-}
-{-# LANGUAGE FlexibleInstances #-}
-
 module Wasp.SemanticVersion.VersionBound
   ( HasVersionBounds (..),
     VersionBound (..),
@@ -19,9 +16,9 @@ module Wasp.SemanticVersion.VersionBound
   )
 where
 
-import qualified Language.Haskell.TH.Quote as TH
-import qualified Language.Haskell.TH.Syntax as TH
-import qualified Text.Parsec as P
+import Language.Haskell.TH.Quote qualified as TH
+import Language.Haskell.TH.Syntax qualified as TH
+import Text.Parsec qualified as P
 import Wasp.SemanticVersion.Version (Version (..), lowestVersion, versionParser)
 import Wasp.Util.TH (quasiQuoterFromParser)
 
@@ -90,7 +87,7 @@ vi = quasiQuoterFromParser parseInterval
 
 class HasVersionBounds a where
   -- | Returns lower and upper version bounds of the interval of valid versions.
-  -- Interval of valid versions defined by these bounds may or may not be discontinous.
+  -- Interval of valid versions defined by these bounds may or may not be discontinuous.
   -- Pre-release versions inside the bounds may still be invalid, see `isVersionInRangeExpression`.
   versionBounds :: a -> VersionInterval
 

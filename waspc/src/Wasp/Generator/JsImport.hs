@@ -8,11 +8,11 @@ module Wasp.Generator.JsImport
 where
 
 import Data.Aeson (KeyValue ((.=)), object)
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
 import StrongPath (Dir, Path, Posix, Rel, (</>))
-import qualified StrongPath as SP
-import qualified Wasp.AppSpec.ExtImport as EI
+import StrongPath qualified as SP
+import Wasp.AppSpec.ExtImport qualified as EI
 import Wasp.Generator.Common (GeneratedAppComponentSrcDir, dropExtensionFromImportPath)
 import Wasp.JsImport
   ( JsImport (..),
@@ -60,10 +60,10 @@ jsImportToImportJson = maybe notDefinedImportJsonData mkImportJsonData
 extImportToRelativeSrcImportFromViteExecution :: EI.ExtImport -> JsImport
 extImportToRelativeSrcImportFromViteExecution extImport@(EI.ExtImport extImportName extImportPath _) =
   JsImport
-    { _kind = ValueImport,
-      _path = RelativeImportPath importPath,
-      _name = importName,
-      _importAlias = Just $ getAliasedExtImportIdentifier extImport
+    { kind = ValueImport,
+      path = RelativeImportPath importPath,
+      name = importName,
+      importAlias = Just $ getAliasedExtImportIdentifier extImport
     }
   where
     importName = extImportNameToJsImportName extImportName

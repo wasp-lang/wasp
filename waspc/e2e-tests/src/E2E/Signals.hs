@@ -1,5 +1,4 @@
 {-# LANGUAGE CPP #-}
-{-# LANGUAGE TupleSections #-}
 
 -- | Sending and handling signals, in IO. Test steps that send them are in
 -- "E2E.Process".
@@ -22,8 +21,10 @@ import Control.Monad (void)
 import Data.IORef (atomicModifyIORef', newIORef)
 import System.IO (hPutStrLn, stderr)
 import System.IO.Error (isDoesNotExistError, isPermissionError)
-import qualified System.Posix.Signals as Posix
+import System.Posix.Signals qualified as Posix
 #endif
+
+{- HLINT ignore "Avoid restricted function" -}
 
 data Signal = SIGINT | SIGTERM | SIGHUP | SIGKILL
   deriving (Show)

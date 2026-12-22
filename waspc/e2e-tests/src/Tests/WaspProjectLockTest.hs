@@ -1,10 +1,10 @@
 module Tests.WaspProjectLockTest (test_waspProjectLock) where
 
 import Control.Monad (void)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import E2E
 import NeatInterpolation (trimming)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WatcherStatus (..))
 import Wasp.Project.Common (dotWaspDirInWaspProjectDir)
@@ -30,6 +30,25 @@ test_waspProjectLock =
           releaseLock lockHolder
           -- The lock died with its holder, so the next command just works.
           wasp ["clean"],
+      -- The lock holder starts a child process (`npm install`, stalled by the
+      -- preinstall hook). If the holder is killed with SIGKILL, it can't clean
+      -- up, so the child keeps running as an orphan. The child must not have
+      -- inherited the lock file descriptor, otherwise it would keep holding
+      -- the lock and block other Wasp commands.
+      test "succeed-after-lock-holder-is-killed-while-its-child-keeps-running" $
+        withNewWaspProject minimalStarterTemplate $ do
+          lockHolder <- startLockHolder
+          lockHolderPid <- getWaspPidFromLockFile
+          orphanPid <- run (program "pgrep" ["-P", show lockHolderPid]) >>= firstStdoutLine
+          signalPid SIGKILL lockHolderPid
+          waitUntilExited lockHolder
+          -- The lock died with its holder, even though the orphan is still running.
+          wasp ["clean"]
+          isProcessRunning orphanPid `shouldReturn` True
+          -- Lets the orphan finish, so that it doesn't write to the test's dir
+          -- while it's being deleted.
+          writeToFile releaseLockSignalFile ""
+          waitUntil "the orphan exits" settleTimeoutSeconds $ not <$> isProcessRunning orphanPid,
       test "succeed-with-leftover-lock-file" $
         withNewWaspProject minimalStarterTemplate $ do
           -- A lock file whose owner died: the file exists, but no process
@@ -40,7 +59,7 @@ test_waspProjectLock =
           wasp ["clean"]
           -- `.wasp` holds the lock file we wrote, so it's only gone if `wasp clean` ran.
           assertDirectoryDoesNotExist $ SP.fromRelDir dotWaspDirInWaspProjectDir,
-      -- We can't run a real watcher (e.g. `wasp start`) here, so we fake one:
+      -- We can't run a real watcher (e.g. `wasp dev`) here, so we fake one:
       -- we hold the lock with a stalled `wasp install` (see the first test),
       -- and then rewrite the lock file on its behalf, to go through the
       -- statuses a watcher reports.
@@ -83,6 +102,11 @@ test_waspProjectLock =
     -- into the lock file.
     lockHolderMessage :: Int -> T.Text -> T.Text
     lockHolderMessage lockHolderPid message = "A Wasp command (PID " <> T.pack (show lockHolderPid) <> ") " <> message
+
+isProcessRunning :: String -> TestM Bool
+isProcessRunning pid = do
+  result <- runAllowingFailure (program "ps" ["-p", pid]) {timeoutSeconds = settleTimeoutSeconds}
+  return $ result.exitCode == ExitSuccess
 
 -- | Starts a real `wasp install`, which acquires the project lock and then runs
 -- `npm install`, which a preinstall hook stalls until 'releaseLock' (or until

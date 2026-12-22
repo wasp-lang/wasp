@@ -1,7 +1,7 @@
 module Tests.WaspBuildStartTest (test_waspBuildStart) where
 
 import Data.Char (toLower)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import E2E
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Project.Common (makeAppUniqueId)

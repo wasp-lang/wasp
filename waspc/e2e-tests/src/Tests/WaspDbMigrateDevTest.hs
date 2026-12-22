@@ -22,6 +22,19 @@ test_waspDbMigrateDev =
           appendToFile prismaSchemaFile taskPrismaModel
           waspDbMigrateDev migrationName
           assertMigrationExists,
+      dockerTest "start-and-stop-postgresql-dev-db" $
+        withNewWaspProject minimalStarterTemplate $ do
+          setDbToPostgres
+          appendToFile prismaSchemaFile taskPrismaModel
+          devDbDockerNames <- getDevDbDockerNames
+          registerCleanupStep $ removeDevDbContainerAndVolume devDbDockerNames
+          dbPort <- allocatePort
+          wasp ["db", "migrate-dev", "--name", migrationName, "--db-port", show dbPort]
+            >>= assertOutputContains devDbStartingMessage
+          waitUntilDevDbContainerIsGone devDbDockerNames
+          -- Fails if we derived the names wrong, or if a container still uses it.
+          docker ["volume", "rm", devDbDockerNames.volumeName]
+          assertMigrationExists,
       -- Wasp's DB connection check runs `prisma db execute --stdin`, which
       -- reads its stdin to the end. It used to inherit Wasp's stdin, so when
       -- that was a pipe nobody wrote to or closed, the check hung forever.

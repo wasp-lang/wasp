@@ -5,7 +5,7 @@ sidebar_position: 1
 sidebar_label: About these guides
 ---
 
-# Wasp guides
+# Guides
 
 The guides in this section will walk you through common scenarios you'll encounter when building real-world apps with Wasp. They're more hands-on and to-the-point than the main docs. Pick the one that matches what you're trying to do and follow along!
 

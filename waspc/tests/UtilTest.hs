@@ -3,9 +3,9 @@ module UtilTest where
 import Control.DeepSeq
 import Control.Exception (evaluate)
 import Data.Aeson (object, toJSON, (.=))
-import qualified Data.Aeson as Aeson
-import qualified Data.Map as Map
-import qualified Data.Time as T
+import Data.Aeson qualified as Aeson
+import Data.Map qualified as Map
+import Data.Time qualified as T
 import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Util
@@ -20,6 +20,16 @@ spec_camelToKebabCase = do
   where
     camel ~> kebab = it (camel ++ " -> " ++ kebab) $ do
       camelToKebabCase camel `shouldBe` kebab
+
+spec_camelToSnakeCase :: Spec
+spec_camelToSnakeCase = do
+  "foobar" ~> "foobar"
+  "getLinks" ~> "get_links"
+  "getLinkStats" ~> "get_link_stats"
+  "s3Folder" ~> "s3_folder"
+  where
+    camel ~> snake = it (camel ++ " -> " ++ snake) $ do
+      camelToSnakeCase camel `shouldBe` snake
 
 spec_kebabToCamelCase :: Spec
 spec_kebabToCamelCase = do

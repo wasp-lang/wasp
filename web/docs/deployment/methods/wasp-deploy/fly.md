@@ -20,16 +20,16 @@ To deploy to Fly.io using Wasp CLI:
 
 1. Create a [Fly.io](https://fly.io/) account
 
-1. Fly requires you to add a payment method before you can deploy more than two Fly apps. To deploy Wasp apps, you need three Fly apps: the client, the server, and the database.
+1. Add a payment method and [upgrade from Fly's Free plan](https://docs.fly.io/about/free-plan), since a Wasp app needs more machines than it allows.
 
-2. Install the [`fly` CLI](https://fly.io/docs/hands-on/install-flyctl/) on your machine.
+2. Install the [`fly` CLI](https://docs.fly.io/flyctl/install) on your machine.
 
 ## Deploying
 
 Using the Wasp CLI, you can easily deploy a new app to [Fly.io](https://fly.io) with just a single command:
 
 ```shell
-wasp deploy fly launch my-wasp-app dfw
+wasp deploy fly launch my-wasp-app iad
 ```
 
 <small>
@@ -42,7 +42,7 @@ Two things to keep in mind:
 
 1. If your account is a member of **more than one organization** on Fly.io, you will need to specify under which one you want to execute the command. To do that, provide an additional `--org <org-slug>` option. You can find out the names (slugs) of your organizations by running `fly orgs list`.
 
-The `launch` command uses the app basename `my-wasp-app` and deploy it to the `dfw` region (`dfw` is short for _Dallas, Texas (US)_). Read more about [Fly.io regions](#flyio-regions).
+The `launch` command uses the app basename `my-wasp-app` and deploys it to the `iad` region (`iad` is short for _Ashburn, Virginia (US)_). Read more about [Fly.io regions](#flyio-regions).
 
 The basename is used to create all three app tiers, resulting in three separate apps in your Fly dashboard:
 
@@ -130,7 +130,7 @@ Your app should now be available both at the root domain `https://mycoolapp.com`
 
 :::caution CORS Configuration
 
-Using the `www` and `non-www` domains at the same time will require you to update your CORS configuration to allow both domains. You'll need to provide [custom CORS configuration](https://gist.github.com/infomiho/5ca98e5e2161df4ea78f76fc858d3ca2) in your server app to allow requests from both domains.
+Using the `www` and `non-www` domains at the same time will require you to update your CORS configuration to allow both domains. You'll need to provide [custom CORS configuration](../../../guides/configuration/cors-multiple-domains.md) in your server app to allow requests from both domains.
 
 :::
 
@@ -152,7 +152,7 @@ If your app requires any other server-side environment variables (like social au
 If you've added any [client-side environment variables](../../../advanced/env-vars.md#client-env-vars) to your app, pass them to the terminal session before running a deployment command, for example:
 
 ```shell
-REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app dfw
+REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app iad
 ```
 
 or
@@ -175,10 +175,10 @@ Then you can run `npm run deploy` to deploy your app.
 
 ## Fly.io Regions
 
-> Fly.io runs applications physically close to users: in datacenters around the world, on servers we run ourselves. You can currently deploy your apps in 34 regions, connected to a global Anycast network that makes sure your users hit our nearest server, whether they’re in Tokyo, São Paolo, or Frankfurt.
+> Fly.io runs applications physically close to users: in datacenters around the world, on servers we run ourselves. You can deploy apps in regions worldwide, so your users in Tokyo, São Paulo, or Amsterdam connect to the nearest server through our global Anycast network.
 
 <small>
-  Read more on [Fly.io regions in the Fly docs](https://fly.io/docs/reference/regions/).
+  Read more on [Fly.io regions in the Fly docs](https://docs.fly.io/reference/regions).
 </small>
 
 You can find the list of all available Fly regions by running:
@@ -192,7 +192,7 @@ fly platform regions
 If you have multiple organizations, you can specify a `--org` option. For example:
 
 ```shell
-wasp deploy fly launch my-wasp-app dfw --org hive
+wasp deploy fly launch my-wasp-app iad --org hive
 ```
 
 ## Building Locally
@@ -203,11 +203,29 @@ If you want to build locally, supply the `--build-locally` option to `wasp deplo
 
 #### Using a custom PostgreSQL database
 
-Wasp creates new Fly.io databases with PostgreSQL 18, the same major version Wasp uses during development. It uses the `flyio/postgres-flex:18` image. If your app needs another PostgreSQL image, for example, to add an extension such as PostGIS, use `--db-image <docker-image>`.
+Wasp creates new Fly.io databases with PostgreSQL 18, the same major version Wasp uses during development. It uses the `flyio/postgres-flex:18` image, which already includes PostGIS, so you only need to [enable the extension](../../../features/data/prisma-file.md#postgresql-extensions). If your app needs another PostgreSQL image, for example, to add an extension such as pgvector, use `--db-image <docker-image>`.
 
 Your custom PostgreSQL image must be compatible with Fly.io, as their platform has some requirements to work properly. Since these requirements are not readily documented, an easy way to ensure compatibility is to base your custom image off the official Fly.io PostgreSQL image: [`flyio/postgres-flex`](https://hub.docker.com/r/flyio/postgres-flex).
 
-We have crafted a small guide on [how to create a custom Docker image with PostGIS or pgvector for Fly.io](https://gist.github.com/cprecioso/e19e883138241c1a446f48d6187aae75). You can also use it as a starting point to create your own images with other extensions.
+For example, this image adds pgvector:
+
+```dockerfile title="postgres.Dockerfile"
+# Fly.io only has amd64 machines.
+FROM --platform=linux/amd64 flyio/postgres-flex:18
+
+RUN apt-get update -y \
+  && apt-get install -y postgresql-$PG_MAJOR_VERSION-pgvector \
+  && apt-get clean -y
+```
+
+Build the image and push it to a public registry like Docker Hub, so Fly.io can pull it:
+
+```shell
+docker login
+docker build --file postgres.Dockerfile --tag <dockerhub-username>/<image-name> --push .
+```
+
+Then pass `<dockerhub-username>/<image-name>` as the `--db-image`.
 
 :::tip
 You only need to specify the Docker image once, when creating the database:
@@ -257,7 +275,7 @@ wasp deploy fly deploy
 If you are deploying an app that requires any other environment variables (like social auth secrets), you can set them with the `--server-secret` option:
 
 ```
-wasp deploy fly launch my-wasp-app dfw --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
+wasp deploy fly launch my-wasp-app iad --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
 ```
 
 ##### Client
@@ -265,10 +283,10 @@ wasp deploy fly launch my-wasp-app dfw --server-secret GOOGLE_CLIENT_ID=<...> --
 If you've added any [client-side environment variables](../../../advanced/env-vars.md#client-env-vars) to your app, pass them to the terminal session before running the `launch` command, for example:
 
 ```shell
-REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app dfw
+REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app iad
 ```
 
-<CustomServerUrlOption provider="fly" command="launch" example="my-wasp-app dfw" />
+<CustomServerUrlOption provider="fly" command="launch" example="my-wasp-app iad" />
 
 ### `setup`
 

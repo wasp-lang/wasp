@@ -87,8 +87,6 @@ const WALKTHROUGH_STEPS: WalkthroughStep[] = [
         <p>
           <InlineCode>wasp db studio</InlineCode> opens Prisma Studio, where you
           can browse and edit your database, like the users you just created.
-          Stop <InlineCode>wasp start</InlineCode> before running it, since only
-          one Wasp command can work on a project at a time.
         </p>
       </>
     ),

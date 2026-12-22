@@ -10,7 +10,7 @@ where
 import Data.Function (on)
 import Data.Functor ((<&>))
 import Data.List (nubBy)
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
 import Wasp.Psl.Ast.Common (Name)
 
 -- | Represents a config block in the PSL.
@@ -32,8 +32,8 @@ import Wasp.Psl.Ast.Common (Name)
 --   The config block would be `ConfigBlock Datasource "db" [ ... ]`.
 data ConfigBlock = ConfigBlock
   { _type :: ConfigBlockType,
-    _name :: Name,
-    _keyValuePairs :: [KeyValuePair]
+    name :: Name,
+    keyValuePairs :: [KeyValuePair]
   }
   deriving (Show, Eq)
 
@@ -57,11 +57,11 @@ overrideKeyValuePairs :: [(String, Psl.Argument.Expression)] -> ConfigBlock -> C
 overrideKeyValuePairs
   overridePairs
   (ConfigBlock configBlockType name originalKeyValues) =
-    ConfigBlock configBlockType name overridenKeyValues
+    ConfigBlock configBlockType name overriddenKeyValues
     where
       configBlockPairs =
         originalKeyValues
           <&> (\(KeyValuePair key value) -> (key, value))
-      overridenKeyValues =
+      overriddenKeyValues =
         nubBy ((==) `on` fst) (overridePairs ++ configBlockPairs)
           <&> uncurry KeyValuePair

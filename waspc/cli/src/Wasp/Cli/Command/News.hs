@@ -7,7 +7,7 @@ module Wasp.Cli.Command.News
     -- The module fetches the news from a remote URL and shows them
     -- to the user. It has two modes of operation. Wasp either:
     --   - Shows all news entries when the user runs `wasp news`.
-    --   - Shows news entries it deems relevant every now and then during `wasp start`.
+    --   - Shows news entries it deems relevant every now and then during `wasp dev`.
     --
     -- The news are published through https://github.com/wasp-lang/wasp-news.
     -- Check the repo's README for more details.
@@ -21,7 +21,7 @@ import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Maybe (isJust)
 import System.Environment (lookupEnv)
-import Wasp.Cli.Command (Command, CommandError (..))
+import Wasp.Cli.Command (Command, CommandError (..), getConsole)
 import Wasp.Cli.Command.News.Fetching (fetchNews, fetchNewsWithTimeout)
 import Wasp.Cli.Command.News.Listing
   ( NewsListing (..),
@@ -29,17 +29,19 @@ import Wasp.Cli.Command.News.Listing
     shouldWaspListMustSeeNews,
   )
 import Wasp.Cli.Command.News.LocalNewsState (loadLocalNewsState)
+import Wasp.Cli.Console (Console)
 import Wasp.Util (checkIfOnCi, whenM)
 
 news :: Command ()
 news = do
   newsEntries <- either (throwError . CommandError "Getting Wasp news failed") pure =<< liftIO fetchNews
+  console <- getConsole
   liftIO $ do
     localNewsState <- loadLocalNewsState
-    listNews localNewsState $ UserListingAllNews newsEntries
+    listNews console localNewsState $ UserListingAllNews newsEntries
 
-fetchAndListMustSeeNewsIfDue :: IO ()
-fetchAndListMustSeeNewsIfDue = do
+fetchAndListMustSeeNewsIfDue :: Console -> IO ()
+fetchAndListMustSeeNewsIfDue console = do
   isWaspNewsDisabled <- isJust <$> lookupEnv "WASP_AUTO_NEWS_DISABLE"
   isOnCi <- checkIfOnCi
   unless (isWaspNewsDisabled || isOnCi) $ do
@@ -50,4 +52,4 @@ fetchAndListMustSeeNewsIfDue = do
         -- and we don't want to confuse the user.
         Left _err -> return ()
         Right newsEntries ->
-          listNews localNewsState $ WaspListingMustSeeNews newsEntries
+          listNews console localNewsState $ WaspListingMustSeeNews newsEntries

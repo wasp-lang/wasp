@@ -6,27 +6,28 @@ where
 import Control.Monad.Except (throwError)
 import System.Exit (ExitCode)
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (Command, CommandError (CommandError), require)
+import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole, require)
 import Wasp.Cli.Command.BuildStart.ArgumentsParser (buildStartArgsParser)
 import Wasp.Cli.Command.BuildStart.Client (buildClient, startClient)
 import Wasp.Cli.Command.BuildStart.Config (BuildStartConfig (..), makeBuildStartConfig)
 import Wasp.Cli.Command.BuildStart.Server (buildServer, startServer)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (analyze)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
 import Wasp.Cli.Command.Require.GeneratedApp (GeneratedAppIsProduction (GeneratedAppIsProduction))
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
+import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.ProjectRunConfig (showRunConfigUrls)
 import Wasp.Cli.Util.Parser (withArguments)
-import qualified Wasp.Job as Job
-import qualified Wasp.Message as Msg
+import Wasp.Job qualified as Job
+import Wasp.Message qualified as Msg
 import Wasp.Util (checkExitSuccess)
 
 buildStart :: Arguments -> Command ()
 buildStart = withArguments buildStartArgsParser $ \args -> do
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
   GeneratedAppIsProduction _ <- require
 
   InWaspProject waspProjectDir <- require
@@ -46,15 +47,15 @@ buildStart = withArguments buildStartArgsParser $ \args -> do
 
 buildAndStartServerAndClient :: AppSpec -> BuildStartConfig -> Command ()
 buildAndStartServerAndClient appSpec config = do
-  cliSendMessageC $ Msg.Start "Building client..."
-  Job.run (Job.prefixWith Job.WebApp $ buildClient config)
-    >>= throwOnExitFailure "Building client failed." "Building the client"
-  cliSendMessageC $ Msg.Success "Client built."
+  console <- getConsole
 
-  cliSendMessageC $ Msg.Start "Building server..."
-  Job.run (Job.prefixWith Job.Server $ buildServer config)
-    >>= throwOnExitFailure "Building server failed." "Building the server"
-  cliSendMessageC $ Msg.Success "Server built."
+  runTaskC "Building client..." "Client built." $
+    Job.run console.writeRawOutput (Job.prefixWith Job.WebApp $ buildClient config)
+      >>= throwOnExitFailure "Building client failed." "Building the client"
+
+  runTaskC "Building server..." "Server built." $
+    Job.run console.writeRawOutput (Job.prefixWith Job.Server $ buildServer config)
+      >>= throwOnExitFailure "Building server failed." "Building the server"
 
   cliSendMessageC $ Msg.Start "Starting client and server..."
   cliSendMessageC
@@ -62,7 +63,7 @@ buildAndStartServerAndClient appSpec config = do
     $ showRunConfigUrls appSpec config.projectRunConfig
 
   clientOrServerExitCode <-
-    Job.run $
+    Job.run console.writeRawOutput $
       Job.race
         (Job.prefixWith Job.WebApp $ startClient config)
         (Job.prefixWith Job.Server $ startServer config)

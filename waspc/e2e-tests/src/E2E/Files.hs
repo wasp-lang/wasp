@@ -15,17 +15,17 @@ where
 import Control.Monad (forM_, unless)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Reader (asks)
-import qualified Data.Aeson as Aeson
-import qualified Data.ByteString as BS
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as TE
+import Data.Aeson qualified as Aeson
+import Data.ByteString qualified as BS
+import Data.Text qualified as T
+import Data.Text.Encoding qualified as TE
 import E2E.Command (program)
 import E2E.Process (ProcessResult (..), RunningProcess, failIfExited, failWithOutput, run)
 import E2E.SuiteEnv (TestSuiteEnv (..))
 import E2E.TestM (TestEnv (..), TestM, failTest, inDirectory, resolvePath)
 import E2E.Wait (pollUntil)
 import System.Directory (createDirectoryIfMissing, doesFileExist, removeFile, removePathForcibly)
-import qualified System.Directory as Directory
+import System.Directory qualified as Directory
 import System.FilePath (takeDirectory, (</>))
 
 -- | Creates or overwrites the file, along with any missing parent directories.

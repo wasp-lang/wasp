@@ -20,7 +20,8 @@ where
 import Data.Functor ((<&>))
 import Data.List (intercalate)
 import Data.Maybe (catMaybes)
-import qualified Data.Time as T
+import Data.Text qualified as Text
+import Data.Time qualified as T
 import Wasp.Cli.Command.News.Core (NewsEntry (..), NewsLevel (..))
 import Wasp.Cli.Command.News.Display (showNewsEntry)
 import Wasp.Cli.Command.News.LocalNewsState
@@ -32,7 +33,9 @@ import Wasp.Cli.Command.News.LocalNewsState
     wasLastListingMoreThanNHoursAgo,
     wasNewsEntrySeen,
   )
-import qualified Wasp.Util.Interactive as Interactive
+import Wasp.Cli.Console (Console (..))
+import Wasp.Cli.Console.Prompter qualified as Prompter
+import Wasp.Util.IO.Process (OutputStream (Stdout))
 import Wasp.Util.TextStyle (styleCode)
 
 shouldWaspListMustSeeNews :: LocalNewsState -> IO Bool
@@ -70,9 +73,9 @@ getNewsToMarkAsSeen localState listing = case listing of
     -- explicitly.
     | otherwise -> []
 
-listNews :: LocalNewsState -> NewsListing -> IO ()
-listNews localState listing = do
-  putStrLn $ intercalate "\n\n" $ catMaybes [newsListingStr, messageForUser]
+listNews :: Console -> LocalNewsState -> NewsListing -> IO ()
+listNews console localState listing = do
+  console.writeRawOutput Stdout . Text.pack . (++ "\n") $ intercalate "\n\n" $ catMaybes [newsListingStr, messageForUser]
 
   shouldMarkNewsAsSeen <-
     if isConfirmationRequired localState listing
@@ -87,14 +90,14 @@ listNews localState listing = do
     messageForUser = showMessageForUser localState listing
 
     getConfirmationFromUser =
-      Interactive.getInteractiveTerminal >>= \case
-        -- Without an interactive terminal we can't ask, so we don't assume the
-        -- user has seen the news.
+      case console.prompter of
+        -- Without a prompter we can't ask, so we don't assume the user has
+        -- seen the news.
         Nothing -> return False
-        Just terminal ->
-          Interactive.tryGettingConfirmationWithTimeout
-            terminal
-            "\nThere are critical annoucements above. Please confirm you've read them by typing 'y'"
+        Just prompter ->
+          Prompter.tryGettingConfirmationWithTimeout
+            prompter
+            "\nThere are critical announcements above. Please confirm you've read them by typing 'y'"
             "y"
             10
             <&> either (const False) (const True)

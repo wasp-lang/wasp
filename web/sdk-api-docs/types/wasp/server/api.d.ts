@@ -9,7 +9,7 @@
  * `auth: false` in its spec.
  *
  * To make sure Wasp generates the types, add your `api`s to the Wasp Spec
- * first, and keep `wasp start` running.
+ * first, and keep `wasp dev` running.
  *
  * @module
  */
@@ -140,7 +140,7 @@ type AuthenticatedApiContext<Entities> = {
   /**
    * The Prisma API for each Entity in the API's spec, keyed by the Entity's
    * name. For example, `context.entities.Task` exposes `prisma.task` from
-   * [Prisma's CRUD API](https://www.prisma.io/docs/orm/prisma-client/queries/crud).
+   * [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud).
    *
    * @see [Using Entities in APIs](https://wasp.sh/docs/features/apis#using-entities-in-apis)
    */

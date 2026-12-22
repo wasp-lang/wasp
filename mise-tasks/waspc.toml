@@ -76,14 +76,6 @@ run = "cabal test wasp-cli-tests --test-option=--hide-successes"
 hide = true
 run = "pnpm --filter @wasp/wasp-app-runner run build"
 
-["test:kitchen-sink"]
-description = "Executes only kitchen-sink e2e tests. Installs deps first if needed."
-depends = ["build-wasp-app-runner"]
-dir = "examples/kitchen-sink"
-env.WASP_CLI_CMD = "{{vars.wasp_cli_dev}}"
-env.WASP_APP_RUNNER_CLI_CMD = "{{vars.wasp_app_runner_cli}}"
-run = ["{{vars.wasp_cli_dev}} install", "npm run test"]
-
 ["test:starters"]
 description = "Executes only starter templates e2e tests. Installs deps first if needed."
 depends = ["build-wasp-app-runner"]
@@ -114,13 +106,29 @@ depends = ["check:*", "hlint", "stan"]
 description = "Runs static code analysis on the code, generating stan.html. Builds the project first if needed."
 dir = "waspc"
 raw_args = true
+depends = ["stan:check-compatibility"]
 run = ["cabal build all --enable-tests --enable-benchmarks", "stan report"]
+
+["stan:check-compatibility"]
+description = "Checks that Stan was built with the project's GHC version."
+shell = "bash -c"
+# Stan reads GHC's .hie files, so it must be built with our GHC version. mise
+# keeps the old Stan build after a GHC upgrade if the Stan version is the same.
+run = """
+stan_ghc=$(stan +RTS --info | sed -n 's/.*"GHC version", "\\(.*\\)").*/\\1/p')
+project_ghc=$(ghc --numeric-version)
+if [ "$stan_ghc" != "$project_ghc" ]; then
+  echo "Stan was built with GHC $stan_ghc, but the project uses GHC $project_ghc." >&2
+  echo "Rebuild it with: mise install --force mise-cabal:stan" >&2
+  exit 1
+fi
+"""
 
 [hlint]
 description = "Runs linter on the codebase."
 dir = "waspc"
 raw_args = true
-run = "hlint ."
+run = "hlint . -j"
 
 [format]
 description = "Runs all code formatters (ormolu, cabal-gild, prettier) and formats the code in place."

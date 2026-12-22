@@ -1,6 +1,4 @@
-{-# LANGUAGE TemplateHaskell #-}
 -- Needed by generateFromJsonInstanceForDecl (TH)
-{-# LANGUAGE TypeApplications #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
 
 module Wasp.AppSpec.Core.Decl.JSON where
@@ -10,7 +8,6 @@ import Wasp.AppSpec.Api ()
 import Wasp.AppSpec.ApiNamespace ()
 import Wasp.AppSpec.App ()
 import Wasp.AppSpec.Core.Decl.JSON.TH (generateFromJsonInstanceForDecl)
-import Wasp.AppSpec.Crud ()
 import Wasp.AppSpec.Entity ()
 import Wasp.AppSpec.Job ()
 import Wasp.AppSpec.Page ()

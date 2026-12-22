@@ -103,7 +103,7 @@ async function deployServer(
 
   // NOTE: Deploy is not expected to update the toml file, but doing this just in case.
   // However, if it does and we fail to copy it back, we would be in an inconsistent state.
-  // TOOD: Consider how to best handle this situation across all operations.
+  // TODO: Consider how to best handle this situation across all operations.
   copyLocalServerTomlToProject(deploymentInstructions.tomlFilePaths);
 
   waspSays("Server has been deployed!");
@@ -127,7 +127,7 @@ async function deployClient(
   await buildClient(serverUrl, deploymentInstructions.cmdOptions);
 
   // Creates the necessary Dockerfile for deploying static websites to Fly.io.
-  // Adds dummy .dockerignore to supress CLI question.
+  // Adds dummy .dockerignore to suppress CLI question.
   // Ref: https://fly.io/docs/languages-and-frameworks/static/
   const dockerfileContents = `
 		FROM pierrezemb/gostatic

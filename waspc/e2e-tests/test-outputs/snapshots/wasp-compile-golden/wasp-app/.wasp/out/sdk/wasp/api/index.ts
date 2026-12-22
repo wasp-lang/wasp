@@ -1,7 +1,7 @@
 import ky from 'ky'
 import { config } from '../client/config.js'
-import { getSessionId, clearSessionId } from '@wasp/lib-sdk-core/browser'
-export { getSessionId, setSessionId, clearSessionId, removeLocalUserData, handleApiError } from '@wasp/lib-sdk-core/browser'
+import { getSessionId, clearSessionId } from '@wasp/lib-client'
+export { getSessionId, setSessionId, clearSessionId, removeLocalUserData, handleApiError } from '@wasp/lib-client'
 
 // PUBLIC API
 /**
@@ -14,6 +14,9 @@ export { getSessionId, setSessionId, clearSessionId, removeLocalUserData, handle
  */
 export const api = ky.extend({
   prefix: config.apiUrl,
+  // Operations can legitimately take a long time, so we don't time out by
+  // default. Callers can still pass `timeout`.
+  timeout: false,
   hooks: {
     beforeRequest: [
       ({ request }) => {

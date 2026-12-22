@@ -7,9 +7,9 @@ module Wasp.ExternalConfig.Npm.PackageJson.DepValidators
   )
 where
 
-import qualified Data.Map as M
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
-import qualified Wasp.Validator as V
+import Data.Map qualified as M
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
+import Wasp.Validator qualified as V
 
 data DependencyType = Runtime | Development deriving (Show)
 
@@ -99,7 +99,7 @@ withOverride :: P.PackageName -> (Bool -> V.Validator P.PackageJson) -> V.Valida
 withOverride pkgName innerValidator pkgJson =
   innerValidator isOverridden pkgJson
   where
-    isOverridden = maybe False (M.member pkgName) $ P.overriddenDeps =<< P.wasp pkgJson
+    isOverridden = maybe False (M.member pkgName) $ P.overriddenDeps =<< pkgJson.wasp
 
 -- | Runs the validator on a specific dependency of the given PackageJson
 -- record, setting the appropriate path for errors.

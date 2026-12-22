@@ -1,8 +1,8 @@
 module Tests.WaspNewTest (test_waspNew) where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import E2E
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (basicStarterTemplate, minimalStarterTemplate)
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Generator.DbGenerator.Common (dbRootDirInGeneratedAppDir)

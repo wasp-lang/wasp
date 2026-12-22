@@ -7,8 +7,8 @@ where
 
 import Control.Arrow (left)
 import Text.Megaparsec (choice, eof, errorBundlePretty, many)
-import qualified Text.Megaparsec as Megaparsec
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
+import Text.Megaparsec qualified as Megaparsec
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
 import Wasp.Psl.Parser.Common (Parser, SourceCode, whiteSpace)
 import Wasp.Psl.Parser.ConfigBlock (configBlock)
 import Wasp.Psl.Parser.Enum (enum)
@@ -25,7 +25,7 @@ schema = do
   -- We need to ONLY consume the leading whitespace here, because we use
   -- Megaparsec's lexeme parsers in the sub-parsers (model, enum, configBlock)
   -- which consume the (trailing) whitespace themselves. It's a bit of an
-  -- implict behaviour that we need to be aware of.
+  -- implicit behaviour that we need to be aware of.
   whiteSpace
   elements <- many $ withCtx block
   -- We want to throw and if there is any source code left after parsing the schema.

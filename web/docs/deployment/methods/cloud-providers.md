@@ -29,10 +29,8 @@ We have step-by-step guides for deploying your Wasp app to some of the most popu
 
 <CardLink to="../../guides/deployment/cloud-providers/render" kind="guide" title="Deploying Wasp on Render" description="Uses Render, Blueprint (IaC)" />
 
-<CardLink to="../../guides/deployment/cloud-providers/zerops" kind="guide" title="Deploying Wasp on Zerops" description="One-click recipe deploys client, server, and PostgreSQL" />
-
-If your desired provider isn't on the list, no worries, you can still deploy your app  - it just means we don't yet have a step-by-step guide for you to follow.
-Feel free to [open a PR](https://github.com/wasp-lang/wasp/new/release/web/docs/guides/deployment/cloud-providers) if you'd like to write one yourself :)
+If your desired provider isn't on the list, no worries, you can still deploy your app - it just means we don't yet have a step-by-step guide for you to follow.
+Check the community guides in [awesome-wasp](https://github.com/wasp-lang/awesome-wasp), and feel free to add one there if you'd like to write it yourself :)
 
 ## Manual deployment
 
@@ -66,7 +64,7 @@ To run the server in production, deploy this Docker image to a hosting provider 
 
 Check the [required server env variables](../env-vars.md#server-env-vars) and make sure they are set up for your server.
 
-While these are the general instructions on deploying the server anywhere, we also have more detailed instructions for chosen providers below, so check that out for more guidance if you are deploying to one of those providers.
+While these are the general instructions on deploying the server anywhere, we also have more detailed [guides](#guides) for some providers, so check them out if you are deploying to one of those providers.
 
 ### 3. Deploying the Web Client
 
@@ -78,4 +76,4 @@ Since the result of building is just a bunch of static files, you can now deploy
 
 ### 4. Deploying the Database
 
-Any PostgreSQL database will do, as long as you provide the server with the correct `DATABASE_URL` env var and ensure that the database is accessible from the server.
+Any PostgreSQL database will do, as long as you provide the server with the correct `DATABASE_URL` env var and ensure that the database is accessible from the server. If your database provider gives you a pooled and a direct connection string, read [Connection poolers](../database.md#connection-poolers) to choose which one to use.

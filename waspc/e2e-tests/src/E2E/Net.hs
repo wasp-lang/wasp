@@ -1,5 +1,3 @@
-{-# LANGUAGE TypeApplications #-}
-
 -- | Waiting for processes to open and close their ports.
 module E2E.Net
   ( waitUntilListening,
@@ -20,7 +18,7 @@ import E2E.TestM (TestM, failTest)
 import E2E.Wait (pollUntil, settleTimeoutSeconds, waitUntil)
 import Foreign.C.Error (Errno (..), eADDRNOTAVAIL, eAFNOSUPPORT, eCONNREFUSED, eCONNRESET, eNETUNREACH)
 import GHC.IO.Exception (IOException (ioe_errno))
-import qualified Network.Socket as Socket
+import Network.Socket qualified as Socket
 
 -- | Waits until something listens on all of the ports. Fails the test with the
 -- process's output if it exits first or the ports don't open in time.
@@ -32,7 +30,7 @@ waitUntilListening runningProcess ports seconds = do
   unless isEverythingListening $
     failWithOutput runningProcess ("didn't open ports " ++ show ports ++ " within " ++ show seconds ++ "s")
 
--- | How long a Wasp command that serves an app (e.g. `wasp start`, `wasp
+-- | How long a Wasp command that serves an app (e.g. `wasp dev`, `wasp
 -- studio`) may take to listen on its ports, `npm install` included.
 appStartTimeoutSeconds :: Int
 appStartTimeoutSeconds = 5 * 60
@@ -55,7 +53,7 @@ waitUntilNotListening ports =
 -- | Stops the process like Ctrl+C in a terminal does, by interrupting its
 -- whole process group, and waits until it's stopped (see 'waitUntilStopped').
 --
--- For commands that don't take the project lock. The tests of `wasp start`
+-- For commands that don't take the project lock. The tests of `wasp dev`
 -- read Wasp's PID from the lock to signal only Wasp, but these commands don't
 -- write it. So this only checks that interrupting everything stops everything,
 -- and not that Wasp stops the processes it started.

@@ -3,7 +3,7 @@ module Tests.SnapshotTests.WaspBuildSnapshotTest (test_waspBuildSnapshot) where
 import Control.Monad (void)
 import E2E
 import NeatInterpolation (trimming)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 
@@ -66,8 +66,8 @@ writeDeterministicViteConfig =
               ...options,
               skipSelf: true,
             });
-            // Let Vite process @wasp/lib-sdk-core so its component CSS is included in the snapshot.
-            if (resolved?.id.includes("/node_modules/@wasp/lib-sdk-core/")) return null;
+            // Let Vite process @wasp/lib-client so its component CSS is included in the snapshot.
+            if (resolved?.id.includes("/node_modules/@wasp/lib-client/")) return null;
             if (resolved && resolved.id.includes("/node_modules/")) {
               // We externalize the module
               return { id: source, external: true };

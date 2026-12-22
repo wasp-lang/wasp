@@ -14,13 +14,13 @@ import Control.Concurrent (forkIOWithUnmask)
 import Control.Concurrent.STM (STM, TVar, atomically, modifyTVar', newTVarIO, readTVar)
 import Control.Exception (finally)
 import Control.Monad (unless)
-import qualified Data.ByteString as BS
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as TE
-import qualified Data.Text.Encoding.Error as TE
+import Data.ByteString qualified as BS
+import Data.Text qualified as T
+import Data.Text.Encoding qualified as TE
+import Data.Text.Encoding.Error qualified as TE
 import E2E.TestM (TestLog, writeToLog)
 import System.IO (BufferMode (NoBuffering), Handle, hClose, hSetBuffering)
-import qualified System.Process.Typed as TP
+import System.Process.Typed qualified as TP
 import UnliftIO.Exception (catchAny)
 
 data Stream = Stdout | Stderr

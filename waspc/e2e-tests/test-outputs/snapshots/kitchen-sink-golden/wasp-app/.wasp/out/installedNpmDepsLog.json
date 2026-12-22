@@ -48,7 +48,7 @@
                 },
                 {
                     "name": "react-router",
-                    "version": "^8.0.1"
+                    "version": "^8.5.3"
                 },
                 {
                     "name": "tailwind-merge",
@@ -68,10 +68,14 @@
                 },
                 {
                     "name": "zod",
-                    "version": "^4.3.6"
+                    "version": "^4.6.7"
                 }
             ],
             "devDependencies": [
+                {
+                    "name": "@modelcontextprotocol/client",
+                    "version": "^2.4.0"
+                },
                 {
                     "name": "@playwright/test",
                     "version": "1.64.1"
@@ -150,7 +154,7 @@
                 },
                 {
                     "name": "vite",
-                    "version": "^8.1.0"
+                    "version": "^8.4.0"
                 },
                 {
                     "name": "vitest",
@@ -192,7 +196,7 @@
             },
             {
                 "name": "react-router",
-                "version": "^8.0.1"
+                "version": "^8.5.3"
             },
             {
                 "name": "react-hook-form",
@@ -200,7 +204,7 @@
             },
             {
                 "name": "superjson",
-                "version": "^2.2.1"
+                "version": "^2.2.3"
             },
             {
                 "name": "@vitejs/plugin-react",
@@ -216,15 +220,15 @@
             },
             {
                 "name": "nodemailer",
-                "version": "^8.0.1"
+                "version": "^10.6.3"
             },
             {
                 "name": "socket.io",
-                "version": "^4.6.1"
+                "version": "^4.8.4"
             },
             {
                 "name": "socket.io-client",
-                "version": "^4.6.1"
+                "version": "^4.8.4"
             },
             {
                 "name": "@socket.io/component-emitter",
@@ -236,15 +240,23 @@
             },
             {
                 "name": "zod",
-                "version": "^4.3.6"
+                "version": "^4.6.7"
             },
             {
                 "name": "@wasp/lib-auth",
                 "version": "file:../../libs/auth/wasp-lib-auth-0.27.0.tgz"
             },
             {
+                "name": "@wasp/lib-client",
+                "version": "file:../../libs/client/wasp-lib-client-0.27.0.tgz"
+            },
+            {
                 "name": "@wasp/lib-sdk-core",
                 "version": "file:../../libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
+            },
+            {
+                "name": "@wasp/lib-server",
+                "version": "file:../../libs/server/wasp-lib-server-0.27.0.tgz"
             },
             {
                 "name": "@wasp/lib-test-utils",
@@ -253,6 +265,10 @@
             {
                 "name": "@wasp/lib-vite-ssr",
                 "version": "file:../../libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
+            },
+            {
+                "name": "@wasp/lib-mcp",
+                "version": "file:../../libs/mcp/wasp-lib-mcp-0.27.0.tgz"
             }
         ],
         "devDependencies": [
@@ -279,16 +295,12 @@
             {
                 "name": "@types/react-dom",
                 "version": "^19.2.3"
-            },
-            {
-                "name": "@types/nodemailer",
-                "version": "^8.0.0"
             }
         ],
         "peerDependencies": [
             {
                 "name": "vite",
-                "version": "^8.1.0"
+                "version": "^8.4.0"
             }
         ]
     },
@@ -299,24 +311,8 @@
                 "version": "^4.0.0"
             },
             {
-                "name": "@wasp/lib-auth",
-                "version": "file:../libs/auth/wasp-lib-auth-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-sdk-core",
-                "version": "file:../libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-test-utils",
-                "version": "file:../libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-vite-ssr",
-                "version": "file:../libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
-            },
-            {
                 "name": "cookie-parser",
-                "version": "~1.4.6"
+                "version": "~1.4.7"
             },
             {
                 "name": "cors",
@@ -340,11 +336,19 @@
             },
             {
                 "name": "socket.io",
-                "version": "^4.6.1"
+                "version": "^4.8.4"
             },
             {
                 "name": "superjson",
-                "version": "^2.2.1"
+                "version": "^2.2.3"
+            },
+            {
+                "name": "@wasp/lib-auth",
+                "version": "file:../libs/auth/wasp-lib-auth-0.27.0.tgz"
+            },
+            {
+                "name": "@wasp/lib-mcp",
+                "version": "file:../libs/mcp/wasp-lib-mcp-0.27.0.tgz"
             }
         ],
         "devDependencies": [
@@ -378,7 +382,7 @@
             },
             {
                 "name": "rollup",
-                "version": "^4.9.6"
+                "version": "^4.69.3"
             },
             {
                 "name": "rollup-plugin-esbuild",

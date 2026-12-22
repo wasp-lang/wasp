@@ -1,7 +1,7 @@
 module Tests.WaspBuildTest (test_waspBuild) where
 
 import E2E
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Tests.Fixtures (starterMainPageFile, userCodeTypeError, userCodeTypeErrorMessage)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)

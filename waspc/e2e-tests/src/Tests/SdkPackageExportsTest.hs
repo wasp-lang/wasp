@@ -1,5 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module Tests.SdkPackageExportsTest (test_sdkPackageExports) where
 
@@ -7,11 +6,11 @@ import Control.Monad (filterM)
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (FromJSON)
 import Data.List (isInfixOf, isSuffixOf, stripPrefix)
-import qualified Data.Map as Map
+import Data.Map qualified as Map
 import Data.Maybe (fromMaybe)
 import E2E
 import GHC.Generics (Generic)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (doesDirectoryExist, doesFileExist)
 import System.FilePath (dropTrailingPathSeparator, (</>))
 import Tests.Fixtures (withKitchenSinkProject)
@@ -44,7 +43,8 @@ assertSdkPackageExportsExist = do
   brokenExports `shouldBe` []
 
 newtype SdkPackageJson = SdkPackageJson {exports :: Map.Map String FilePath}
-  deriving (Generic, FromJSON)
+  deriving stock (Generic)
+  deriving anyclass (FromJSON)
 
 exportTargetExists :: FilePath -> FilePath -> IO Bool
 exportTargetExists sdkPackageDir exportTarget =

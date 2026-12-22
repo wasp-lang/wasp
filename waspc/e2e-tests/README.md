@@ -76,16 +76,16 @@ e2e-tests/
 Tests are written in Haskell using the `E2E` module (`src/E2E.hs`):
 
 ```haskell
-test_waspStart :: TestTree
-test_waspStart =
+test_waspDev :: TestTree
+test_waspDev =
   testGroup
-    "wasp-start"
-    [ test "fail-outside-project" $ waspFailsOutsideProject ["start"],
+    "wasp-dev"
+    [ test "fail-outside-project" $ waspFailsOutsideProject ["dev"],
       test "succeed-compiled-project" $
         withNewWaspProject minimalStarterTemplate $ do
           wasp ["compile"]
           ports <- allocateAppPorts
-          app <- startInBackground $ waspCli ["start", "--client-port", show ports.clientPort, "--server-port", show ports.serverPort]
+          app <- startInBackground $ waspCli ["dev", "--client-port", show ports.clientPort, "--server-port", show ports.serverPort]
           waitUntilListening app (appPortList ports) appStartTimeoutSeconds
           getWaspPidFromLockFile >>= signalPid SIGINT
           waitUntilStopped app (appPortList ports)
@@ -105,7 +105,7 @@ test_waspNewSnapshot = snapshotTest "wasp-new" $ createWaspProject minimalStarte
 ## Running tests
 
 - `mise run test:waspc:e2e` runs all tests.
-- `mise run test:waspc:e2e "<pattern>"` runs tests matching a [pattern](https://github.com/UnkindPartition/tasty#patterns), e.g. `"/wasp-start/"`.
+- `mise run test:waspc:e2e "<pattern>"` runs tests matching a [pattern](https://github.com/UnkindPartition/tasty#patterns), e.g. `"/wasp-dev/"`.
 - `mise run test:waspc:e2e:accept-all` creates or updates all golden snapshots (pass `--accept` to `test:waspc:e2e` to update a subset). Removed snapshots and newly ignored files must be deleted manually.
 
 Environment variables:

@@ -2,13 +2,13 @@ module Tests.ViteBuildTest (test_viteBuild) where
 
 import Control.Monad (filterM)
 import Control.Monad.IO.Class (liftIO)
-import qualified Data.ByteString as BS
-import qualified Data.ByteString.Char8 as BSC
-import qualified Data.Text as T
+import Data.ByteString qualified as BS
+import Data.ByteString.Char8 qualified as BSC
+import Data.Text qualified as T
 import E2E
 import GHC.Stack (HasCallStack)
 import NeatInterpolation (trimming)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (doesFileExist)
 import System.Directory.Recursive (getDirRecursive)
 import System.FilePath (makeRelative)

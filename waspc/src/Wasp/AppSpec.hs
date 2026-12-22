@@ -1,5 +1,3 @@
-{-# LANGUAGE TypeApplications #-}
-
 module Wasp.AppSpec
   ( AppSpec (..),
     Decl,
@@ -9,7 +7,10 @@ module Wasp.AppSpec
     refName,
     getActions,
     getQueries,
+    getActionsExposedToClient,
+    getQueriesExposedToClient,
     getOperations,
+    getMcpTools,
     getApis,
     getEntities,
     getPages,
@@ -18,7 +19,6 @@ module Wasp.AppSpec
     resolveRef,
     getApp,
     getApiNamespaces,
-    getCruds,
     userNodeVersionRange,
     isProduction,
     isDevelopment,
@@ -36,22 +36,22 @@ import Wasp.AppSpec.App (App)
 import Wasp.AppSpec.Core.Decl (Decl, takeDecls)
 import Wasp.AppSpec.Core.IsDecl (IsDecl (declName))
 import Wasp.AppSpec.Core.Ref (Ref, refName)
-import Wasp.AppSpec.Crud (Crud)
 import Wasp.AppSpec.Entity (Entity)
+import Wasp.AppSpec.Expose.McpTool (McpTool)
 import Wasp.AppSpec.Job (Job)
 import Wasp.AppSpec.Operation (Operation)
-import qualified Wasp.AppSpec.Operation as AS.Operation
+import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.AppSpec.Page (Page)
 import Wasp.AppSpec.Query (Query)
 import Wasp.AppSpec.Route (Route)
 import Wasp.Env (EnvVar)
 import Wasp.ExternalConfig.Npm.PackageJson (PackageJson)
 import Wasp.Node.Version (oldestWaspSupportedNodeVersion)
-import qualified Wasp.Project.BuildType as BuildType
+import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common (SrcTsConfigFile, WaspProjectDir)
 import Wasp.Project.Db.Migrations (DbMigrationsDir)
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
-import qualified Wasp.SemanticVersion as SV
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
+import Wasp.SemanticVersion qualified as SV
 
 -- | AppSpec is the main/central intermediate representation (IR) of the whole Wasp compiler,
 -- describing the web app specification with all the details needed to generate it.
@@ -93,19 +93,27 @@ getQueries = getDecls
 getActions :: AppSpec -> [Action]
 getActions = getDecls
 
+getActionsExposedToClient :: AppSpec -> [Action]
+getActionsExposedToClient = filter (AS.Operation.isExposedToClient . AS.Operation.ActionOp) . getActions
+
+getQueriesExposedToClient :: AppSpec -> [Query]
+getQueriesExposedToClient = filter (AS.Operation.isExposedToClient . AS.Operation.QueryOp) . getQueries
+
 getOperations :: AppSpec -> [Operation]
 getOperations spec =
   map AS.Operation.QueryOp (getQueries spec)
     <> map AS.Operation.ActionOp (getActions spec)
+
+-- | The operations exposed as MCP tools (`expose.mcp`), with their tool config.
+getMcpTools :: AppSpec -> [(Operation, McpTool)]
+getMcpTools spec =
+  [(op, tool) | op <- getOperations spec, Just tool <- [AS.Operation.getMcpTool op]]
 
 getApis :: AppSpec -> [Api]
 getApis = getDecls
 
 getApiNamespaces :: AppSpec -> [ApiNamespace]
 getApiNamespaces = getDecls
-
-getCruds :: AppSpec -> [Crud]
-getCruds = getDecls
 
 getPages :: AppSpec -> [Page]
 getPages = getDecls
@@ -139,7 +147,7 @@ userNodeVersionRange :: AppSpec -> SV.Range
 userNodeVersionRange _ = SV.backwardsCompatibleWith oldestWaspSupportedNodeVersion
 
 isProduction :: AppSpec -> Bool
-isProduction spec = buildType spec == BuildType.Production
+isProduction spec = spec.buildType == BuildType.Production
 
 isDevelopment :: AppSpec -> Bool
-isDevelopment spec = buildType spec == BuildType.Development
+isDevelopment spec = spec.buildType == BuildType.Development

@@ -30,7 +30,7 @@ import System.Directory (removePathForcibly)
 import System.Environment (lookupEnv)
 import System.FilePath (isPathSeparator, joinPath, (</>))
 import Test.Tasty (TestTree, adjustOption, askOption, localOption)
-import qualified Test.Tasty as Tasty
+import Test.Tasty qualified as Tasty
 import Test.Tasty.Options (IsOption (..), lookupOption)
 import Test.Tasty.Providers (IsTest (..), Result, singleTest, testFailed, testPassed)
 import Test.Tasty.Runners (TreeFold (..), foldTestTree, trivialFold)

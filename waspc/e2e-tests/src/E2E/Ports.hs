@@ -11,10 +11,10 @@ import Control.Concurrent.MVar (modifyMVar)
 import Control.Exception (bracket)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Reader (asks)
-import qualified Data.Set as Set
+import Data.Set qualified as Set
 import E2E.SuiteEnv (TestSuiteEnv (..))
 import E2E.TestM (TestEnv (..), TestM, logLine)
-import qualified Network.Socket as Socket
+import Network.Socket qualified as Socket
 
 data AppPorts = AppPorts
   { clientPort :: Int,

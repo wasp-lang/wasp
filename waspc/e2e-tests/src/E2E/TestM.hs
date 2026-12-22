@@ -1,5 +1,4 @@
 {-# LANGUAGE DuplicateRecordFields #-}
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 
 -- | What runs inside a test: its steps, built with 'E2E.TestTree.test' and run
 -- when tasty starts the test. Has the monad they run in, and what every step
@@ -31,20 +30,22 @@ import Control.Monad (void)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Control.Monad.Reader (MonadReader, ReaderT, ask, asks, local, runReaderT)
 import Control.Monad.Trans.Resource (MonadResource, ReleaseKey, ResourceT, allocate, runResourceT)
-import qualified Data.ByteString as BS
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as TE
+import Data.ByteString qualified as BS
+import Data.Text qualified as T
+import Data.Text.Encoding qualified as TE
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import Data.Unique (hashUnique, newUnique)
 import E2E.SuiteEnv (TestSuiteEnv)
 import GHC.Stack (prettySrcLoc)
 import System.Directory (createDirectoryIfMissing, removePathForcibly)
 import System.FilePath (takeDirectory, (</>))
-import qualified System.FilePath as FP
+import System.FilePath qualified as FP
 import System.IO (Handle, IOMode (WriteMode), hFlush, hPutStrLn, stderr, withFile)
 import Test.HUnit.Lang (HUnitFailure (..), formatFailureReason)
 import UnliftIO (MonadUnliftIO, throwIO)
 import UnliftIO.Exception (Exception, SomeException, catchAny, displayException, fromException, tryAny)
+
+{- HLINT ignore "Avoid restricted function" -}
 
 data TestEnv = TestEnv
   { testSuiteEnv :: TestSuiteEnv,

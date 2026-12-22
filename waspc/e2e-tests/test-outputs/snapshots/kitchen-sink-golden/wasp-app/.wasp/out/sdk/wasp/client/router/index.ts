@@ -177,6 +177,19 @@ export const routes = {
         options?.hash
       ),
   },
+  SlowCallsRoute: {
+    to: "/slow-calls",
+    build: (
+      options?:
+      OptionalRouteOptions
+    ) => interpolatePath(
+        
+        "/slow-calls",
+        undefined,
+        options?.search,
+        options?.hash
+      ),
+  },
   JobsRoute: {
     to: "/jobs",
     build: (
@@ -225,32 +238,6 @@ export const routes = {
         
         "/errors/client",
         undefined,
-        options?.search,
-        options?.hash
-      ),
-  },
-  CrudListRoute: {
-    to: "/crud",
-    build: (
-      options?:
-      OptionalRouteOptions
-    ) => interpolatePath(
-        
-        "/crud",
-        undefined,
-        options?.search,
-        options?.hash
-      ),
-  },
-  CrudDetailRoute: {
-    to: "/crud/:id",
-    build: (
-      options: OptionalRouteOptions
-      & { params: {"id": ParamValue;}}
-    ) => interpolatePath(
-        
-        "/crud/:id",
-        options.params,
         options?.search,
         options?.hash
       ),
@@ -341,6 +328,19 @@ export const routes = {
     ) => interpolatePath(
         
         "/hydration-mismatch",
+        undefined,
+        options?.search,
+        options?.hash
+      ),
+  },
+  McpConsentRoute: {
+    to: "/oauth/authorize",
+    build: (
+      options?:
+      OptionalRouteOptions
+    ) => interpolatePath(
+        
+        "/oauth/authorize",
         undefined,
         options?.search,
         options?.hash

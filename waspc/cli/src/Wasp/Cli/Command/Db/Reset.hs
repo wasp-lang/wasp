@@ -7,39 +7,41 @@ where
 
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import StrongPath ((</>))
-import Wasp.Cli.Command (Command, CommandError (..), require)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Db (makeDbCommand)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
+import Wasp.Cli.Console (Console (..))
+import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
 import Wasp.Cli.Util.Parser (ArgsParser (..))
 import Wasp.Generator.DbGenerator.Common (ResetArgs (..))
 import Wasp.Generator.DbGenerator.Operations (dbReset)
-import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
+import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal (PrismaCliReady))
-import qualified Wasp.Message as Msg
 import Wasp.Project.Common (dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir)
 
-reset :: ResetArgs -> Command ()
-reset resetArgs = makeDbCommand [PrismaCliReady] $ \_appSpec projectRunConfig -> do
+reset :: (ResetArgs, DevDbOptions) -> Command ()
+reset (resetArgs, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ \_appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
   let genProjectDir =
         waspProjectDir
           </> dotWaspDirInWaspProjectDir
           </> generatedAppDirInDotWaspDir
 
-  cliSendMessageC $ Msg.Start "Resetting the database..."
-  liftIO (dbReset (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir resetArgs) >>= \case
-    Left errorMsg -> throwError $ CommandError "Database reset failed" errorMsg
-    Right () -> cliSendMessageC $ Msg.Success "Database reset successfully!"
+  console <- getConsole
+  runTaskC "Resetting the database..." "Database reset successfully!" $
+    liftIO (dbReset console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir resetArgs)
+      >>= either (throwError . CommandError "Database reset failed") return
 
-resetArgsParser :: ArgsParser ResetArgs
+resetArgsParser :: ArgsParser (ResetArgs, DevDbOptions)
 resetArgsParser =
-  ArgsParser "wasp db reset" $
-    ResetArgs
+  withDevDbOptions
+    $ ArgsParser "wasp db reset"
+    $ ResetArgs
       <$> Opt.switch
         ( Opt.long "force"
             <> Opt.help "Skip the confirmation prompt"

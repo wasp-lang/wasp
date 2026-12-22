@@ -38,16 +38,15 @@ import StrongPath
     relfile,
     (</>),
   )
-import System.Exit (ExitCode (ExitFailure, ExitSuccess), exitFailure)
-import System.IO (hPutStrLn, stderr)
-import qualified System.Process as P
+import System.Exit (ExitCode (ExitFailure, ExitSuccess))
+import System.Process qualified as P
 import Wasp.Data (DataDir)
-import qualified Wasp.Data as Data
-import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
-import qualified Wasp.Node.Version as NodeVersion
+import Wasp.Data qualified as Data
+import Wasp.ExternalConfig.Npm.PackageJson qualified as PJ
+import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, nodeModulesDirInWaspProjectDir)
-import qualified Wasp.SemanticVersion as SV
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.SemanticVersion qualified as SV
+import Wasp.Util.IO qualified as IOUtil
 
 -- | These are the globally installed packages waspc runs directly from
 -- their global installation path.
@@ -89,17 +88,14 @@ scriptInPackageDir = [relfile|dist/index.js|]
 -- If the package does not have its dependencies installed yet (for example,
 -- when the package is run for the first time after installing Wasp), we install
 -- the dependencies.
-getPackageProcessOptions :: RunnablePackage -> [String] -> IO P.CreateProcess
-getPackageProcessOptions package args = do
-  NodeVersion.checkUserNodeAndNpmMeetWaspRequirements >>= \case
-    Left errorMsg -> do
-      hPutStrLn stderr errorMsg
-      exitFailure
-    Right () -> pure ()
+getPackageProcessOptions :: RunnablePackage -> [String] -> IO (Either String P.CreateProcess)
+getPackageProcessOptions package args = runExceptT $ do
+  ExceptT NodeVersion.checkUserNodeMeetsWaspRequirements
+  ExceptT NodeVersion.checkUserNpmMeetsWaspRequirements
 
-  packageDir <- getRunnablePackageDir package
+  packageDir <- liftIO $ getRunnablePackageDir package
   let scriptFile = packageDir </> scriptInPackageDir
-  ensurePackageDependenciesAreInstalled packageDir
+  ExceptT $ ensurePackageDependenciesAreInstalled packageDir
   return $ packageCreateProcess packageDir "node" (fromAbsFile scriptFile : args)
 
 getPackageJsonSpecifierForPackage :: InstallablePackage -> String
@@ -133,7 +129,7 @@ tryGettingInstalledPackageVersion projectDir package = runExceptT $ do
     $ throwError
     $ "Couldn't find " ++ fromAbsFile packageJsonPath
   packageJson <- ExceptT $ liftIO $ PJ.parsePackageJsonFile packageJsonPath
-  ExceptT $ return $ case PJ.version packageJson of
+  ExceptT $ return $ case packageJson.version of
     Just versionString -> first show $ SV.parseVersion versionString
     Nothing -> Left $ fromAbsFile packageJsonPath ++ " has no `version` field"
   where
@@ -169,16 +165,13 @@ getRunnablePackageDir package = do
 {- HLINT ignore ensurePackageDependenciesAreInstalled "Avoid npm and npx" -}
 
 -- | Runs @npm install@ if @node_modules@ does not exist in the package directory.
-ensurePackageDependenciesAreInstalled :: Path' Abs (Dir PackageDir) -> IO ()
-ensurePackageDependenciesAreInstalled packageDir =
-  unlessM nodeModulesDirExists $ do
+ensurePackageDependenciesAreInstalled :: Path' Abs (Dir PackageDir) -> IO (Either String ())
+ensurePackageDependenciesAreInstalled packageDir = runExceptT $
+  unlessM (liftIO nodeModulesDirExists) $ do
     let npmInstallCreateProcess = packageCreateProcess packageDir "npm" ["install"]
-    (exitCode, _out, err) <- P.readCreateProcessWithExitCode npmInstallCreateProcess ""
+    (exitCode, _out, err) <- liftIO $ P.readCreateProcessWithExitCode npmInstallCreateProcess ""
     case exitCode of
-      ExitFailure _ -> do
-        -- Exit if node_modules fails to install
-        hPutStrLn stderr $ "Failed to install NPM dependencies for package. Please report this issue: " ++ err
-        exitFailure
+      ExitFailure _ -> throwError $ "Failed to install NPM dependencies for package: " ++ err
       ExitSuccess -> pure ()
   where
     nodeModulesDirExists = IOUtil.doesDirectoryExist nodeModulesDir

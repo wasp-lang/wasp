@@ -34,16 +34,16 @@ The server configuration object contains this field, among others:
 - `frontendUrl: String` - Set it with env var `WASP_WEB_CLIENT_URL`.
 
   The URL of your client (the app's frontend).<br />
-  Wasp automatically sets it during development when you run `wasp start`.<br />
+  Wasp automatically sets it during development when you run `wasp dev`.<br />
   In production, you should set it to your client's URL as the server sees it
   (i.e., with the DNS and proxies considered).
 
 You can access it like this:
 
 ```js
-import { config } from 'wasp/server'
+import { config } from "wasp/server";
 
-console.log(config.frontendUrl)
+console.log(config.frontendUrl);
 ```
 
 ## Client configuration object
@@ -53,16 +53,16 @@ The client configuration object contains these fields:
 - `apiUrl: String` - Set it with env var `REACT_APP_API_URL`
 
   The URL of your server (the app's backend).<br />
-  Wasp automatically sets it during development when you run `wasp start`.<br />
+  Wasp automatically sets it during development when you run `wasp dev`.<br />
   In production, it should contain the value of your server's URL as the user's browser
   sees it (i.e., with the DNS and proxies considered).
 
 You can access it like this:
 
 ```js
-import { config } from 'wasp/client'
+import { config } from "wasp/client";
 
-console.log(config.apiUrl)
+console.log(config.apiUrl);
 ```
 
 ## API Reference

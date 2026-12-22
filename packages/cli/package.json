@@ -18,7 +18,7 @@
   "funding": "https://github.com/wasp-lang/wasp?sponsor=1",
   "license": "MIT",
   "engines": {
-    "node": ">=26.13.1"
+    "node": ">=26.15.1"
   },
   "bin": {
     "wasp": "dist/bin.js"

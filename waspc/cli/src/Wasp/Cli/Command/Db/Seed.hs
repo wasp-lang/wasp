@@ -4,54 +4,58 @@ module Wasp.Cli.Command.Db.Seed
   )
 where
 
-import qualified Control.Monad.Except as E
+import Control.Monad.Except qualified as E
 import Control.Monad.IO.Class (liftIO)
 import Data.List (intercalate)
 import Data.List.NonEmpty (NonEmpty ((:|)))
-import qualified Data.List.NonEmpty as NE
-import qualified Options.Applicative as Opt
+import Data.List.NonEmpty qualified as NE
+import Options.Applicative qualified as Opt
 import StrongPath ((</>))
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Db as AS.Db
-import qualified Wasp.AppSpec.ExtImport as AS.ExtImport
-import qualified Wasp.AppSpec.Valid as ASV
-import Wasp.Cli.Command (Command, CommandError (CommandError), require)
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.ExtImport qualified as AS.ExtImport
+import Wasp.AppSpec.Valid qualified as ASV
+import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole, require)
 import Wasp.Cli.Command.Db (makeDbCommand)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
-import Wasp.Cli.Util.Parser (ArgsParser (..), requireInteractiveTerminal)
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
+import Wasp.Cli.Console (Console (..))
+import Wasp.Cli.Console.Prompter qualified as Prompter
+import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
+import Wasp.Cli.Util.Parser (ArgsParser (..), requirePrompter)
 import Wasp.Generator.DbGenerator.Operations (dbSeed)
-import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
-import Wasp.Generator.Setup (SetupGoal (PrismaCliReady, SdkReady))
-import qualified Wasp.Message as Msg
+import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
+import Wasp.Generator.Setup (SetupGoal (PrismaCliReady, SdkReady, UserCodeTypeChecked))
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
-import qualified Wasp.Util.Interactive as Interactive
 
--- | Seed functions import the SDK.
-seed :: SeedArgs -> Command ()
-seed SeedArgs {_seedName = maybeUserProvidedSeedName} = makeDbCommand [PrismaCliReady, SdkReady] $ \appSpec projectRunConfig -> do
+-- | Seed functions import the SDK.--
+-- Seeding type-checks the user's code with `tsc --build`, which doesn't notice
+-- changes in the SDK (https://github.com/wasp-lang/wasp/issues/5516), so we also
+-- need the user code type check.
+seed :: (SeedArgs, DevDbOptions) -> Command ()
+seed (SeedArgs {seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady, SdkReady, UserCodeTypeChecked] $ \appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
   nameOfSeedToRun <- obtainNameOfExistingSeedToRun maybeUserProvidedSeedName appSpec
 
-  cliSendMessageC $ Msg.Start $ "Running database seed " <> nameOfSeedToRun <> "..."
-
-  liftIO (dbSeed (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir nameOfSeedToRun) >>= \case
-    Left errorMsg -> E.throwError $ CommandError "Database seeding failed" errorMsg
-    Right () -> cliSendMessageC $ Msg.Success "Database seeded successfully!"
+  console <- getConsole
+  runTaskC ("Running database seed " <> nameOfSeedToRun <> "...") "Database seeded successfully!" $
+    liftIO (dbSeed console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir nameOfSeedToRun)
+      >>= either (E.throwError . CommandError "Database seeding failed") return
 
 newtype SeedArgs = SeedArgs
-  { _seedName :: Maybe String
+  { seedName :: Maybe String
   }
 
-seedArgsParser :: ArgsParser SeedArgs
+seedArgsParser :: ArgsParser (SeedArgs, DevDbOptions)
 seedArgsParser =
-  ArgsParser "wasp db seed" $
-    SeedArgs
+  withDevDbOptions
+    $ ArgsParser "wasp db seed"
+    $ SeedArgs
       <$> Opt.optional
         ( Opt.strArgument $
             Opt.metavar "SEED_NAME"
@@ -70,8 +74,8 @@ obtainNameOfExistingSeedToRun maybeUserProvidedSeedName spec = do
     Nothing -> case seedNames of
       seedName :| [] -> return seedName
       _seedNames -> do
-        terminal <- requireInteractiveTerminal seedArgsParser
-        liftIO $ Interactive.askToChoose terminal "Choose a seed to run" seedNames
+        prompter <- requirePrompter seedArgsParser
+        liftIO $ Prompter.askToChoose prompter "Choose a seed to run" seedNames
   where
     parseUserProvidedSeedName :: String -> NE.NonEmpty String -> Command String
     parseUserProvidedSeedName userProvidedSeedName seedNames =
@@ -96,4 +100,4 @@ obtainNameOfExistingSeedToRun maybeUserProvidedSeedName spec = do
     getSeedNames seeds = AS.ExtImport.importIdentifier <$> seeds
 
 getDbSeeds :: AS.AppSpec -> Maybe [AS.ExtImport.ExtImport]
-getDbSeeds spec = AS.Db.seeds =<< AS.App.db (ASV.getApp spec)
+getDbSeeds spec = AS.Db.seeds =<< (ASV.getApp spec).db

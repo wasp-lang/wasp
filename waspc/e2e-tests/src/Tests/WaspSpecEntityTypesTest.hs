@@ -1,6 +1,6 @@
 module Tests.WaspSpecEntityTypesTest (test_waspSpecEntityTypes) where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import E2E
 import NeatInterpolation (trimming)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)

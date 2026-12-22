@@ -16,14 +16,14 @@ module Wasp.Generator.DepVersions
   )
 where
 
-import qualified Wasp.SemanticVersion as SV
+import Wasp.SemanticVersion qualified as SV
 
 -- Also ensure `data/Generator/templates/sdk/wasp/prisma-runtime-library.d.ts` is up to date.
 prismaVersionRange :: SV.Range
 prismaVersionRange = [SV.r|6.19.3|]
 
 superjsonVersionRange :: SV.Range
-superjsonVersionRange = [SV.r|^2.2.1|]
+superjsonVersionRange = [SV.r|^2.2.3|]
 
 typescriptVersionRange :: SV.Range
 typescriptVersionRange = [SV.r|6.0.3|]
@@ -46,7 +46,7 @@ reactDomTypesVersionRange :: SV.Range
 reactDomTypesVersionRange = [SV.r|^19.2.3|]
 
 reactRouterVersionRange :: SV.Range
-reactRouterVersionRange = [SV.r|^8.0.1|]
+reactRouterVersionRange = [SV.r|^8.5.3|]
 
 reactQueryVersionRange :: SV.Range
 reactQueryVersionRange = [SV.r|~4.42.0|]
@@ -58,7 +58,7 @@ expressTypesVersionRange :: SV.Range
 expressTypesVersionRange = [SV.r|^5.0.0|]
 
 viteVersionRange :: SV.Range
-viteVersionRange = [SV.r|^8.1.0|]
+viteVersionRange = [SV.r|^8.4.0|]
 
 dotenvVersionRange :: SV.Range
 dotenvVersionRange = [SV.r|^16.6.1|]

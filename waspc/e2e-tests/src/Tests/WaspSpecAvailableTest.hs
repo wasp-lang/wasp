@@ -1,12 +1,10 @@
 module Tests.WaspSpecAvailableTest (test_waspSpecAvailable) where
 
 import Control.Monad (forM_, void)
-import qualified Data.Text as T
 import E2E
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), getPackageInstallationPathInProject)
-import Wasp.Util.TextStyle (styleCode)
 
 test_waspSpecAvailable :: TestTree
 test_waspSpecAvailable =
@@ -24,8 +22,8 @@ test_waspSpecAvailable =
               waspCli ["studio"],
               waspCliDbResetForce,
               waspCli ["deploy", "fly", "setup"],
-              waspCli ["start", "db"],
-              waspCli ["start"]
+              waspCli ["db", "start"],
+              waspCli ["dev"]
             ]
             assertFailsWithInstallHint,
       test "compile-fails-with-install-hint-when-wasp-spec-version-mismatches-cli" $
@@ -80,7 +78,7 @@ test_waspSpecAvailable =
     assertFailsWithInstallHint :: Command -> TestM ()
     assertFailsWithInstallHint cmd =
       runExpectingFailure cmd {timeoutSeconds = failFastTimeoutSeconds}
-        >>= assertOutputContains (T.pack $ "Run " ++ styleCode "wasp install")
+        >>= assertOutputContains "Run wasp install"
 
 {- HLINT ignore npmPkgSetVersionCommand "Avoid npm and npx" -}
 npmPkgSetVersionCommand :: Command

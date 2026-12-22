@@ -1,7 +1,7 @@
 module Tests.WaspCompileTest (test_waspCompile) where
 
 import E2E
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Tests.Fixtures (breakTasksQueryType, fixTasksQueryType, starterMainPageFile, tasksQueryTypeError, userCodeTypeError, userCodeTypeErrorMessage, writeTasksQueryApp)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)

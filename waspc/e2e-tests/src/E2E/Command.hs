@@ -16,8 +16,8 @@ module E2E.Command
 where
 
 import Data.List (intercalate)
-import qualified Data.Text as T
-import qualified System.FilePath as FP
+import Data.Text qualified as T
+import System.FilePath qualified as FP
 
 data Command = Command
   { executable :: Executable,

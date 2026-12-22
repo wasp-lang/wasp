@@ -37,7 +37,7 @@ wasp db migrate-dev
 Start the app:
 
 ```bash
-wasp start
+wasp dev
 ```
 
 Check out the `src/server/websocket.ts` and `src/client/pages/MainPage.tsx` to see how Websockets are used in Wasp.

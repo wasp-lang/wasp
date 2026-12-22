@@ -32,10 +32,10 @@ We need to add a **query** specification to `main.wasp.ts` so that Wasp knows it
 <TutorialAction id="query-get-tasks" action="APPLY_PATCH">
 ```ts title="main.wasp.ts"
 // highlight-next-line
-import { app, page, query, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { app, page, query, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 // highlight-next-line
-import { getTasks } from "./src/queries" with { type: "ref" }
+import { getTasks } from "./src/queries" with { type: "ref" };
 
 export default app({
   // ...
@@ -46,12 +46,12 @@ export default app({
     // highlight-next-line
     query(getTasks, { entities: ["Task"] }),
   ],
-})
+});
 ```
 
 <ShowForTs>
   :::note
-  To generate the types used in the next section, make sure that `wasp start` is still running.
+  To generate the types used in the next section, make sure that `wasp dev` is still running.
   :::
 </ShowForTs>
 </TutorialAction>
@@ -100,7 +100,7 @@ The arguments the caller passes to the Query.
 
   An object with extra information injected by Wasp. Its type depends on the Query specification.
 
-Since the Query spec in `main.wasp.ts` says that the `getTasks` Query uses the `Task` entity, Wasp injected a [Prisma client](https://www.prisma.io/docs/orm/fundamentals/reading-data) for the `Task` entity as `context.entities.Task` - we used it above to fetch all the tasks from the database.
+Since the Query spec in `main.wasp.ts` says that the `getTasks` Query uses the `Task` entity, Wasp injected a [Prisma client](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud#read) for the `Task` entity as `context.entities.Task` - we used it above to fetch all the tasks from the database.
 
 :::info
 Queries and Actions are NodeJS functions executed on the server.

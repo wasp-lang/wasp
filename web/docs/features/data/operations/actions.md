@@ -6,6 +6,7 @@ description: Actions create and update data in Wasp. Declare one in the spec, im
 
 import { CardLink } from '@site/src/components/CardLink';
 import SuperjsonNote from './_superjson-note.md';
+import NoTimeoutNote from './_no-timeout-note.md';
 import ReferencingCodeFromSrcNote from '../../../_referencing-code-from-src-note.md';
 
 # Actions
@@ -42,16 +43,13 @@ Once these two steps are completed, you can use the Action from anywhere in your
 To create an Action in Wasp, we begin with an `action` spec. Let's declare two Actions - one for creating a task, and another for marking tasks as done:
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { createTask, markTaskAsDone } from "./src/actions" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { createTask, markTaskAsDone } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    action(createTask),
-    action(markTaskAsDone),
-  ],
-})
+  spec: [action(createTask), action(markTaskAsDone)],
+});
 ```
 
 <small>
@@ -89,12 +87,12 @@ Here's how you might implement the previously declared Actions `createTask` and 
   <TabItem value="js" label="JavaScript">
     ```js title="src/actions.js"
     // our "database"
-    let nextId = 4
+    let nextId = 4;
     const tasks = [
       { id: 1, description: "Buy some eggs", isDone: true },
       { id: 2, description: "Make an omelette", isDone: false },
       { id: 3, description: "Eat breakfast", isDone: false },
-    ]
+    ];
 
     // You don't need to use the arguments if you don't need them
     export const createTask = (args) => {
@@ -102,21 +100,21 @@ Here's how you might implement the previously declared Actions `createTask` and 
         id: nextId,
         isDone: false,
         description: args.description,
-      }
-      nextId += 1
-      tasks.push(newTask)
-      return newTask
-    }
+      };
+      nextId += 1;
+      tasks.push(newTask);
+      return newTask;
+    };
 
     // The 'args' object is something sent by the caller (most often from the client)
     export const markTaskAsDone = (args) => {
-      const task = tasks.find((task) => task.id === args.id)
+      const task = tasks.find((task) => task.id === args.id);
       if (!task) {
         // We'll show how to properly handle such errors later
-        return
+        return;
       }
-      task.isDone = true
-    }
+      task.isDone = true;
+    };
     ```
 
     <SuperjsonNote />
@@ -124,47 +122,47 @@ Here's how you might implement the previously declared Actions `createTask` and 
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/actions.ts"
-    import { type CreateTask, type MarkTaskAsDone } from "wasp/server/operations"
+    import { type CreateTask, type MarkTaskAsDone } from "wasp/server/operations";
 
     type Task = {
-      id: number
-      description: string
-      isDone: boolean
-    }
+      id: number;
+      description: string;
+      isDone: boolean;
+    };
 
     // our "database"
-    let nextId = 4
+    let nextId = 4;
     const tasks = [
       { id: 1, description: "Buy some eggs", isDone: true },
       { id: 2, description: "Make an omelette", isDone: false },
       { id: 3, description: "Eat breakfast", isDone: false },
-    ]
+    ];
 
     // You don't need to use the arguments if you don't need them
     export const createTask: CreateTask<Pick<Task, "description">, Task> = (
-      args
+      args,
     ) => {
       const newTask = {
         id: nextId,
         isDone: false,
         description: args.description,
-      }
-      nextId += 1
-      tasks.push(newTask)
-      return newTask
-    }
+      };
+      nextId += 1;
+      tasks.push(newTask);
+      return newTask;
+    };
 
     // The 'args' object is something sent by the caller (most often from the client)
     export const markTaskAsDone: MarkTaskAsDone<Pick<Task, "id">, void> = (
-      args
+      args,
     ) => {
-      const task = tasks.find((task) => task.id === args.id)
+      const task = tasks.find((task) => task.id === args.id);
       if (!task) {
         // We'll show how to properly handle such errors later
-        return
+        return;
       }
-      task.isDone = true
-    }
+      task.isDone = true;
+    };
     ```
 
     <SuperjsonNote />
@@ -179,7 +177,7 @@ Here's how you might implement the previously declared Actions `createTask` and 
     Use these types to type the Action's implementation.
     It's optional but very helpful since doing so properly types the Action's context.
 
-    In this case, TypeScript will know the `context.entities` object must include the `Task` entity.
+    If you list entities in the spec, TypeScript will know that the `context.entities` object includes them.
     TypeScript also knows whether the `context` object includes user information (it depends on whether your Action uses auth).
 
     The generated types are generic and accept two optional type arguments: `Input` and `Output`.
@@ -199,7 +197,7 @@ Here's how you might implement the previously declared Actions `createTask` and 
       If you don't care about typing the Action's inputs and outputs, you can omit both type arguments.
       TypeScript will then infer the most general types (`never` for the input and `Payload`, any serializable value, for the output).
 
-      Specifying `Input` or `Output` is completely optional, but we highly recommended it. Doing so gives you:
+      Specifying `Input` or `Output` is completely optional, but we highly recommend it. Doing so gives you:
 
       - Type support for the arguments and the return value inside the implementation.
       - **Full-stack type safety**. We'll explore what this means when we discuss calling the Action from the client.
@@ -213,13 +211,13 @@ Here's how you might implement the previously declared Actions `createTask` and 
 
     ```typescript
     const createFoo = (async (_args, context) => {
-      const foo = await context.entities.Foo.create({ data: {} })
+      const foo = await context.entities.Foo.create({ data: {} });
       return {
         newFoo: foo,
         message: "Here's your foo!",
         returnedAt: new Date(),
-      }
-    }) satisfies CreateFoo
+      };
+    }) satisfies CreateFoo;
     ```
 
     From the snippet above, TypeScript knows:
@@ -230,7 +228,7 @@ Here's how you might implement the previously declared Actions `createTask` and 
     If you don't need the context, you can skip specifying the Action's type (and arguments):
 
     ```typescript
-    const createFoo = () => ({ name: "Foo", date: new Date() })
+    const createFoo = () => ({ name: "Foo", date: new Date() });
     ```
 
     :::
@@ -253,23 +251,23 @@ Wasp authenticates the logged-in user in the background.
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js
-    import { createTask, markTaskAsDone } from "wasp/client/operations"
+    import { createTask, markTaskAsDone } from "wasp/client/operations";
 
     // ...
 
-    const newTask = await createTask({ description: "Learn TypeScript" })
-    await markTaskAsDone({ id: 1 })
+    const newTask = await createTask({ description: "Learn TypeScript" });
+    await markTaskAsDone({ id: 1 });
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts
-    import { createTask, markTaskAsDone } from "wasp/client/operations"
+    import { createTask, markTaskAsDone } from "wasp/client/operations";
 
     // TypeScript automatically infers the return values and type-checks
     // the payloads.
-    const newTask = await createTask({ description: "Keep learning TypeScript" })
-    await markTaskAsDone({ id: 1 })
+    const newTask = await createTask({ description: "Keep learning TypeScript" });
+    await markTaskAsDone({ id: 1 });
     ```
 
     Wasp supports **automatic full-stack type safety**.
@@ -282,18 +280,18 @@ When using Actions on the client, you'll most likely want to use them inside a c
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```jsx title="src/pages/Task.jsx"
-    import React from "react"
+    import React from "react";
     // highlight-next-line
-    import { useQuery, getTask, markTaskAsDone } from "wasp/client/operations"
+    import { useQuery, getTask, markTaskAsDone } from "wasp/client/operations";
 
     export const TaskPage = ({ id }) => {
-      const { data: task } = useQuery(getTask, { id })
+      const { data: task } = useQuery(getTask, { id });
 
       if (!task) {
-        return <h1>"Loading"</h1>
+        return <h1>"Loading"</h1>;
       }
 
-      const { description, isDone } = task
+      const { description, isDone } = task;
       return (
         <div>
           <p>
@@ -309,25 +307,25 @@ When using Actions on the client, you'll most likely want to use them inside a c
             <button onClick={() => markTaskAsDone({ id })}>Mark as done.</button>
           )}
         </div>
-      )
-    }
+      );
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```tsx title="src/pages/Task.tsx"
-    import React from "react"
+    import React from "react";
     // highlight-next-line
-    import { useQuery, getTask, markTaskAsDone } from "wasp/client/operations"
+    import { useQuery, getTask, markTaskAsDone } from "wasp/client/operations";
 
     export const TaskPage = ({ id }: { id: number }) => {
-      const { data: task } = useQuery(getTask, { id })
+      const { data: task } = useQuery(getTask, { id });
 
       if (!task) {
-        return <h1>"Loading"</h1>
+        return <h1>"Loading"</h1>;
       }
 
-      const { description, isDone } = task
+      const { description, isDone } = task;
       return (
         <div>
           <p>
@@ -343,13 +341,15 @@ When using Actions on the client, you'll most likely want to use them inside a c
             <button onClick={() => markTaskAsDone({ id })}>Mark as done.</button>
           )}
         </div>
-      )
-    }
+      );
+    };
     ```
   </TabItem>
 </Tabs>
 
 Since Actions don't require reactivity, they are safe to use inside components without a hook. Still, Wasp comes with the `useAction` hook you can use to enhance Actions. Read all about it in the [API Reference](#the-useaction-hook-and-optimistic-updates).
+
+<NoTimeoutNote operation="Action" />
 
 #### Using Actions on the server
 
@@ -363,21 +363,18 @@ Here's what you have to do differently:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js
-    import { createTask, markTaskAsDone } from "wasp/server/operations"
+    import { createTask, markTaskAsDone } from "wasp/server/operations";
 
     const user = // Get an AuthUser object, e.g., from context.user
 
-    const newTask = await createTask(
-      { description: "Learn TypeScript" },
-      { user },
-    )
-    await markTaskAsDone({ id: 1 }, { user })
+    const newTask = await createTask({ description: "Learn TypeScript" }, { user });
+    await markTaskAsDone({ id: 1 }, { user });
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts
-    import { createTask, markTaskAsDone } from "wasp/server/operations"
+    import { createTask, markTaskAsDone } from "wasp/server/operations";
 
     const user = // Get an AuthUser object, e.g., from context.user
 
@@ -386,8 +383,8 @@ Here's what you have to do differently:
     const newTask = await createTask(
       { description: "Keep learning TypeScript" },
       { user },
-    )
-    await markTaskAsDone({ id: 1 }, { user })
+    );
+    await markTaskAsDone({ id: 1 }, { user });
     ```
   </TabItem>
 </Tabs>
@@ -397,7 +394,7 @@ Here's what you have to do differently:
 When your Action's NodeJS implementation throws an error, Wasp checks what kind of error it is, in this order:
 
 1. If it is an `HttpError`, the client receives the error as is, with its status code, `message`, and `data`.
-2. If it has a valid `status` or `statusCode` field, like the [`http-errors`](https://github.com/jshttp/http-errors) errors that Express middleware throw, the client receives the closest `HttpError` Wasp can build from it. Its message is replaced with a generic one, unless the error explicitly allows showing it (e.g. with the `expose` field of `http-errors`).
+2. If it has a valid `status` or `statusCode` field, like the [`http-errors`](https://github.com/jshttp/http-errors) errors that Express middleware throws, the client receives the closest `HttpError` Wasp can build from it. Its message is replaced with a generic one, unless the error explicitly allows showing it (e.g. with the `expose` field of `http-errors`).
 3. If it is anything else, the client receives a generic `500 Internal Server Error`.
 
 In the last two cases, Wasp hides the error's details, so you don't leak sensitive information by accident. The exception is development, where the response also includes the error's message and stack to help you debug. Wasp also logs these errors on the server when their status code is `500` or above.
@@ -407,22 +404,22 @@ To send error details to the client, throw an `HttpError`:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/actions.js"
-    import { HttpError } from "wasp/errors"
+    import { HttpError } from "wasp/errors";
 
     export const createTask = async (args, context) => {
-      throw new HttpError(403, "You can't do this!", { data: { foo: "bar" } })
-    }
+      throw new HttpError(403, "You can't do this!", { data: { foo: "bar" } });
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/actions.ts"
-    import { type CreateTask } from "wasp/server/operations"
-    import { HttpError } from "wasp/errors"
+    import { type CreateTask } from "wasp/server/operations";
+    import { HttpError } from "wasp/errors";
 
     export const createTask: CreateTask = async (args, context) => {
-      throw new HttpError(403, "You can't do this!", { data: { foo: "bar" } })
-    }
+      throw new HttpError(403, "You can't do this!", { data: { foo: "bar" } });
+    };
     ```
   </TabItem>
 </Tabs>
@@ -430,7 +427,9 @@ To send error details to the client, throw an `HttpError`:
 To also set response headers, e.g. `Retry-After`, pass `headers` in the options:
 
 ```js
-throw new HttpError(429, "Too many requests", { headers: { "Retry-After": "60" } })
+throw new HttpError(429, "Too many requests", {
+  headers: { "Retry-After": "60" },
+});
 ```
 
 Only put information in an `HttpError` that is safe to show to the user.
@@ -472,8 +471,8 @@ In most cases, resources used in Actions will be [Entities](../entities.md).
 To use an Entity in your Action, add it to the `action` spec in Wasp:
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { createTask, markTaskAsDone } from "./src/actions" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { createTask, markTaskAsDone } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
@@ -481,7 +480,7 @@ export default app({
     action(createTask, { entities: ["Task"] }),
     action(markTaskAsDone, { entities: ["Task"] }),
   ],
-})
+});
 ```
 
 Wasp will inject the specified Entity into the Action's `context` argument, giving you access to the Entity's Prisma API.
@@ -497,54 +496,54 @@ Wasp invalidates frontend Query caches by looking at the Entities used by each A
           description: args.description,
           isDone: false,
         },
-      })
-      return newTask
-    }
+      });
+      return newTask;
+    };
 
     export const markTaskAsDone = async (args, context) => {
       await context.entities.Task.update({
         where: { id: args.id },
         data: { isDone: true },
-      })
-    }
+      });
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/actions.ts"
-    import { type CreateTask, type MarkTaskAsDone } from "wasp/server/operations"
-    import { type Task } from "wasp/entities"
+    import { type CreateTask, type MarkTaskAsDone } from "wasp/server/operations";
+    import { type Task } from "wasp/entities";
 
     // The 'args' object is the payload sent by the caller (most often from the client)
     export const createTask: CreateTask<Pick<Task, "description">, Task> = async (
       args,
-      context
+      context,
     ) => {
       const newTask = await context.entities.Task.create({
         data: {
           description: args.description,
           isDone: false,
         },
-      })
-      return newTask
-    }
+      });
+      return newTask;
+    };
 
     export const markTaskAsDone: MarkTaskAsDone<Pick<Task, "id">, void> = async (
       args,
-      context
+      context,
     ) => {
       await context.entities.Task.update({
         where: { id: args.id },
         data: { isDone: true },
-      })
-    }
+      });
+    };
     ```
 
     Again, annotating the Actions is optional, but greatly improves **full-stack type safety**.
   </TabItem>
 </Tabs>
 
-The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud).
+The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud).
 
 ## Cache Invalidation
 

@@ -2,13 +2,15 @@ import Control.Monad (unless, when)
 import E2E.Signals (stopOnFirstCtrlC)
 import E2E.SuiteEnv (TestSuiteEnv (..), getTestSuiteEnv, skipDockerEnvVar)
 import E2E.TestTree (checkOutputDirs, setTestSuiteEnv)
-import qualified SnapshotTestsDiscoverDriver
+import SnapshotTestsDiscoverDriver qualified
 import System.Exit (ExitCode (..))
 import System.Info (os)
 import System.Process (readProcessWithExitCode)
 import Test.Tasty (defaultMain, localOption, testGroup)
 import Test.Tasty.Runners (NumThreads (..), TestTree (TestGroup))
-import qualified TestsDiscoverDriver
+import TestsDiscoverDriver qualified
+
+{- HLINT ignore "Avoid restricted function" -}
 
 main :: IO ()
 main = do

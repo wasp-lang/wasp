@@ -33,7 +33,7 @@ acquireExclusive action =
     Right _ -> action
 
 -- | Meant for commands that watch the project for changes and recompile on them
--- (e.g. `wasp start`). They are expected to start by compiling the project, so
+-- (e.g. `wasp dev`). They are expected to start by compiling the project, so
 -- they start as 'Compiling', and they get the 'ProjectLock' so they can keep
 -- other processes posted from then on, via
 -- 'Wasp.Cli.ProjectLock.Handle.setWatcherStatus'.

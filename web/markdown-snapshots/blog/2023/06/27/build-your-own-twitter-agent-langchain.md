@@ -246,7 +246,7 @@ page MainPage {
 ```
 
 :::note
-You might have noticed this `{=psl psl=}` syntax in the entities above. This denotes that anything in between these `psl` brackets is actually a different language, in this case, [Prisma Schema Language](https://www.prisma.io/docs/concepts/components/prisma-schema). Wasp uses Prisma under the hood, so if you've used Prisma before, it should be straightforward.
+You might have noticed this `{=psl psl=}` syntax in the entities above. This denotes that anything in between these `psl` brackets is actually a different language, in this case, [Prisma Schema Language](https://www.prisma.io/docs/concepts/components/prisma-schema?utm_source=wasp\&utm_medium=blog\&utm_campaign=wasp_integration). Wasp uses Prisma under the hood, so if you've used Prisma before, it should be straightforward.
 :::
 
 As you can see, our `main.wasp` config file has our:

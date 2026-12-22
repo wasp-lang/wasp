@@ -3,15 +3,17 @@ module Wasp.Cli.Command.Uninstall
   )
 where
 
-import Control.Monad (filterM, forM_, unless)
+import Control.Monad (filterM, forM_)
 import Control.Monad.IO.Class (liftIO)
-import qualified Options.Applicative as Opt
+import Data.Text qualified as T
+import Options.Applicative qualified as Opt
 import StrongPath (Abs, Dir', File', Path', (</>))
-import qualified StrongPath as SP
-import System.Exit (die)
-import Wasp.Cli.Command (Command)
+import StrongPath qualified as SP
+import Wasp.Cli.Command (Command, getConsole)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
+import Wasp.Cli.Console (Console (..))
+import Wasp.Cli.Console.Prompter (requireConfirmation)
 import Wasp.Cli.FileSystem
   ( getHomeDir,
     getUserCacheDir,
@@ -19,9 +21,9 @@ import Wasp.Cli.FileSystem
     waspExecutableInHomeDir,
     waspInstallationDirInHomeDir,
   )
-import Wasp.Cli.Util.Parser (ArgsParser (..), requireInteractiveTerminal, withArguments)
+import Wasp.Cli.Util.Parser (ArgsParser (..), requirePrompter, withArguments)
 import Wasp.Message (Message)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Project.Db.Dev.Postgres (waspDevDbDockerVolumePrefix)
 import Wasp.Util (indent)
 import Wasp.Util.IO
@@ -30,9 +32,8 @@ import Wasp.Util.IO
     doesDirectoryExist,
     doesFileExist,
   )
+import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.InstallMethod (uninstallationCommand)
-import Wasp.Util.Interactive (InteractiveTerminal)
-import qualified Wasp.Util.Interactive as Interactive
 
 -- | Removes Wasp from the system.
 uninstall :: Arguments -> Command ()
@@ -42,13 +43,19 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
   if null $ toFilePaths waspPathsToRemove
     then cliSendMessageC $ Msg.Info "No Wasp data was found on this system."
     else do
-      confirmationTerminal <-
+      confirmationPrompter <-
         if skipConfirmation
           then return Nothing
-          else Just <$> requireInteractiveTerminal uninstallArgsParser
-      cliSendMessageC $ Msg.Start "Removing Wasp data..."
-      liftIO $ removeWaspPaths confirmationTerminal waspPathsToRemove
-      cliSendMessageC $ Msg.Success "Removed Wasp data."
+          else Just <$> requirePrompter uninstallArgsParser
+      console <- getConsole
+      liftIO . console.writeRawOutput Stdout . T.pack $
+        unlines
+          [ "We will remove the following files and directories:",
+            indent 2 $ unlines $ toFilePaths waspPathsToRemove
+          ]
+      forM_ confirmationPrompter $ \prompter ->
+        liftIO $ requireConfirmation prompter "Are you sure you want to continue?"
+      runTaskC "Removing Wasp data..." "Removed Wasp data." $ liftIO $ removeWaspPaths waspPathsToRemove
 
   cliSendMessageC $ Msg.Info ""
   cliSendMessageC $ Msg.Info "To uninstall the Wasp CLI, please run:"
@@ -98,20 +105,8 @@ findWaspPathsToRemove =
         [ homeDir </> waspExecutableInHomeDir
         ]
 
--- | Asks for confirmation on the given terminal before deleting anything.
--- Without one (`--force`), deletes right away.
-removeWaspPaths :: Maybe InteractiveTerminal -> PathsToRemove -> IO ()
-removeWaspPaths confirmationTerminal pathsToRemove = do
-  putStr $
-    unlines
-      [ "We will remove the following files and directories:",
-        indent 2 $ unlines $ toFilePaths pathsToRemove
-      ]
-
-  forM_ confirmationTerminal $ \terminal -> do
-    confirmed <- Interactive.askForConfirmation terminal "Are you sure you want to continue?"
-    unless confirmed $ die "Aborted."
-
+removeWaspPaths :: PathsToRemove -> IO ()
+removeWaspPaths pathsToRemove = do
   mapM_ deleteDirectoryIfExists $ fst pathsToRemove
   mapM_ deleteFileIfExists $ snd pathsToRemove
 

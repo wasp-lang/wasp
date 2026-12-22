@@ -1,6 +1,6 @@
 module Tests.VitestTest (test_vitest) where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import E2E
 import NeatInterpolation (trimming)
 import Tests.Fixtures (addTasksQueryToMainWaspTs, tasksQueryFile)

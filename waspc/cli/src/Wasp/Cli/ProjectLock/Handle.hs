@@ -9,14 +9,16 @@ module Wasp.Cli.ProjectLock.Handle
 where
 
 import Control.Exception (IOException, try)
-import qualified Data.Aeson as Aeson
-import qualified Data.ByteString as B
-import qualified Data.ByteString.Lazy as BL
-import qualified Lukko
+import Data.Aeson qualified as Aeson
+import Data.ByteString qualified as B
+import Data.ByteString.Lazy qualified as BL
+import Lukko qualified
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
-import qualified StrongPath as SP
-import qualified System.Directory as Directory
-import System.IO (Handle, IOMode (ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, openFile)
+import StrongPath qualified as SP
+import System.Directory qualified as Directory
+import System.File.OsPath.Internal (openFileWithCloseOnExec)
+import System.IO (Handle, IOMode (ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize)
+import System.OsPath qualified as OsPath
 import System.Process (getCurrentPid)
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WatcherStatus)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
@@ -55,7 +57,10 @@ acquireProjectLock ::
   IO (Either (Maybe ProjectLockData) ProjectLock)
 acquireProjectLock waspProjectDir initialWatcherStatus = do
   Directory.createDirectoryIfMissing True $ SP.fromAbsDir $ SP.parent lockFilePath
-  lockFileHandle <- openFile (SP.fromAbsFile lockFilePath) ReadWriteMode
+  -- Open with close-on-exec so child processes (e.g. `npm install`) don't
+  -- inherit the descriptor and keep holding the lock if we are killed with SIGKILL.
+  lockFileOsPath <- OsPath.encodeFS $ SP.fromAbsFile lockFilePath
+  lockFileHandle <- openFileWithCloseOnExec lockFileOsPath ReadWriteMode
   Lukko.hTryLock lockFileHandle Lukko.ExclusiveLock >>= \case
     True -> do
       let projectLock = ProjectLock lockFileHandle

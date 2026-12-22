@@ -1,9 +1,9 @@
 module Tests.ServerTypeCheckingTest (test_serverTypeChecking) where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import E2E
 import NeatInterpolation (trimming)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Tests.Fixtures (taskPrismaModel)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Generator.ServerGenerator.Common (serverRootDirInGeneratedAppDir)
@@ -63,7 +63,7 @@ test_serverTypeChecking =
     serverFeaturesWithoutAuthMainWaspTs :: T.Text
     serverFeaturesWithoutAuthMainWaspTs =
       [trimming|
-        import { action, api, apiNamespace, app, crud, job, page, query, route } from "@wasp/spec";
+        import { action, api, apiNamespace, app, job, page, query, route } from "@wasp/spec";
         import { MainPage } from "./src/MainPage" with { type: "ref" };
         import {
           cleanUpTasks,
@@ -90,13 +90,6 @@ test_serverTypeChecking =
             apiNamespace("/api", { middlewareConfigFn }),
             api("GET", "/api/tasks", getTasksApi, { entities: ["Task"], middlewareConfigFn }),
             job(cleanUpTasks, { executor: "PgBoss", entities: ["Task"] }),
-            crud("tasks", "Task", {
-              get: {},
-              getAll: {},
-              create: {},
-              update: {},
-              delete: { isPublic: true },
-            }),
           ],
         });
       |]

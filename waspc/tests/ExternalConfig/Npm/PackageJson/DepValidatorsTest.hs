@@ -1,10 +1,10 @@
 module ExternalConfig.Npm.PackageJson.DepValidatorsTest (spec_PackageJson) where
 
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Data.Maybe (fromMaybe)
 import Test.Hspec
 import Text.Printf (printf)
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.ExternalConfig.Npm.PackageJson.DepValidators
   ( DependencyType (..),
     inDependency,
@@ -12,7 +12,7 @@ import Wasp.ExternalConfig.Npm.PackageJson.DepValidators
     makeOptionalDepValidator,
     makeRequiredDepValidator,
   )
-import qualified Wasp.Validator as V
+import Wasp.Validator qualified as V
 import Prelude hiding (fail)
 
 spec_PackageJson :: Spec
@@ -205,26 +205,28 @@ mockPackageJson =
 emptyPackageJson :: P.PackageJson
 emptyPackageJson =
   P.PackageJson
-    { P.name = "mock-package",
+    { P.name = Just "mock-package",
       P.version = Nothing,
       P.dependencies = M.empty,
       P.devDependencies = M.empty,
       P.workspaces = Nothing,
+      P.packageManager = Nothing,
+      P.devEngines = Nothing,
       P.wasp = Nothing
     }
 
 withDep :: P.PackageJson -> (DependencyType, (String, String)) -> P.PackageJson
 withDep pkgJson (Runtime, (name, version)) =
-  pkgJson {P.dependencies = M.insert name version (P.dependencies pkgJson)}
+  pkgJson {P.dependencies = M.insert name version pkgJson.dependencies}
 withDep pkgJson (Development, (name, version)) =
-  pkgJson {P.devDependencies = M.insert name version (P.devDependencies pkgJson)}
+  pkgJson {P.devDependencies = M.insert name version pkgJson.devDependencies}
 
 withOverriddenDep :: P.PackageJson -> (String, String) -> P.PackageJson
 withOverriddenDep pkgJson (name, version) =
   pkgJson {P.wasp = Just updatedWaspConfig}
   where
-    existingWaspConfig = fromMaybe emptyWaspConfig $ P.wasp pkgJson
-    existingOverrides = fromMaybe M.empty $ P.overriddenDeps existingWaspConfig
+    existingWaspConfig = fromMaybe emptyWaspConfig pkgJson.wasp
+    existingOverrides = fromMaybe M.empty existingWaspConfig.overriddenDeps
     updatedOverrides = M.insert name version existingOverrides
     updatedWaspConfig = existingWaspConfig {P.overriddenDeps = Just updatedOverrides}
 

@@ -5,7 +5,7 @@ description: Step 3 of the Wasp tutorial explains the page and route specs in ma
 ---
 
 import { ShowForTs } from '@site/src/components/TsJsHelpers';
-import WaspStartNote from '../_WaspStartNote.md'
+import WaspDevNote from '../_WaspDevNote.md'
 import TypescriptServerNote from '../_TypescriptServerNote.md'
 import CollapsibleCode from '@site/src/components/CollapsibleCode';
 import { TutorialAction } from './TutorialAction';
@@ -18,8 +18,8 @@ In the default `main.wasp.ts` file created by `wasp new`, there is a **page** an
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```ts title="main.wasp.ts"
-    import { app, page, route } from "@wasp/spec"
-    import { MainPage } from "./src/MainPage" with { type: "ref" }
+    import { app, page, route } from "@wasp/spec";
+    import { MainPage } from "./src/MainPage" with { type: "ref" };
 
     export default app({
       // ...
@@ -28,14 +28,14 @@ In the default `main.wasp.ts` file created by `wasp new`, there is a **page** an
         // `src/MainPage.jsx`. Reference imports must point to files inside `src`.
         route("RootRoute", "/", page(MainPage)),
       ],
-    })
+    });
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="main.wasp.ts"
-    import { app, page, route } from "@wasp/spec"
-    import { MainPage } from "./src/MainPage" with { type: "ref" }
+    import { app, page, route } from "@wasp/spec";
+    import { MainPage } from "./src/MainPage" with { type: "ref" };
 
     export default app({
       // ...
@@ -44,7 +44,7 @@ In the default `main.wasp.ts` file created by `wasp new`, there is a **page** an
         // `src/MainPage.tsx`. Reference imports must point to files inside `src`.
         route("RootRoute", "/", page(MainPage)),
       ],
-    })
+    });
     ```
   </TabItem>
 </Tabs>
@@ -68,7 +68,7 @@ This is a regular functional React component. It also imports some CSS and a log
 
 That is all the code you need! Wasp takes care of everything else necessary to define, build, and run the web app.
 
-<WaspStartNote />
+<WaspDevNote />
 
 <ShowForTs>
   <TypescriptServerNote />
@@ -79,15 +79,13 @@ That is all the code you need! Wasp takes care of everything else necessary to d
 To add more pages, you can add another route to your spec. You can even add parameters to the URL path, using [dynamic segments](../features/pages-and-routes#dynamic-segments). Let's test this out by adding a new page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { HelloPage } from "./src/HelloPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { HelloPage } from "./src/HelloPage" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("HelloRoute", "/hello/:name", page(HelloPage)),
-  ],
-})
+  spec: [route("HelloRoute", "/hello/:name", page(HelloPage))],
+});
 ```
 
 When a user visits `/hello/their-name`, Wasp renders the component exported from `src/HelloPage.{jsx,tsx}` and you can use the `useParams` hook from `react-router` to access the `name` parameter:
@@ -232,18 +230,16 @@ Since `src/HelloPage.{jsx,tsx}` no longer exists, remove its route from the `mai
 Your Wasp file should now look like this:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 
 export default app({
   name: "TodoApp",
   wasp: { version: "{latestWaspVersion}" },
   title: "TodoApp",
   head: ["<link rel='icon' href='/favicon.ico' />"],
-  spec: [
-    route("RootRoute", "/", page(MainPage)),
-  ],
-})
+  spec: [route("RootRoute", "/", page(MainPage))],
+});
 ```
 </TutorialAction>
 

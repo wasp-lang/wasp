@@ -37,7 +37,7 @@ export interface NamedRefObjectDescriptor {
    * Optional local alias.
    *
    * Alias takes precedence over the `import` field when
-   * Wasp Spec dervies some {@link WaspSpec.SpecElement} name.
+   * Wasp Spec derives some {@link WaspSpec.SpecElement} name.
    */
   alias?: string;
   /** Module path, relative to the `*.wasp.ts` file using it. */

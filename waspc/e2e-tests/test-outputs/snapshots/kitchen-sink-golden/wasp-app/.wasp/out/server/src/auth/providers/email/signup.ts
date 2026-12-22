@@ -78,7 +78,7 @@ export function getSignupRoute({
         existingAuthIdentity.providerData,
       )
 
-      // TOOD: faking work makes sense if the time spent on faking the work matches the time
+      // TODO: faking work makes sense if the time spent on faking the work matches the time
       // it would take to send the email. Atm, the fake work takes obviously longer than sending
       // the email!
       if (providerData.isEmailVerified) {
@@ -157,9 +157,8 @@ export function getSignupRoute({
         to: email,
         ...getVerificationEmailContent({ verificationLink }),
       })
-    } catch (e: unknown) {
-      console.error('Failed to send email verification email:', e)
-      throw new HttpError(500, 'Failed to send email verification email.')
+    } catch (error: unknown) {
+      throw new HttpError(500, 'Failed to send email verification email.', { cause: error })
     }
 
     res.json({ success: true })

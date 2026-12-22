@@ -9,7 +9,7 @@ import {
   MessageError,
   MessageLoading,
   useEffectOnce,
-} from "@wasp/lib-sdk-core/browser";
+} from "@wasp/lib-client";
 
 const oAuthCallbackWrapperClassName = "wasp-oauth-callback-wrapper";
 
@@ -38,13 +38,13 @@ export function OAuthCallbackPage() {
 
 function useOAuthCallbackHandler() {
   const { data: user, isLoading: isUserLoading } = useAuth();
-  const [isCallbackLoading, setisCallbackLoading] = useState(true);
+  const [isCallbackLoading, setIsCallbackLoading] = useState(true);
   const [callbackError, setCallbackError] = useState<string | null>(null);
   const location = useLocation();
 
   async function handleCallback() {
     try {
-      setisCallbackLoading(true);
+      setIsCallbackLoading(true);
       const query = new URLSearchParams(location.search);
 
       // If we got redirect with an error, display it to the user
@@ -66,7 +66,7 @@ function useOAuthCallbackHandler() {
       reportClientError(error, { source: "oauthCallback" });
       setCallbackError("Unable to login with the OAuth provider.");
     } finally {
-      setisCallbackLoading(false);
+      setIsCallbackLoading(false);
     }
   }
 

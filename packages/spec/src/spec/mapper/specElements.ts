@@ -12,7 +12,6 @@ export const AppSpecDeclTypeForWaspSpecElementKind = {
   api: "Api",
   apiNamespace: "ApiNamespace",
   job: "Job",
-  crud: "Crud",
 } as const satisfies Record<
   WaspSpec.SpecElement["kind"],
   AppSpec.Decl["declType"]
@@ -49,8 +48,6 @@ export function mapSpecElement<T extends WaspSpec.SpecElement>(
       return mapApiNamespaceSpec(el, ctx);
     case "job":
       return mapJobSpec(el, ctx);
-    case "crud":
-      return mapCrudSpec(el, ctx);
     default:
       return el satisfies never;
   }
@@ -92,7 +89,7 @@ export function mapQuerySpec(
   query: WaspSpec.Query,
   ctx: AppMapperContext,
 ): AppSpec.GetDeclForType<"Query"> {
-  const { fn, entities, auth } = query;
+  const { fn, entities, auth, expose } = query;
   return {
     declType: "Query",
     declValue: {
@@ -100,6 +97,7 @@ export function mapQuerySpec(
       fn: ctx.parseRefObject(fn),
       entities: entities?.map(ctx.resolveEntityRef),
       auth,
+      expose: expose && mapExpose(expose, ctx),
     },
   };
 }
@@ -108,7 +106,7 @@ export function mapActionSpec(
   action: WaspSpec.Action,
   ctx: AppMapperContext,
 ): AppSpec.GetDeclForType<"Action"> {
-  const { fn, entities, auth } = action;
+  const { fn, entities, auth, expose } = action;
   return {
     declType: "Action",
     declValue: {
@@ -116,8 +114,62 @@ export function mapActionSpec(
       fn: ctx.parseRefObject(fn),
       entities: entities?.map(ctx.resolveEntityRef),
       auth,
+      expose: expose && mapExpose(expose, ctx),
     },
   };
+}
+
+export function mapExpose(
+  expose: WaspSpec.Expose<WaspSpec.QueryMcpTool | WaspSpec.ActionMcpTool>,
+  ctx: AppMapperContext,
+): AppSpec.Expose {
+  const { client, mcp } = expose;
+  return {
+    client,
+    mcp: mcp && mapMcpTool(mcp, ctx),
+  };
+}
+
+export function mapMcpTool(
+  tool: WaspSpec.QueryMcpTool | WaspSpec.ActionMcpTool,
+  ctx: AppMapperContext,
+): AppSpec.McpTool {
+  const {
+    name,
+    title,
+    scope,
+    description,
+    input,
+    output,
+    idempotent,
+    openWorld,
+  } = tool;
+  const destructive = "destructive" in tool ? tool.destructive : undefined;
+  const resolvedScope = typeof scope === "string" ? { name: scope } : scope;
+  return {
+    name,
+    title,
+    scope: resolvedScope?.name,
+    insufficientScope: resolvedScope?.insufficientScope,
+    description,
+    input: ctx.parseRefObject(input),
+    output: output && ctx.parseRefObject(output),
+    idempotent,
+    openWorld,
+    destructive: mapMcpDestructive(destructive, ctx),
+  };
+}
+
+function mapMcpDestructive(
+  destructive: WaspSpec.ActionMcpTool["destructive"],
+  ctx: AppMapperContext,
+): AppSpec.McpDestructive | undefined {
+  if (!destructive) {
+    return undefined;
+  }
+  return typeof destructive === "object"
+    ? { describe: ctx.parseRefObject(destructive.describe) }
+    : { describe: undefined };
 }
 
 export function mapApiSpec(
@@ -180,45 +232,5 @@ export function mapSchedule(schedule: WaspSpec.Schedule): AppSpec.Schedule {
     cron,
     args,
     executorOptions,
-  };
-}
-
-export function mapCrudSpec(
-  crud: WaspSpec.Crud,
-  ctx: AppMapperContext,
-): AppSpec.GetDeclForType<"Crud"> {
-  const { entity, operations } = crud;
-  return {
-    declType: "Crud",
-    declValue: {
-      name: crud.name,
-      entity: ctx.resolveEntityRef(entity),
-      operations: mapCrudOperations(operations, ctx),
-    },
-  };
-}
-
-export function mapCrudOperations(
-  operations: WaspSpec.CrudOperations,
-  ctx: AppMapperContext,
-): AppSpec.CrudOperations {
-  const { get, getAll, create, update, delete: del } = operations;
-  return {
-    get: get && mapCrudOperationOptions(get, ctx),
-    getAll: getAll && mapCrudOperationOptions(getAll, ctx),
-    create: create && mapCrudOperationOptions(create, ctx),
-    update: update && mapCrudOperationOptions(update, ctx),
-    delete: del && mapCrudOperationOptions(del, ctx),
-  };
-}
-
-export function mapCrudOperationOptions(
-  options: WaspSpec.CrudOperationOptions,
-  ctx: AppMapperContext,
-): AppSpec.CrudOperationOptions {
-  const { isPublic, overrideFn } = options;
-  return {
-    isPublic,
-    overrideFn: overrideFn && ctx.parseRefObject(overrideFn),
   };
 }

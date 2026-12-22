@@ -9,6 +9,9 @@ import { prisma } from '../index.js'
 {=# isAuthEnabled =}
 import type { AuthUser } from '../../auth/user.js'
 {=/ isAuthEnabled =}
+{=# isMcpEnabled =}
+import type { McpCallContext } from '../mcp/index.js'
+{=/ isMcpEnabled =}
 import type { _Entity } from './taggedEntities'
 import type { Payload } from '../../core/serialization/index.js'
 
@@ -46,7 +49,7 @@ export type AuthenticatedOperationDefinition<
   Output extends Payload
 > = (
   args: Input,
-  context: ContextWithUser<Entities>
+  context: Expand<ContextWithUser<Entities> & McpContextFields>
 ) => Output | Promise<Output>
 
 export type AuthenticatedApi<
@@ -100,4 +103,17 @@ type Context<Entities extends _Entity[]> = Expand<{
 type ContextWithUser<Entities extends _Entity[]> = Expand<
   Context<Entities> & { user?: AuthUser }
 >
+
+{=# isMcpEnabled =}
+export type McpContextFields = {
+  /**
+   * Context passed when an operation runs as an MCP tool.
+   * Undefined when the operation is called from the web app.
+   */
+  mcp?: McpCallContext
+}
+{=/ isMcpEnabled =}
+{=^ isMcpEnabled =}
+export type McpContextFields = {}
+{=/ isMcpEnabled =}
 {=/ isAuthEnabled =}

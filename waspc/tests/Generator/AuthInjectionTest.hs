@@ -4,17 +4,17 @@ import Data.Maybe (maybeToList)
 import NeatInterpolation (trimming)
 import Test.Hspec
 import Util.Prisma (getPrismaModelBody)
-import qualified Wasp.AppSpec.Entity as AS.Entity
+import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.Generator.DbGenerator.Auth (injectAuth)
 import Wasp.Generator.Monad (runGenerator)
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 
 data UserEntityIdField = UserEntityIdField
   { _type :: Psl.Model.FieldType,
-    _nativeDbType :: Maybe Psl.Attribute.Attribute
+    nativeDbType :: Maybe Psl.Attribute.Attribute
   }
 
 spec_GeneratorAuthInjectionTest :: Spec
@@ -24,21 +24,21 @@ spec_GeneratorAuthInjectionTest = do
       testAuthInjection $
         UserEntityIdField
           { _type = Psl.Model.Int,
-            _nativeDbType = Nothing
+            nativeDbType = Nothing
           }
 
     it "injects auth entities and user entity relation (user ID is a native db field)" $ do
       testAuthInjection $
         UserEntityIdField
           { _type = Psl.Model.String,
-            _nativeDbType = Just $ Psl.Attribute.Attribute "db.Uuid" []
+            nativeDbType = Just $ Psl.Attribute.Attribute "db.Uuid" []
           }
   where
     testAuthInjection :: UserEntityIdField -> Expectation
     testAuthInjection
       UserEntityIdField
         { _type = userEntityIdFieldType,
-          _nativeDbType = maybeUserEntityIdFieldNativeDbType
+          nativeDbType = maybeUserEntityIdFieldNativeDbType
         } = do
         let userEntityIdField =
               Psl.WithCtx.empty

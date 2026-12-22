@@ -34,6 +34,7 @@ declare module "wasp/types" {
       'updateTaskIsDone': typeof import("../../../../../src/features/operations/actions").updateTaskIsDone
       'deleteCompletedTasks': typeof import("../../../../../src/features/operations/actions").deleteCompletedTasks
       'toggleAllTasks': typeof import("../../../../../src/features/operations/actions").toggleAllTasks
+      'slowCall': typeof import("../../../../../src/features/slow-calls/actions").slowCall
       'requestUppercaseText': typeof import("../../../../../src/features/jobs/uppercaseText").requestUppercaseText
       'testingAction': typeof import("../../../../../src/rpcTests/operations/server").testingAction
       'taskToTaskUnspecified': typeof import("../../../../../src/rpcTests/operations/definitions").taskToTaskUnspecified
@@ -47,14 +48,6 @@ declare module "wasp/types" {
       'boolToVoidNoAuth': typeof import("../../../../../src/rpcTests/operations/definitions").boolToVoidNoAuth
       'boolToVoidAuth': typeof import("../../../../../src/rpcTests/operations/definitions").boolToVoidAuth
       'jsActionWithArgs': typeof import("../../../../../src/rpcTests/operations/jsDefinitions").jsActionWithArgs
-    }
-    crudOverrides: {
-      'tasks': {
-        GetAll: typeof import("../../../../../src/features/crud/crud").crudGetAllTasks
-        Create: typeof import("../../../../../src/features/crud/crud").crudCreateTask
-      }
-      'taskVotes': {
-      }
     }
   }
 }

@@ -31,7 +31,7 @@ Enabling Discord Authentication comes down to a series of steps:
 1. Enabling Discord authentication in the Wasp file.
 2. Adding the `User` entity.
 3. Creating a Discord App.
-4. Adding the necessary Routes and Pages
+4. Adding the necessary Routes and Pages.
 5. Using Auth UI components in our Pages.
 
 <WaspFileStructureNote />
@@ -41,7 +41,7 @@ Enabling Discord Authentication comes down to a series of steps:
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -57,12 +57,12 @@ export default app({
       // highlight-next-line
       // 2. Enable Discord Auth
       // highlight-next-line
-      discord: {}
+      discord: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ### 2. Add the User Entity
@@ -89,7 +89,7 @@ To use Discord as an authentication method, you'll first need to create a Discor
 
 <img alt="Discord Applications Screenshot" src={useBaseUrl('img/docs/features/auth/social-auth/discord/integrations-discord-1.png')} width="400px" />
 
-4. Go to the **OAuth2** tab on the sidebar and click **Add Redirect**
+4. Go to the **OAuth2** tab on the sidebar and click **Add Redirect**.
 
 - For development, put: `http://localhost:3001/auth/discord/callback`.
 - Once you know on which URL your API server will be deployed, you can create a new app with that URL instead e.g. `https://your-server-url.com/auth/discord/callback`.
@@ -114,15 +114,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.{jsx,tsx}` file below.
@@ -137,7 +135,7 @@ Yay, we've successfully set up Discord Auth! 🎉
 
 ![Discord Auth](/img/docs/features/auth/social-auth/discord/discord.png)
 
-Running `wasp db migrate-dev` and `wasp start` should now give you a working app with authentication.
+Running `wasp db migrate-dev` and `wasp dev` should now give you a working app with authentication.
 To see how to protect specific pages (i.e., hide them from non-authenticated users), read the docs on [using auth](../overview).
 
 ## Default Behaviour
@@ -145,7 +143,7 @@ To see how to protect specific pages (i.e., hide them from non-authenticated use
 Add `discord: {}` to the `auth.methods` object to use it with default settings.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -156,12 +154,12 @@ export default app({
     userEntity: "User",
     methods: {
       // highlight-next-line
-      discord: {}
+      discord: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 <DefaultBehaviour />
@@ -181,7 +179,7 @@ The data we receive from Discord on the `/users/@me` endpoint looks something li
   "id": "80351110224678912",
   "username": "Nelly",
   "discriminator": "1337",
-  "avatar": "8342729096ea3675442027381ff50dfe",
+  "avatar": "https://cdn.discordapp.com/avatars/80351110224678912/8342729096ea3675442027381ff50dfe.png",
   "verified": true,
   "flags": 64,
   "banner": "06c16474723fe537c283b8efa61a30c8",
@@ -198,7 +196,7 @@ The data we receive from Discord on the `/users/@me` endpoint looks something li
 The fields you receive will depend on the scopes you requested. The default scope is set to `identify` only. If you want to get the email, you need to specify the `email` scope in the `configFn` function.
 
 <small>
-  For an up to date info about the data received from Discord, please refer to the [Discord API documentation](https://discord.com/developers/docs/resources/user#user-object-user-structure).
+  For up-to-date info about the data received from Discord, please refer to the [Discord API documentation](https://discord.com/developers/docs/resources/user#user-object-user-structure).
 </small>
 
 ### Using the Data Received From Discord
@@ -206,8 +204,11 @@ The fields you receive will depend on the scopes you requested. The default scop
 <OverrideExampleIntro />
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { getConfig, userSignupFields } from "./src/auth/discord" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  getConfig,
+  userSignupFields,
+} from "./src/auth/discord" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -221,13 +222,13 @@ export default app({
         // highlight-next-line
         configFn: getConfig,
         // highlight-next-line
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -241,17 +242,17 @@ model User {
 ```
 
 ```ts title="src/auth/discord.ts" auto-js
-import { defineUserSignupFields } from "wasp/server/auth"
+import { defineUserSignupFields } from "wasp/server/auth";
 
 export const userSignupFields = defineUserSignupFields({
   username: (data: any) => data.profile.global_name,
   avatarUrl: (data: any) => data.profile.avatar,
-})
+});
 
 export function getConfig() {
   return {
     scopes: ["identify"],
-  }
+  };
 }
 ```
 

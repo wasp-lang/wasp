@@ -5,10 +5,10 @@ where
 
 import Data.Bool (bool)
 import Data.List (intercalate)
-import qualified Data.Set as S
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
-import qualified Wasp.Generator.NpmWorkspaces as NW
-import qualified Wasp.Validator as V
+import Data.Set qualified as S
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
+import Wasp.Generator.NpmWorkspaces qualified as NW
+import Wasp.Validator qualified as V
 
 type WorkspaceName = String
 
@@ -20,7 +20,7 @@ forbiddenWorkspaces = [".wasp/build/*"]
 
 workspacesValidator :: V.Validator P.PackageJson
 workspacesValidator =
-  V.inField ("workspaces", P.workspaces)
+  V.inField ("workspaces", fmap (.globs) . P.workspaces)
     $ maybe noWorkspacesDefinedError
     $ V.all
       [ requiredWorkspaceValidator,

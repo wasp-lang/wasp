@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-
 module Wasp.Project.Common
   ( WaspProjectDir,
     DotWaspDir,
@@ -11,6 +9,7 @@ module Wasp.Project.Common
     SrcTsConfigFile,
     WaspTsFile,
     mainWaspTsFileInWaspProjectDir,
+    waspTsFilesGlob,
     findFileInWaspProjectDir,
     dotWaspDirInWaspProjectDir,
     generatedAppDirInDotWaspDir,
@@ -38,8 +37,8 @@ import StrongPath (Abs, Dir, File, File', Path', Rel, fromAbsDir, reldir, relfil
 import System.Directory (doesFileExist)
 import Wasp.ExternalConfig.Npm.PackageJson (PackageJsonFile)
 import Wasp.ExternalConfig.TsConfig (TsConfigFile)
-import qualified Wasp.Generator.Common as G.Common
-import qualified Wasp.Util as U
+import Wasp.Generator.Common qualified as G.Common
+import Wasp.Util qualified as U
 import Wasp.Util.StrongPath (invertRelDir)
 
 type CompileError = String
@@ -64,6 +63,12 @@ data WaspTsFile
 mainWaspTsFileInWaspProjectDir :: Path' (Rel WaspProjectDir) (File WaspTsFile)
 mainWaspTsFileInWaspProjectDir = [relfile|main.wasp.ts|]
 
+-- | Matches the project's spec files (e.g. `main.wasp.ts`,
+-- `src/auth/auth.wasp.ts`), relative to the project dir. It is valid both as a
+-- tsconfig glob and as a "System.FilePath.Glob" pattern.
+waspTsFilesGlob :: String
+waspTsFilesGlob = "**/*.wasp.ts"
+
 data SrcTsConfigFile
 
 instance TsConfigFile SrcTsConfigFile
@@ -82,7 +87,7 @@ data TsConfigPaths = TsConfigPaths
     rootTsConfig :: Maybe (Path' (Rel WaspProjectDir) (File RootTsConfigFile))
   }
 
--- TODO: SHould this be renamed to include word "root"?
+-- TODO: Should this be renamed to include word "root"?
 dotWaspDirInWaspProjectDir :: Path' (Rel WaspProjectDir) (Dir DotWaspDir)
 dotWaspDirInWaspProjectDir = [reldir|.wasp|]
 

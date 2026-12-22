@@ -10,6 +10,8 @@ module Tests.Fixtures
     userCodeTypeError,
     userCodeTypeErrorMessage,
     setRootRoutePath,
+    addMainWaspTsImports,
+    addMainWaspTsSpecDeclaration,
     addTasksQueryToMainWaspTs,
     writeTasksQueryApp,
     breakTasksQueryType,
@@ -28,7 +30,7 @@ module Tests.Fixtures
 where
 
 import Control.Monad (forM_, void)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import E2E
 import NeatInterpolation (trimming)
 import Wasp.Project.Db (databaseUrlEnvVarName)
@@ -218,6 +220,7 @@ addSeeds seeds = do
   where
     seedNames = map (T.pack . (.name)) seeds
 
+-- | Adds the import lines after the imports of the starter's @main.wasp.ts@.
 addMainWaspTsImports :: [T.Text] -> TestM ()
 addMainWaspTsImports imports =
   replaceInFile mainWaspTsFile starterLastImport (T.intercalate "\n" $ starterLastImport : imports)
@@ -228,6 +231,8 @@ addMainWaspTsImports imports =
 addMainWaspTsAppField :: T.Text -> TestM ()
 addMainWaspTsAppField field = replaceInFile mainWaspTsFile "  spec: [" ("  " <> field <> ",\n  spec: [")
 
+-- | Adds a declaration, e.g. @query(getTasks)@, to the @spec@ of the starter's
+-- @main.wasp.ts@.
 addMainWaspTsSpecDeclaration :: T.Text -> TestM ()
 addMainWaspTsSpecDeclaration declaration =
   replaceInFile mainWaspTsFile starterRootRoute (starterRootRoute <> "\n    " <> declaration <> ",")

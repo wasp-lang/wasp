@@ -8,38 +8,38 @@ import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (object, (.=))
 import Data.Aeson.Encode.Pretty (encodePretty)
-import qualified Data.ByteString.Lazy as BSL
-import Data.Maybe (fromMaybe, isJust)
+import Data.ByteString.Lazy qualified as BSL
+import Data.Maybe (fromMaybe)
 import Network.Socket (PortNumber)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import StrongPath (relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import StrongPath.Operations ()
-import qualified System.Directory as Dir
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Api as AS.Api
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.App.Auth
-import qualified Wasp.AppSpec.Entity as AS.Entity
-import qualified Wasp.AppSpec.Job as AS.Job
+import System.Directory qualified as Dir
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Api qualified as AS.Api
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.App.Auth
+import Wasp.AppSpec.Entity qualified as AS.Entity
+import Wasp.AppSpec.Job qualified as AS.Job
 import Wasp.AppSpec.Operation (Operation (..))
-import qualified Wasp.AppSpec.Operation as Operation
-import qualified Wasp.AppSpec.Page as AS.Page
-import qualified Wasp.AppSpec.Route as AS.Route
-import qualified Wasp.AppSpec.Valid as ASV
+import Wasp.AppSpec.Operation qualified as Operation
+import Wasp.AppSpec.Page qualified as AS.Page
+import Wasp.AppSpec.Route qualified as AS.Route
+import Wasp.AppSpec.Valid qualified as ASV
 import Wasp.Cli.Command (Command, CommandError (CommandError), require)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (analyze)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Port (resolvePort)
 import Wasp.Cli.Util.Parser (ArgsParser (..), withArguments)
 import Wasp.Cli.Util.PortArgument (portParser)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Project.Common (dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir)
-import qualified Wasp.Project.Studio
+import Wasp.Project.Studio qualified
 
 newtype StudioArgs = StudioArgs
   { port :: Maybe PortNumber
@@ -53,7 +53,7 @@ studioArgsParser =
 
 studio :: Arguments -> Command ()
 studio = withArguments studioArgsParser $ \args -> do
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
   InWaspProject waspDir <- require
   WaspSpecAvailable <- require
 
@@ -67,7 +67,7 @@ studio = withArguments studioArgsParser $ \args -> do
                 ( \page ->
                     object
                       [ "name" .= page.name,
-                        "authRequired" .= AS.Page.authRequired page
+                        "authRequired" .= page.authRequired
                         -- "operations" .= [] -- TODO: Add operations that page uses. Not easy.
                       ]
                 )
@@ -77,10 +77,10 @@ studio = withArguments studioArgsParser $ \args -> do
                 ( \route ->
                     object
                       [ "name" .= route.name,
-                        "path" .= AS.Route.path route,
+                        "path" .= route.path,
                         "toPage"
                           .= object
-                            [ "name" .= AS.Page.name (AS.resolveRef appSpec route.to)
+                            [ "name" .= (AS.resolveRef appSpec route.to).name
                             ]
                       ]
                 )
@@ -91,13 +91,13 @@ studio = withArguments studioArgsParser $ \args -> do
                     object
                       [ "name" .= api.name,
                         "httpRoute"
-                          .= let (method, path) = AS.Api.httpRoute api
+                          .= let (method, path) = api.httpRoute
                               in object
                                    [ "method" .= show method,
                                      "path" .= path
                                    ],
-                        "auth" .= AS.Api.auth api,
-                        "entities" .= getLinkedEntitiesData appSpec (AS.Api.entities api)
+                        "auth" .= api.auth,
+                        "entities" .= getLinkedEntitiesData appSpec api.entities
                       ]
                 )
                 (AS.getApis appSpec),
@@ -106,8 +106,8 @@ studio = withArguments studioArgsParser $ \args -> do
                 ( \job ->
                     object
                       [ "name" .= job.name,
-                        "schedule" .= (AS.Job.cron <$> AS.Job.schedule job),
-                        "entities" .= getLinkedEntitiesData appSpec (AS.Job.entities job)
+                        "schedule" .= (AS.Job.cron <$> job.schedule),
+                        "entities" .= getLinkedEntitiesData appSpec job.entities
                       ]
                 )
                 (AS.getJobs appSpec),
@@ -139,7 +139,6 @@ studio = withArguments studioArgsParser $ \args -> do
                   "auth" .= getAuthInfo appSpec app,
                   "db" .= getDbInfo appSpec
                 ]
-                -- TODO: Add CRUDs.
           ]
 
   let generatedProjectDir =
@@ -190,42 +189,14 @@ studio = withArguments studioArgsParser $ \args -> do
         ]
 
     getAuthInfo spec app = do
-      auth <- AS.App.auth app
+      auth <- app.auth
       return $
         object
           [ "userEntity"
               .= object
                 [ "name" .= AS.Entity.getName (AS.resolveRef spec auth.userEntity)
                 ],
-            "methods"
-              .= let methods = AS.App.Auth.methods auth
-                  in -- TODO: Make this type safe, so it gives compile time error/warning if
-                     --   new field is added to AuthMethods and we haven't covered it here.
-                     --   Best to use TH here to generate this object from AuthMethods?
-                     concat
-                       [ [ "usernameAndPassword"
-                         | isJust $ AS.App.Auth.usernameAndPassword methods
-                         ],
-                         [ "slack"
-                         | isJust $ AS.App.Auth.slack methods
-                         ],
-                         [ "discord"
-                         | isJust $ AS.App.Auth.discord methods
-                         ],
-                         [ "google"
-                         | isJust $ AS.App.Auth.google methods
-                         ],
-                         [ "keycloak"
-                         | isJust $ AS.App.Auth.keycloak methods
-                         ],
-                         [ "gitHub"
-                         | isJust $ AS.App.Auth.gitHub methods
-                         ],
-                         [ "email"
-                         | isJust $ AS.App.Auth.email methods
-                         ]
-                       ] ::
-                       [String]
+            "methods" .= AS.App.Auth.enabledAuthMethodNames auth.methods
           ]
 
 -- | The port Wasp Studio runs on when it isn't given one.

@@ -5,11 +5,11 @@ module Generator.WriteFileDraftsTest where
 import Data.Bifunctor (Bifunctor (first))
 import Data.Maybe (fromJust)
 import Data.Text (pack)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Test.Hspec (Spec, anyErrorCall, describe, it, shouldBe, shouldMatchList, shouldReturn, shouldThrow)
-import Wasp.Generator.FileDraft (FileDraft (FileDraftTextFd), Writeable (getDstPath))
+import Wasp.Generator.FileDraft (FileDraft (FileDraftTextFd), Writable (getDstPath))
 import Wasp.Generator.FileDraft.TextFileDraft (TextFileDraft)
-import qualified Wasp.Generator.FileDraft.TextFileDraft as TextFD
+import Wasp.Generator.FileDraft.TextFileDraft qualified as TextFD
 import Wasp.Generator.WriteFileDrafts
   ( assertDstPathsAreUnique,
     fileDraftsToWriteAndFilesToDelete,
@@ -19,8 +19,8 @@ import Wasp.Util (Checksum, checksumFromString, checksumFromText)
 genMockTextFileDraft :: Int -> TextFileDraft
 genMockTextFileDraft i =
   TextFD.TextFileDraft
-    { TextFD._dstPath = fromJust $ SP.parseRelFile ("c/d/dst" ++ show i ++ ".txt"),
-      TextFD._content = pack $ "Test" ++ show i
+    { TextFD.dstPath = fromJust $ SP.parseRelFile ("c/d/dst" ++ show i ++ ".txt"),
+      TextFD.content = pack $ "Test" ++ show i
     }
 
 genMockTextFileDrafts :: Int -> [TextFileDraft]
@@ -28,7 +28,7 @@ genMockTextFileDrafts n = take n (map genMockTextFileDraft [1 ..])
 
 genFdsWithChecksums :: Int -> [(FileDraft, Checksum)]
 genFdsWithChecksums n =
-  map (\fd -> (FileDraftTextFd fd, checksumFromText $ TextFD._content fd)) (genMockTextFileDrafts n)
+  map (\fd -> (FileDraftTextFd fd, checksumFromText fd.content)) (genMockTextFileDrafts n)
 
 spec_WriteDuplicatedDstFileDrafts :: Spec
 spec_WriteDuplicatedDstFileDrafts =

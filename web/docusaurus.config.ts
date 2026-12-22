@@ -3,7 +3,7 @@ import type { Config, DocusaurusConfig, RouteConfig } from "@docusaurus/types";
 import { themes } from "prism-react-renderer";
 import { getRedirects } from "./redirects";
 import { SKIP_IN_MARKDOWN_DOCS_CLASS } from "./src/lib/constants";
-import { SCRIPT_WITH_CONSENT_TYPE } from "./src/lib/cookie-consent";
+import { COOKIE_SETTINGS_ATTRIBUTE } from "./src/lib/cookie-consent";
 import {
   getLatestDocCanonicalPath,
   waspDslDocsVersions,
@@ -15,6 +15,9 @@ import autoJSCode from "./src/remark/auto-js-code";
 import codeWithHole from "./src/remark/code-with-hole";
 import fileExtSwitcher from "./src/remark/file-ext-switcher";
 import fixAPILinks from "./src/remark/fix-api-links";
+import partnerLinkParams, {
+  type PartnerLinkParamsOptions,
+} from "./src/remark/partner-link-params";
 import searchAndReplace from "./src/remark/search-and-replace";
 
 const lightCodeTheme = {
@@ -31,10 +34,33 @@ const includeCurrentVersion =
   process.env.DOCS_INCLUDE_CURRENT_VERSION === "true";
 const isProduction = process.env.NODE_ENV === "production";
 
+// Query params added to every link pointing at these domains. `source` tells
+// partners which part of the site the visitor came from.
+const getPartnerLinks = (source: string): PartnerLinkParamsOptions => ({
+  rules: [
+    {
+      matcher: { hostname: "{(docs|blog|www).}?railway.(com|app)" },
+      params: {
+        utm_medium: "integration",
+        utm_source: source,
+        utm_campaign: "wasp",
+      },
+    },
+    {
+      matcher: { hostname: "{*.}?prisma.io" },
+      params: {
+        utm_source: "wasp",
+        utm_medium: source,
+        utm_campaign: "wasp_integration",
+      },
+    },
+  ],
+});
+
 const config: Config = {
   title: "Wasp",
   tagline:
-    "A simple language for developing full-stack web apps with less code.",
+    "A framework for developing full-stack web apps with React, Node.js and less code.",
   // url, baseUrl, organizationName, projectName and trailingSlash are set according to the
   // instructions in https://docusaurus.io/docs/deployment#deploying-to-github-pages .
   url: "https://wasp.sh",
@@ -50,12 +76,22 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
 
+    // The swag survey. Shows on the docs only (see `src/theme/AnnouncementBar`),
+    // and its classes are styled in `custom.css`.
     announcementBar: {
-      id: "wasp-100-typescript",
-      content:
-        '<a href="/blog/2026/06/15/wasp-typescript-spec" style="color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 12px;"><span style="font-weight: 400; text-transform: uppercase; letter-spacing: 0.1em;">Wasp is now 100% TypeScript</span><span style="display: inline-flex; align-items: center; border: 2px solid #111; background: #F5C842; color: #111; padding: 2px 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; font-size: 10px;">Meet TS Spec →</span></a>',
-      backgroundColor: "#3178C6",
-      textColor: "#FAFAFA",
+      id: "swag-survey",
+      content: [
+        '<a class="swag-bar-link" href="https://e44cy1h4s0q.typeform.com/to/EPJCwsMi" target="_blank" rel="noopener noreferrer">',
+        "<span>",
+        "<b>Have a Wasp app in production?</b>",
+        '<span class="announcement-bar-hide-mobile"> We\'ll send you some swag.</span>',
+        "</span>",
+        '<span class="swag-bar-cta">Claim it →</span>',
+        "</a>",
+      ].join(""),
+      // Set in `custom.css`, so that they can change in dark mode.
+      backgroundColor: "var(--wasp-swag-bar-bg)",
+      textColor: "var(--wasp-swag-bar-fg)",
       isCloseable: false,
     },
 
@@ -158,6 +194,9 @@ const config: Config = {
               label: "Contact",
               to: "docs/contact",
             },
+            {
+              html: `<button type="button" class="footer__link-item cookie-settings-button" ${COOKIE_SETTINGS_ATTRIBUTE}>Cookie settings</button>`,
+            },
           ],
         },
       ],
@@ -193,6 +232,7 @@ const config: Config = {
             searchAndReplace,
             codeWithHole,
             fixAPILinks,
+            [partnerLinkParams, getPartnerLinks("docs")],
           ],
 
           // ------ Configuration for multiple docs versions ------ //
@@ -245,6 +285,7 @@ const config: Config = {
           id: "blog",
           path: "./blog",
           routeBasePath: "blog",
+          remarkPlugins: [[partnerLinkParams, getPartnerLinks("blog")]],
           blogTitle: "Wasp Blog: tutorials, updates and case studies",
           blogDescription:
             "The Wasp team writes tutorials, launch updates, case studies and engineering posts about Wasp and full-stack web development with React and Node.js.",
@@ -335,6 +376,14 @@ const config: Config = {
         // Shows each package's and module's description on the landing pages.
         indexFormat: "table",
 
+        // Renders object type declarations and type alias properties as tables
+        // instead of stacked headings.
+        typeDeclarationFormat: "table",
+        typeAliasPropertiesFormat: "table",
+        tableColumnSettings: {
+          hideSources: true,
+        },
+
         // Gives headings the same IDs that TypeDoc's links use. Otherwise
         // Docusaurus generates its own, which don't always match, e.g. when
         // two members share a name.
@@ -381,60 +430,33 @@ const config: Config = {
 };
 
 type DocusaurusScript = DocusaurusConfig["scripts"][number];
-type ScriptWithConsent = Exclude<DocusaurusScript, string> & {
-  requiresConsent: boolean;
-};
 
-function getScripts() {
-  const sharedScripts: ScriptWithConsent[] = [
-    {
-      src: "/js/fix-multiple-trailing-slashes.js",
-      requiresConsent: false,
-    },
+// None of these scripts needs consent. PostHog needs it, so it is not in this
+// list: `src/lib/posthog.ts` loads it from npm and starts it after the consent
+// check.
+function getScripts(): DocusaurusScript[] {
+  const sharedScripts: DocusaurusScript[] = [
+    "/js/fix-multiple-trailing-slashes.js",
   ];
 
-  const devOnlyScripts: ScriptWithConsent[] = [];
+  const devOnlyScripts: DocusaurusScript[] = [];
 
-  const prodOnlyScripts: ScriptWithConsent[] = [
-    {
-      src: "/scripts/plausible-queue.js",
-      requiresConsent: false,
-    },
+  const prodOnlyScripts: DocusaurusScript[] = [
+    "/scripts/plausible-queue.js",
     {
       // We are using Cloudflare Workers to proxy the Plausible script.
+      // Plausible doesn't use cookies, so it can be loaded right away.
       src: "/waspara/wasp/script.js",
       defer: true,
       "data-domain": "wasp.sh",
       "data-api": "/waspara/wasp/event",
-      // Plausible doesn't use cookies, so it can be loaded right away.
-      requiresConsent: false,
-    },
-    {
-      src: "/scripts/posthog.js",
-      defer: true,
-      requiresConsent: true,
     },
   ];
 
-  const scripts = [
+  return [
     ...sharedScripts,
     ...(isProduction ? prodOnlyScripts : devOnlyScripts),
   ];
-
-  return mapToDocusaurusScripts(scripts);
-}
-
-function mapToDocusaurusScripts(
-  scripts: ScriptWithConsent[],
-): DocusaurusScript[] {
-  return scripts.map(({ requiresConsent, ...rest }) => ({
-    ...rest,
-    // Scripts requiring consent shouldn't be loaded until the cookies are accepted,
-    // so we use a custom type on the script _not to load it_ automatically.
-    // Later, if cookies are accepted, the script will be loaded by the
-    // `src/components/CookieConsentBanner.tsx` component.
-    ...(requiresConsent ? { type: SCRIPT_WITH_CONSENT_TYPE } : {}),
-  }));
 }
 
 function getRoutePaths(routes: RouteConfig[]): string[] {

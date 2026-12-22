@@ -1,6 +1,6 @@
 import type { DockerImageName, PathToApp, WaspCliCmd } from "../args.js";
 import { DbType, setupDb } from "../db/index.js";
-import { type AppName, waspMigrateDb, waspStart } from "../waspCli.js";
+import { type AppName, waspDev, waspMigrateDb } from "../waspCli.js";
 
 export async function startAppInDevMode({
   waspCliCmd,
@@ -28,7 +28,7 @@ export async function startAppInDevMode({
     extraEnv: dbEnvVars,
   });
 
-  await waspStart({
+  await waspDev({
     waspCliCmd,
     pathToApp,
     extraEnv: dbEnvVars,

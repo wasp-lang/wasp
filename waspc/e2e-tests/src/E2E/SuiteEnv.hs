@@ -13,7 +13,7 @@ where
 import Control.Concurrent.MVar (MVar, newMVar)
 import Control.Monad (mfilter, unless)
 import Data.Set (Set)
-import qualified Data.Set as Set
+import Data.Set qualified as Set
 import System.Directory (getCurrentDirectory, makeAbsolute)
 import System.Environment (lookupEnv)
 import System.FilePath (isPathSeparator, takeDirectory, takeFileName, (</>))

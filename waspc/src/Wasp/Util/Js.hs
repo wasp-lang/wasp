@@ -4,7 +4,7 @@ module Wasp.Util.Js
 where
 
 import Data.Aeson.Text (encodeToLazyText)
-import qualified Data.Text.Lazy as TL
+import Data.Text.Lazy qualified as TL
 
 -- | Renders a string as a double-quoted JS string literal.
 -- Strings that reach the generated code can come from the user (paths, names,

@@ -114,7 +114,7 @@ to set up some mock env vars for the server, just to get the things running.
 Finally, run
 
 ```sh
-mise run wasp-cli start
+mise run wasp-cli dev
 ```
 
 to run the example app in the development mode.
@@ -257,7 +257,7 @@ Client is written with React and TanStack Query (`@tanstack/react-query`).
 Server is written in NodeJS and uses ExpressJs.
 Database is abstracted via Prisma.
 
-We can run Wasp project with `wasp start`.
+We can run Wasp project with `wasp dev`.
 This will first compile the app, generate JS code in the `.wasp/out/` dir, and then run `npm start` for the client, `npm start` for the server, and also run the database.
 On any changes you do to the source code of Wasp, Wasp project gets recompiled, and then changes in the generated app are picked up by the `npm start` of the client/server, therefore updating the web app.
 
@@ -320,10 +320,11 @@ To run tests:
 - To run `waspc` unit tests only, you can do `mise run test:waspc:unit`.
 - To run individual unit test, you can do `mise run test:waspc:unit "Some test description to match"`.
 - To run `waspc` e2e tests only, you can do `mise run test:waspc:e2e`.
-- To run individual e2e tests, you can do `mise run test:waspc:e2e "/wasp-start/"`.
+- To run individual e2e tests, you can do `mise run test:waspc:e2e "/wasp-dev/"`.
 - To run Wasp CLI tests only, you can do `mise run test:cli`.
-- To run `kitchen-sink` e2e tests, you can do `mise run test:kitchen-sink`.
 - To run examples e2e tests, you can do `mise run test:examples`.
+  - You can specify subset of examples to test: `mise run test:examples kitchen-sink tutorials/TodoAppTs`
+  - If you set `WASP_RUN_MODE=build` to run them against the built app, it will respect that + skip examples using SQLite.
 - To run starter templates e2e tests, you can do `mise run test:starters`.
 
 ### Waspc e2e tests

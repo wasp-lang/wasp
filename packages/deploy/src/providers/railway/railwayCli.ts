@@ -51,7 +51,7 @@ async function confirmUserWantsToLogin(): Promise<void> {
 }
 
 async function loginToRailway(railwayExe: RailwayCliExe): Promise<void> {
-  // Login comand requires **interactive** terminal.
+  // Login command requires **interactive** terminal.
   const loginCmdOptions = {
     stdio: "inherit",
   } as const;

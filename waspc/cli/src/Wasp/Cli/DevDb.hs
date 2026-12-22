@@ -1,66 +1,81 @@
 module Wasp.Cli.DevDb
   ( startPostgresDevDb,
-    withRunningPostgresDevDb,
+    withDevDbIfNeeded,
     throwCustomDatabaseInUseError,
   )
 where
 
+import Control.Concurrent (newEmptyMVar, putMVar, takeMVar)
 import Control.Concurrent.Async (async, cancel, race, wait)
 import Control.Monad.Catch (bracket)
-import qualified Control.Monad.Except as E
+import Control.Monad.Except qualified as E
 import Control.Monad.IO.Class (liftIO)
 import Network.Socket (PortNumber)
 import StrongPath (Abs, Dir, File', Path', Rel, fromRelFile)
-import System.Exit (ExitCode, exitFailure)
+import System.Exit (ExitCode)
 import Text.Printf (printf)
-import Wasp.Cli.Command (Command, CommandError (CommandError))
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.Valid qualified as ASV
+import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole)
 import Wasp.Cli.Command.Common (throwIfExeIsNotAvailable)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
+import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions (..))
 import Wasp.Cli.Port (resolvePort)
 import Wasp.Db.Postgres (defaultPostgresPort)
-import qualified Wasp.Job as Job
-import qualified Wasp.Message as Msg
+import Wasp.Job qualified as Job
+import Wasp.Message qualified as Msg
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
-import Wasp.Project.Db.Dev (CustomDatabaseSource (..))
-import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
+import Wasp.Project.Db.Dev (CustomDatabaseSource (..), DevDatabase (..), findDevDatabase)
+import Wasp.Project.Db.Dev.Postgres qualified as Dev.Postgres
 import Wasp.Project.Env (dotEnvServer)
 import Wasp.Util (checkExitSuccess)
-import qualified Wasp.Util.Docker as Docker
+import Wasp.Util.Docker qualified as Docker
+import Wasp.Util.IO.Process (WriteOutput)
 
 startPostgresDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> Command ()
 startPostgresDevDb waspProjectDir appName devDbOptions =
   liftIO (Dev.Postgres.discoverProjectsRunningDevDb waspProjectDir appName) >>= \case
-    Just runningDb -> noteDbIsAlreadyRunningAndExit runningDb
+    Just runningDb -> throwDbIsAlreadyRunningError runningDb
     Nothing ->
-      withStartedPostgresDevDb waspProjectDir appName devDbOptions $ \waitForDbExit -> do
-        cliSendMessageC $ Msg.Info "PostgreSQL dev database is ready. Press Ctrl+C to stop it."
+      withNewPostgresDevDbContainer waspProjectDir appName devDbOptions $ \waitForDbExit -> do
+        cliSendMessageC $ Msg.Info "Press Ctrl+C to stop it."
         waitForDbExit
   where
-    noteDbIsAlreadyRunningAndExit :: Dev.Postgres.DevDbSpec -> Command ()
-    noteDbIsAlreadyRunningAndExit devDbSpec = do
-      cliSendMessageC . Msg.Info . unlines $
-        ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port ++ ".")
-          : additionalInfoLines devDbSpec
-      liftIO exitFailure
+    throwDbIsAlreadyRunningError :: Dev.Postgres.DevDbSpec -> Command ()
+    throwDbIsAlreadyRunningError devDbSpec =
+      E.throwError
+        $ CommandError ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port)
+        $ unlines
+        $ devDbInfoLines devDbSpec
 
--- | Runs the action with the project's PostgreSQL dev database: the one that's
--- already running, or a new one that is stopped and removed when the action
--- finishes.
-withRunningPostgresDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> Command a -> Command a
-withRunningPostgresDevDb waspProjectDir appName devDbOptions action =
-  liftIO (Dev.Postgres.discoverProjectsRunningDevDb waspProjectDir appName) >>= \case
-    Just runningDb -> do
-      throwUnlessDevDbAcceptsConnections =<< liftIO (Dev.Postgres.waitUntilDevDbAcceptsConnections runningDb)
-      action
-    Nothing -> withStartedPostgresDevDb waspProjectDir appName devDbOptions $ const action
+-- | Runs the action with the database the app uses in development available:
+-- Wasp starts its managed PostgreSQL database if it isn't running yet.
+withDevDbIfNeeded :: AS.AppSpec -> DevDbOptions -> Command a -> Command a
+withDevDbIfNeeded appSpec devDbOptions action =
+  liftIO (findDevDatabase appSpec) >>= \case
+    CustomDatabase _ -> action
+    ManagedSqliteDatabase -> action
+    -- Runs the action with the project's PostgreSQL dev database: the one that's
+    -- already running, or a new one that is stopped and removed when the action
+    -- finishes.
+    ManagedPostgresDatabase ->
+      liftIO (Dev.Postgres.discoverProjectsRunningDevDb waspProjectDir appName) >>= \case
+        Just runningDb -> do
+          throwUnlessDevDbAcceptsConnections =<< liftIO (Dev.Postgres.waitUntilDevDbAcceptsConnections runningDb)
+          action
+        Nothing -> withNewPostgresDevDbContainer waspProjectDir appName devDbOptions $ const action
+  where
+    waspProjectDir = appSpec.waspProjectDir
+    appName = (ASV.getApp appSpec).name
 
 -- | Starts the project's PostgreSQL dev database, and runs the action once the
 -- database accepts connections. The action gets a way to wait for the database
 -- to exit. The database is stopped and removed when the action finishes.
-withStartedPostgresDevDb :: forall a. Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> (Command () -> Command a) -> Command a
-withStartedPostgresDevDb waspProjectDir appName devDbOptions action = do
+withNewPostgresDevDbContainer :: forall a. Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> (Command () -> Command a) -> Command a
+withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
   throwIfDockerIsNotAvailable
   startDbOnPort =<< resolveDevDbPort
   where
@@ -75,27 +90,29 @@ withStartedPostgresDevDb waspProjectDir appName devDbOptions action = do
 
     startDbOnPort :: PortNumber -> Command a
     startDbOnPort port = do
+      console <- getConsole
       let devDbSpec = Dev.Postgres.makeDevPostgresDbSpec waspProjectDir appName port
-      cliSendMessageC . Msg.Info . unlines $
-        "✨ Starting a PostgreSQL dev database (based on your Wasp config) ✨"
-          : additionalInfoLines devDbSpec
-            <> dockerRunInfoLines
-      cliSendMessageC $ Msg.Info "..."
       -- Cancelling the database job stops the container, which `docker run --rm`
       -- then removes.
-      bracket (liftIO $ async $ runDbJob devDbSpec) (liftIO . cancel) $ \dbJob -> do
+      -- The job waits for this signal so that its output can't come before the
+      -- task's start message.
+      startMessageShown <- liftIO newEmptyMVar
+      let runDbJobAfterStartMessage = takeMVar startMessageShown >> runDbJob console.writeRawOutput devDbSpec
+      bracket (liftIO $ async runDbJobAfterStartMessage) (liftIO . cancel) $ \dbJob -> do
         let waitForDbExit = do
               exitCode <- liftIO $ wait dbJob
               throwIfDbFailed exitCode
-        liftIO (race (wait dbJob) (Dev.Postgres.waitUntilDevDbAcceptsConnections devDbSpec)) >>= \case
-          Right connectionCheck -> do
-            throwUnlessDevDbAcceptsConnections connectionCheck
-            action waitForDbExit
-          Left _exitCode -> throwDbError "The database stopped before accepting connections."
+        runTaskC "Starting a PostgreSQL dev database (based on your Wasp config)..." "PostgreSQL dev database is ready." $ do
+          cliSendMessageC . Msg.Info . unlines $ additionalInfoLines devDbSpec <> dockerRunInfoLines
+          liftIO $ putMVar startMessageShown ()
+          liftIO (race (wait dbJob) (Dev.Postgres.waitUntilDevDbAcceptsConnections devDbSpec)) >>= \case
+            Right connectionCheck -> throwUnlessDevDbAcceptsConnections connectionCheck
+            Left _exitCode -> throwDbError "The database stopped before accepting connections."
+        action waitForDbExit
 
-    runDbJob :: Dev.Postgres.DevDbSpec -> IO ExitCode
-    runDbJob devDbSpec =
-      Job.run
+    runDbJob :: WriteOutput -> Dev.Postgres.DevDbSpec -> IO ExitCode
+    runDbJob writeOutput devDbSpec =
+      Job.run writeOutput
         $ Job.prefixWith Job.Db
         $ Dev.Postgres.runDevPostgresDb devDbSpec devDbOptions.dbImage devDbOptions.dbVolumeMountPath
 
@@ -147,8 +164,13 @@ throwIfDockerIsNotAvailable = do
 additionalInfoLines :: Dev.Postgres.DevDbSpec -> [String]
 additionalInfoLines devDbSpec =
   [ "",
-    "Additional info:",
-    " ℹ Connection URL, in case you might want to connect with external tools:",
+    "Additional info:"
+  ]
+    <> devDbInfoLines devDbSpec
+
+devDbInfoLines :: Dev.Postgres.DevDbSpec -> [String]
+devDbInfoLines devDbSpec =
+  [ " ℹ Connection URL, in case you might want to connect with external tools:",
     "     " <> Dev.Postgres.getDevConnectionUrl devDbSpec,
     " ℹ Database data is persisted in a Docker volume with the following name"
       <> " (useful to know if you will want to delete it at some point):",

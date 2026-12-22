@@ -1,5 +1,3 @@
-{-# LANGUAGE TupleSections #-}
-
 -- | Snapshot tests compare the files their steps produce (the current snapshot)
 -- to the files they're expected to produce (the golden snapshot).
 --
@@ -15,19 +13,19 @@ where
 
 import Control.Exception (IOException, catch, throwIO)
 import Control.Monad (filterM, forM_, unless)
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Encode.Pretty as AesonPretty
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Encode.Pretty qualified as AesonPretty
 import Data.Algorithm.Diff (getGroupedDiff)
 import Data.Algorithm.DiffOutput (ppDiff)
-import qualified Data.ByteString as BS
-import qualified Data.ByteString.Lazy as BSL
+import Data.ByteString qualified as BS
+import Data.ByteString.Lazy qualified as BSL
 import Data.List (isInfixOf, sort)
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as TE
+import Data.Text qualified as T
+import Data.Text.Encoding qualified as TE
 import E2E.SuiteEnv (TestSuiteEnv (..))
 import E2E.TestM (TestM, TestPaths (..), runTestSteps)
 import E2E.TestTree (claimOutputDir, withTestSuiteEnv)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (createDirectoryIfMissing, doesDirectoryExist, doesFileExist, removePathForcibly)
 import System.Directory.Recursive (getDirFiltered)
 import System.FilePath (isExtensionOf, makeRelative, splitDirectories, takeDirectory, takeFileName, (</>))
@@ -209,6 +207,9 @@ isContentCheckIgnored =
         "tsconfig.src.tsbuildinfo",
         "dist"
       ]
+      ++ [ isSubpathOf ".wasp/out/user" -- What `tsc` emits for the user's code. Like the SDK's `dist`, it's
+         -- TypeScript's output, not Wasp's.
+         ]
       ++ alwaysIgnoredPaths
 
 alwaysIgnoredPaths :: [FilePath -> Bool]

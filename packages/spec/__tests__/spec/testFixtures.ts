@@ -44,12 +44,12 @@ export function getApp(scope: ConfigScope): WaspSpec.App {
         db: getDbConfig("full"),
         emailSender: getEmailSenderConfig("full"),
         webSocket: getWebSocketConfig("full"),
+        mcp: getMcpConfig("full"),
         spec: [
           getPage("full"),
           getRoute("full"),
           getQuery("full"),
           getJob("full"),
-          getCrud("full"),
           getEmailVerifyRoute(),
           getPasswordResetRoute(),
         ],
@@ -110,6 +110,7 @@ export function getQuery(scope: ConfigScope): Config<WaspSpec.Query> {
       return query(getRefObject("full", "named"), {
         entities: ["Task"],
         auth: true,
+        expose: getExposeConfig("full"),
       });
     default:
       assertUnreachable(scope);
@@ -127,7 +128,90 @@ export function getAction(scope: ConfigScope): Config<WaspSpec.Action> {
       return action(getRefObject("full", "named"), {
         entities: ["Task"],
         auth: true,
+        expose: getExposeConfig("full"),
       });
+    default:
+      assertUnreachable(scope);
+  }
+}
+
+export function getExposeConfig<Scope extends ConfigScope>(
+  scope: Scope,
+): ConfigFor<Scope, WaspSpec.Expose>;
+export function getExposeConfig(scope: ConfigScope): Config<WaspSpec.Expose> {
+  switch (scope) {
+    case "minimal":
+      return {} satisfies MinimalConfig<WaspSpec.Expose>;
+    case "full":
+      return {
+        client: false,
+        mcp: getMcpToolConfig("full"),
+      } satisfies FullConfig<WaspSpec.Expose>;
+    default:
+      assertUnreachable(scope);
+  }
+}
+
+export function getMcpToolConfig<Scope extends ConfigScope>(
+  scope: Scope,
+): ConfigFor<Scope, WaspSpec.McpTool>;
+export function getMcpToolConfig(scope: ConfigScope): Config<WaspSpec.McpTool> {
+  switch (scope) {
+    case "minimal":
+      return {
+        description: "Lists the user's tasks.",
+        input: getRefObject("minimal", "named"),
+      } satisfies MinimalConfig<WaspSpec.McpTool>;
+    case "full":
+      return {
+        name: "list_tasks",
+        title: "List tasks",
+        scope: { name: "tasks:read", insufficientScope: "hide" },
+        description: "Lists the user's tasks.",
+        input: getRefObject("minimal", "named"),
+        output: getRefObject("full", "named"),
+        idempotent: true,
+        openWorld: false,
+        destructive: { describe: getRefObject("full", "named") },
+      } satisfies FullConfig<WaspSpec.McpTool>;
+    default:
+      assertUnreachable(scope);
+  }
+}
+
+/** Points `consentRoute` and `confirmRoute` at the full route fixture. */
+export function getMcpConfig<Scope extends ConfigScope>(
+  scope: Scope,
+): ConfigFor<Scope, WaspSpec.Mcp>;
+export function getMcpConfig(scope: ConfigScope): Config<WaspSpec.Mcp> {
+  switch (scope) {
+    case "minimal":
+      return {
+        instructions: "Tasks keeps a to-do list. Start with list_tasks.",
+        consentRoute: getRoute("full").name,
+      } satisfies MinimalConfig<WaspSpec.Mcp>;
+    case "full":
+      return {
+        instructions: "Tasks keeps a to-do list. Start with list_tasks.",
+        consentRoute: getRoute("full").name,
+        confirmRoute: getRoute("full").name,
+        whoamiTool: false,
+        scopes: {
+          "tasks:read": {
+            label: "View your tasks",
+            description: "Titles and statuses.",
+            implies: [],
+          },
+          "tasks:write": {
+            label: "Edit your tasks",
+            description: "Add, change and complete tasks.",
+            implies: ["tasks:read"],
+          },
+        },
+        initialScopes: ["tasks:read"],
+        insufficientScope: "stepUp",
+        rateLimit: { maxRequests: 30, windowSeconds: 60 },
+      } satisfies FullConfig<WaspSpec.Mcp>;
     default:
       assertUnreachable(scope);
   }
@@ -187,79 +271,6 @@ export function getJob(scope: ConfigScope): Config<WaspSpec.Job> {
         entities: ["Task"],
         performExecutorOptions: { pgBoss: { jobOptions: { attempts: 3 } } },
       });
-    default:
-      assertUnreachable(scope);
-  }
-}
-
-export function getCrud<Scope extends ConfigScope>(
-  scope: Scope,
-): ConfigFor<Scope, WaspSpec.Crud>;
-export function getCrud(scope: ConfigScope): Config<WaspSpec.Crud> {
-  // NOTE: Unlike the other Spec Elements, this fixture builds the object literally
-  // instead of calling the `crud()` constructor. `crud()` returns the public
-  // `Crud` type, whose `operations: CrudOperations` (all fields optional)
-  // satisfies neither `MinimalConfig<Crud>` (operations collapse to an empty
-  // object) nor `FullConfig<Crud>` (operations become fully required). Building
-  // the literal lets us keep the public type narrow, which is simpler for
-  // consumers.
-
-  switch (scope) {
-    case "minimal":
-      return {
-        kind: "crud",
-        name: "minimalCrud",
-        entity: "Task",
-        operations: getCrudOperations("minimal"),
-      } satisfies MinimalConfig<WaspSpec.Crud>;
-    case "full":
-      return {
-        kind: "crud",
-        name: "fullCrud",
-        entity: "Task",
-        operations: getCrudOperations("full"),
-      } satisfies FullConfig<WaspSpec.Crud>;
-    default:
-      assertUnreachable(scope);
-  }
-}
-
-export function getCrudOperations<Scope extends ConfigScope>(
-  scope: Scope,
-): ConfigFor<Scope, WaspSpec.CrudOperations>;
-export function getCrudOperations(
-  scope: ConfigScope,
-): Config<WaspSpec.CrudOperations> {
-  switch (scope) {
-    case "minimal":
-      return {} satisfies MinimalConfig<WaspSpec.CrudOperations>;
-    case "full":
-      return {
-        get: getCrudOperationOptions("full"),
-        getAll: getCrudOperationOptions("full"),
-        create: getCrudOperationOptions("full"),
-        update: getCrudOperationOptions("full"),
-        delete: getCrudOperationOptions("full"),
-      } satisfies FullConfig<WaspSpec.CrudOperations>;
-    default:
-      assertUnreachable(scope);
-  }
-}
-
-export function getCrudOperationOptions<Scope extends ConfigScope>(
-  scope: Scope,
-): ConfigFor<Scope, WaspSpec.CrudOperationOptions>;
-export function getCrudOperationOptions(
-  scope: ConfigScope,
-): Config<WaspSpec.CrudOperationOptions> {
-  switch (scope) {
-    case "minimal":
-      return {} satisfies MinimalConfig<WaspSpec.CrudOperationOptions>;
-    case "full":
-      return {
-        isPublic: true,
-        overrideFn: getRefObject("full", "named"),
-      } satisfies FullConfig<WaspSpec.CrudOperationOptions>;
     default:
       assertUnreachable(scope);
   }
@@ -651,7 +662,7 @@ export type MinimalConfig<T> =
     ? T
     : T extends AnyFunction
       ? T
-      : T extends Array<infer Item>
+      : T extends ReadonlyArray<infer Item>
         ? Array<MinimalConfig<Item>>
         : T extends object
           ? keyof T extends never
@@ -689,7 +700,7 @@ export type FullConfig<T> =
     ? T
     : T extends AnyFunction
       ? T
-      : T extends Array<infer Item>
+      : T extends ReadonlyArray<infer Item>
         ? Array<FullConfig<Item>>
         : T extends object
           ? FullConfigObject<T>

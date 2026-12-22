@@ -1,11 +1,10 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module Tests.WaspShowTest (test_waspShow) where
 
 import Control.Monad (forM_)
 import Data.Aeson (FromJSON)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import E2E
 import GHC.Generics (Generic)
 import Tests.Fixtures (setRootRoutePath)
@@ -32,7 +31,7 @@ test_waspShow =
           -- The project was never compiled.
           build.lastCompile `shouldBe` Nothing,
       -- `wasp show spec` doesn't lock the project, so its analysis can overlap
-      -- with others (e.g. a `wasp start` recompile). Each analysis here
+      -- with others (e.g. a `wasp dev` recompile). Each analysis here
       -- declares a different route (taken from an env var), and must only see
       -- its own.
       test "concurrent-spec-analyses-read-their-own-results" $
@@ -55,18 +54,22 @@ data ShowSpecJson = ShowSpecJson
   { waspVersion :: T.Text,
     decls :: [DeclJson]
   }
-  deriving (Generic, FromJSON)
+  deriving stock (Generic)
+  deriving anyclass (FromJSON)
 
 data DeclJson = DeclJson
   { declType :: String,
     declValue :: DeclValueJson
   }
-  deriving (Generic, FromJSON)
+  deriving stock (Generic)
+  deriving anyclass (FromJSON)
 
 -- | Each type of declaration has its own fields. Routes have a path.
 newtype DeclValueJson = DeclValueJson {path :: Maybe String}
-  deriving (Generic, FromJSON)
+  deriving stock (Generic)
+  deriving anyclass (FromJSON)
 
 -- | What the tests check of what `wasp show build --json` prints.
 newtype ShowBuildJson = ShowBuildJson {lastCompile :: Maybe WaspInfo}
-  deriving (Generic, FromJSON)
+  deriving stock (Generic)
+  deriving anyclass (FromJSON)

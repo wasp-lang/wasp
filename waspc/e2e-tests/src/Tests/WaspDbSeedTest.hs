@@ -1,14 +1,16 @@
 module Tests.WaspDbSeedTest (test_waspDbSeed) where
 
 import Control.Monad.IO.Class (liftIO)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import E2E
 import NeatInterpolation (trimming)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (createDirectoryIfMissing, renameDirectory)
 import System.FilePath (takeDirectory, (</>))
 import Tests.Fixtures
   ( Seed (..),
+    addMainWaspTsImports,
+    addMainWaspTsSpecDeclaration,
     addSeeds,
     allTaskSeeds,
     assertTasksEmptySeed,
@@ -59,7 +61,30 @@ test_waspDbSeed =
           wasp ["compile"]
           waspDbMigrateDev "add_task_model"
           replaceRootDotenvWithDecoy
-          waspDbSeed [serverEnvSeed.name]
+          waspDbSeed [serverEnvSeed.name],
+      -- The seed's `tsc --build` doesn't notice changes in the SDK, so after a
+      -- successful seed it would treat the user's code as up to date.
+      test "fail-when-spec-change-breaks-user-code-types" $
+        withNewWaspProject minimalStarterTemplate $ do
+          appendToFile prismaSchemaFile taskPrismaModel
+          writeToFile
+            "src/getTasks.ts"
+            [trimming|
+              import type { GetTasks } from "wasp/server/operations";
+
+              export const getTasks: GetTasks = (_args, context) => context.entities.Task.findMany();
+            |]
+          addMainWaspTsImports
+            [ "import { query } from \"@wasp/spec\";",
+              "import { getTasks } from \"./src/getTasks\" with { type: \"ref\" };"
+            ]
+          addMainWaspTsSpecDeclaration "query(getTasks, { entities: [\"Task\"] })"
+          addSeeds [emptySeed]
+          waspDbMigrateDev "add_task_model"
+          runSeed emptySeed
+          -- Without access to `Task`, `getTasks` no longer type checks.
+          replaceInFile mainWaspTsFile "entities: [\"Task\"]" "entities: []"
+          waspFails ["db", "seed", emptySeed.name] >>= assertOutputContains "Property 'Task' does not exist"
     ]
   where
     -- npm usually hoists `dotenv` to the project root's `node_modules`. We move it
@@ -90,6 +115,9 @@ test_waspDbSeed =
     rootDotenvDir = "node_modules/dotenv"
     serverDotenvDir = SP.fromRelDir (generatedAppDirInWaspProjectDir SP.</> serverRootDirInGeneratedAppDir) </> "node_modules/dotenv"
     serverDotenvDirText = T.pack serverDotenvDir
+
+    emptySeed :: Seed
+    emptySeed = makeSeed "doNothing" "" ""
 
     serverEnvSeed :: Seed
     serverEnvSeed =
