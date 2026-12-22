@@ -3,11 +3,9 @@
     "@prisma/client": "6.19.3",
     "@socket.io/component-emitter": "^4.0.0",
     "@tanstack/react-query": "~4.42.0",
-    "@vitejs/devtools": "^0.9.2",
     "@vitejs/plugin-react": "^6.0.3",
     "@wasp/lib-auth": "file:../../libs/auth/wasp-lib-auth-0.27.0.tgz",
     "@wasp/lib-client": "file:../../libs/client/wasp-lib-client-0.27.0.tgz",
-    "@wasp/lib-devtools": "file:../../libs/devtools/wasp-lib-devtools-0.27.0.tgz",
     "@wasp/lib-mcp": "file:../../libs/mcp/wasp-lib-mcp-0.27.0.tgz",
     "@wasp/lib-sdk-core": "file:../../libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz",
     "@wasp/lib-server": "file:../../libs/server/wasp-lib-server-0.27.0.tgz",
@@ -85,7 +83,7 @@
   "license": "ISC",
   "name": "wasp",
   "peerDependencies": {
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   },
   "private": true,
   "scripts": {

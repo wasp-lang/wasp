@@ -21,7 +21,7 @@
     "test:types": "tsc --noEmit"
   },
   "peerDependencies": {
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   },
   "dependencies": {
     "@vitejs/devtools-kit": "^0.9.2",
@@ -33,6 +33,6 @@
     "@types/node": "catalog:",
     "tsdown": "^0.21.5",
     "typescript": "catalog:",
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   }
 }

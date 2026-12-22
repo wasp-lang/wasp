@@ -154,7 +154,7 @@
                 },
                 {
                     "name": "vite",
-                    "version": "^8.4.2"
+                    "version": "^8.4.4"
                 },
                 {
                     "name": "vitest",
@@ -211,10 +211,6 @@
                 "version": "^6.0.3"
             },
             {
-                "name": "@vitejs/devtools",
-                "version": "^0.9.2"
-            },
-            {
                 "name": "arctic",
                 "version": "^1.2.1"
             },
@@ -253,10 +249,6 @@
             {
                 "name": "@wasp/lib-client",
                 "version": "file:../../libs/client/wasp-lib-client-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-devtools",
-                "version": "file:../../libs/devtools/wasp-lib-devtools-0.27.0.tgz"
             },
             {
                 "name": "@wasp/lib-sdk-core",
@@ -308,7 +300,7 @@
         "peerDependencies": [
             {
                 "name": "vite",
-                "version": "^8.4.2"
+                "version": "^8.4.4"
             }
         ]
     },

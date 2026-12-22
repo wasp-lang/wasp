@@ -32,14 +32,7 @@
             "file",
             "libs/client/wasp-lib-client-0.27.0.tgz"
         ],
-        "268260d02ff2c93caa7b8ca861f2103659aa6cebf6ffadb70f2d92754362635f"
-    ],
-    [
-        [
-            "file",
-            "libs/devtools/wasp-lib-devtools-0.27.0.tgz"
-        ],
-        "e79b2e873df17b4611e991dd28a3dd8826103f78ed221499760f261c76a25cbc"
+        "480b8b6ef31fef22aad69a534cfe69d3309ec636ec12d2df5ac1e2806c98afb3"
     ],
     [
         [
@@ -67,7 +60,7 @@
             "file",
             "libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
         ],
-        "5d465542c4be094a7aa4dc44e3028bb6c837efa91c237e8f8ba59d159eca2f6e"
+        "41dd6d5385ef7acdac7291de0ce019ca3eeb0feb47c4c531f92e4f9a4762fbd9"
     ],
     [
         [
@@ -205,16 +198,9 @@
     [
         [
             "file",
-            "sdk/wasp/client/vite/devtools.ts"
-        ],
-        "fcab5c8dde48c9e0dfa02db61191270499735b26f2fc30d90e16e548350b6333"
-    ],
-    [
-        [
-            "file",
             "sdk/wasp/client/vite/index.ts"
         ],
-        "72bdb51c202a954937212097a293e83d7e907b6566635060f4d713aa56f74688"
+        "6cc9d30bbff7fba27f1fca31471707002676932eaf4699b824f98bd7eaa67a12"
     ],
     [
         [
@@ -277,7 +263,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "d9347c8b7e3f9eb05278cfa7017ec661fcd747e7be46a74b607250aa97535a96"
+        "6bfebe43721e16ad73c6155e0995554393033d017e241ebf50c6c3436adac686"
     ],
     [
         [
@@ -396,7 +382,7 @@
             "file",
             "sdk/wasp/server/operations/wrappers.ts"
         ],
-        "8a17a0ef42fa7cf77470c212b9ee78e5e69ea18851099bd162ab2c4126f1c930"
+        "7a45ce6726b9cdd8c9c2325e440ebfa4e280b986f8ae88ba94117b09907dc16b"
     ],
     [
         [
