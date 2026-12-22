@@ -89,7 +89,10 @@ Add `expose.mcp` to the queries and actions an agent should be able to call:
 
 ```ts title="main.wasp.ts"
 import { action, app, query } from "@wasp/spec";
-import { createTask, getTasks } from "./src/tasks/operations" with { type: "ref" };
+import {
+  createTask,
+  getTasks,
+} from "./src/tasks/operations" with { type: "ref" };
 import {
   createTaskInput,
   getTasksInput,

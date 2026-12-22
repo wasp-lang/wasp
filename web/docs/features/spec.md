@@ -100,7 +100,9 @@ export default app({
     page(ref({ importDefault: "MainPage", from: "./src/MainPage" })),
     query(ref({ import: "getTasks", from: "./src/queries" })),
     // You can rename a named import with `alias`:
-    query(ref({ import: "getTasks", alias: "getAllTasks", from: "./src/queries" })),
+    query(
+      ref({ import: "getTasks", alias: "getAllTasks", from: "./src/queries" }),
+    ),
   ],
 });
 ```
@@ -148,10 +150,7 @@ export default app({
   wasp: { version: "{latestWaspVersion}" },
   title: "ToDo App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
-  spec: [
-    route("MainRoute", "/", page(MainPage)),
-    authSpec,
-  ],
+  spec: [route("MainRoute", "/", page(MainPage)), authSpec],
 });
 ```
 

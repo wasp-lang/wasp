@@ -41,7 +41,7 @@ Enabling Discord Authentication comes down to a series of steps:
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -57,12 +57,12 @@ export default app({
       // highlight-next-line
       // 2. Enable Discord Auth
       // highlight-next-line
-      discord: {}
+      discord: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ### 2. Add the User Entity
@@ -114,15 +114,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.{jsx,tsx}` file below.
@@ -145,7 +143,7 @@ To see how to protect specific pages (i.e., hide them from non-authenticated use
 Add `discord: {}` to the `auth.methods` object to use it with default settings.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -156,12 +154,12 @@ export default app({
     userEntity: "User",
     methods: {
       // highlight-next-line
-      discord: {}
+      discord: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 <DefaultBehaviour />
@@ -206,8 +204,11 @@ The fields you receive will depend on the scopes you requested. The default scop
 <OverrideExampleIntro />
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { getConfig, userSignupFields } from "./src/auth/discord" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  getConfig,
+  userSignupFields,
+} from "./src/auth/discord" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -221,13 +222,13 @@ export default app({
         // highlight-next-line
         configFn: getConfig,
         // highlight-next-line
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -241,17 +242,17 @@ model User {
 ```
 
 ```ts title="src/auth/discord.ts" auto-js
-import { defineUserSignupFields } from "wasp/server/auth"
+import { defineUserSignupFields } from "wasp/server/auth";
 
 export const userSignupFields = defineUserSignupFields({
   username: (data: any) => data.profile.global_name,
   avatarUrl: (data: any) => data.profile.avatar,
-})
+});
 
 export function getConfig() {
   return {
     scopes: ["identify"],
-  }
+  };
 }
 ```
 

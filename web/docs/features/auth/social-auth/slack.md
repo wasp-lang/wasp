@@ -42,7 +42,7 @@ Enabling Slack Authentication comes down to a series of steps:
 Now let's properly configure the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -58,12 +58,12 @@ export default app({
       // highlight-next-line
       // 2. Enable Slack Auth
       // highlight-next-line
-      slack: {}
+      slack: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ### 2. Add the User Entity
@@ -122,15 +122,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.{jsx,tsx}` file below.
@@ -185,7 +183,7 @@ wasp dev --server-port 3001 --server-url https://<subdomain>.trycloudflare.com
 Add `slack: {}` to the `auth.methods` object to use it with default settings.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -196,12 +194,12 @@ export default app({
     userEntity: "User",
     methods: {
       // highlight-next-line
-      slack: {}
+      slack: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 <DefaultBehaviour />
@@ -218,34 +216,34 @@ The data we receive from Slack on the `/openid.connect.userInfo` endpoint looks 
 
 ```json
 {
-    "ok": true,
-    "sub": "U0R7JM",
-    "https://slack.com/user_id": "U0R7JM",
-    "https://slack.com/team_id": "T0R7GR",
-    "email": "krane@slack-corp.com",
-    "email_verified": true,
-    "date_email_verified": 1622128723,
-    "name": "krane",
-    "picture": "https://secure.gravatar.com/....png",
-    "given_name": "Bront",
-    "family_name": "Labradoodle",
-    "locale": "en-US",
-    "https://slack.com/team_name": "kraneflannel",
-    "https://slack.com/team_domain": "kraneflannel",
-    "https://slack.com/user_image_24": "...",
-    "https://slack.com/user_image_32": "...",
-    "https://slack.com/user_image_48": "...",
-    "https://slack.com/user_image_72": "...",
-    "https://slack.com/user_image_192": "...",
-    "https://slack.com/user_image_512": "...",
-    "https://slack.com/team_image_34": "...",
-    "https://slack.com/team_image_44": "...",
-    "https://slack.com/team_image_68": "...",
-    "https://slack.com/team_image_88": "...",
-    "https://slack.com/team_image_102": "...",
-    "https://slack.com/team_image_132": "...",
-    "https://slack.com/team_image_230": "...",
-    "https://slack.com/team_image_default": true
+  "ok": true,
+  "sub": "U0R7JM",
+  "https://slack.com/user_id": "U0R7JM",
+  "https://slack.com/team_id": "T0R7GR",
+  "email": "krane@slack-corp.com",
+  "email_verified": true,
+  "date_email_verified": 1622128723,
+  "name": "krane",
+  "picture": "https://secure.gravatar.com/....png",
+  "given_name": "Bront",
+  "family_name": "Labradoodle",
+  "locale": "en-US",
+  "https://slack.com/team_name": "kraneflannel",
+  "https://slack.com/team_domain": "kraneflannel",
+  "https://slack.com/user_image_24": "...",
+  "https://slack.com/user_image_32": "...",
+  "https://slack.com/user_image_48": "...",
+  "https://slack.com/user_image_72": "...",
+  "https://slack.com/user_image_192": "...",
+  "https://slack.com/user_image_512": "...",
+  "https://slack.com/team_image_34": "...",
+  "https://slack.com/team_image_44": "...",
+  "https://slack.com/team_image_68": "...",
+  "https://slack.com/team_image_88": "...",
+  "https://slack.com/team_image_102": "...",
+  "https://slack.com/team_image_132": "...",
+  "https://slack.com/team_image_230": "...",
+  "https://slack.com/team_image_default": true
 }
 ```
 
@@ -260,8 +258,11 @@ The fields you receive depend on the scopes you request. In the example above, t
 <OverrideExampleIntro />
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { config, userSignupFields } from "./src/auth/slack" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  config,
+  userSignupFields,
+} from "./src/auth/slack" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -275,13 +276,13 @@ export default app({
         // highlight-next-line
         configFn: config,
         // highlight-next-line
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -295,19 +296,19 @@ model User {
 ```
 
 ```ts title="src/auth/slack.ts" auto-js
-import { defineUserSignupFields } from "wasp/server/auth"
+import { defineUserSignupFields } from "wasp/server/auth";
 
 export function config() {
-  console.log("Inside user-supplied Slack config")
+  console.log("Inside user-supplied Slack config");
   return {
     scopes: ["openid", "email", "profile"],
-  }
+  };
 }
 
 export const userSignupFields = defineUserSignupFields({
   username: (data: any) => data.profile.name,
   avatarUrl: (data: any) => data.profile.picture,
-})
+});
 ```
 
 <GetUserFieldsType />

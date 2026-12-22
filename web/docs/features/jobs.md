@@ -30,8 +30,8 @@ Let's write an example Job that will print a message to the console and return a
 1.  Start by creating a Job spec in your Wasp file:
 
     ```ts title="main.wasp.ts"
-    import { app, job } from "@wasp/spec"
-    import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
+    import { app, job } from "@wasp/spec";
+    import { mySpecialJob } from "./src/workers/bar" with { type: "ref" };
 
     export default app({
       // ...
@@ -41,7 +41,7 @@ Let's write an example Job that will print a message to the console and return a
           entities: ["Task"],
         }),
       ],
-    })
+    });
     ```
 
     <ReferencingCodeFromSrcNote />
@@ -52,26 +52,29 @@ Let's write an example Job that will print a message to the console and return a
       <TabItem value="js" label="JavaScript">
         ```js title="src/workers/bar.js"
         export const mySpecialJob = async ({ name }, context) => {
-          console.log(`Hello ${name}!`)
-          const tasks = await context.entities.Task.findMany({})
-          return { tasks }
-        }
+          console.log(`Hello ${name}!`);
+          const tasks = await context.entities.Task.findMany({});
+          return { tasks };
+        };
         ```
       </TabItem>
 
       <TabItem value="ts" label="TypeScript">
         ```ts title="src/workers/bar.ts"
-        import { type MySpecialJob } from "wasp/server/jobs"
-        import { type Task } from "wasp/entities"
+        import { type MySpecialJob } from "wasp/server/jobs";
+        import { type Task } from "wasp/entities";
 
-        type Input = { name: string; }
-        type Output = { tasks: Task[]; }
+        type Input = { name: string };
+        type Output = { tasks: Task[] };
 
-        export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
-          console.log(`Hello ${name}!`)
-          const tasks = await context.entities.Task.findMany({})
-          return { tasks }
-        }
+        export const mySpecialJob: MySpecialJob<Input, Output> = async (
+          { name },
+          context,
+        ) => {
+          console.log(`Hello ${name}!`);
+          const tasks = await context.entities.Task.findMany({});
+          return { tasks };
+        };
         ```
 
       </TabItem>
@@ -96,29 +99,25 @@ Let's write an example Job that will print a message to the console and return a
     <Tabs groupId="js-ts">
       <TabItem value="js" label="JavaScript">
         ```js title="someAction.js"
-        import { mySpecialJob } from "wasp/server/jobs"
+        import { mySpecialJob } from "wasp/server/jobs";
 
-        const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+        const submittedJob = await mySpecialJob.submit({ name: "Johnny" });
 
         // Or, if you'd prefer it to execute in the future, just add a .delay().
         // It takes a number of seconds, Date, or ISO date string.
-        await mySpecialJob
-          .delay(10)
-          .submit({ name: "Johnny" })
+        await mySpecialJob.delay(10).submit({ name: "Johnny" });
         ```
 
       </TabItem>
       <TabItem value="ts" label="TypeScript">
         ```ts title="someAction.ts"
-        import { mySpecialJob } from "wasp/server/jobs"
+        import { mySpecialJob } from "wasp/server/jobs";
 
-        const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+        const submittedJob = await mySpecialJob.submit({ name: "Johnny" });
 
         // Or, if you'd prefer it to execute in the future, just add a .delay().
         // It takes a number of seconds, Date, or ISO date string.
-        await mySpecialJob
-          .delay(10)
-          .submit({ name: "Johnny" })
+        await mySpecialJob.delay(10).submit({ name: "Johnny" });
         ```
 
       </TabItem>
@@ -133,8 +132,8 @@ In our example, `mySpecialJob` uses its argument, but your worker function doesn
 If you have work that needs to be done on some recurring basis, you can add a `schedule` to your job spec:
 
 ```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec"
-import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
+import { app, job } from "@wasp/spec";
+import { mySpecialJob } from "./src/workers/bar" with { type: "ref" };
 
 export default app({
   // ...
@@ -147,7 +146,7 @@ export default app({
       },
     }),
   ],
-})
+});
 ```
 
 In this example, you _don't_ need to invoke anything in <ShowForJs>JavaScript</ShowForJs><ShowForTs>TypeScript</ShowForTs>. You can imagine `mySpecialJob({ name: "Johnny" })` getting automatically scheduled and invoked for you every hour.

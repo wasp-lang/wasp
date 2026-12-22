@@ -30,17 +30,17 @@ You can read them from the client code like this:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/App.js"
-    import { env } from "wasp/client"
+    import { env } from "wasp/client";
 
-    console.log(env.REACT_APP_SOME_VAR_NAME)
+    console.log(env.REACT_APP_SOME_VAR_NAME);
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/App.ts"
-    import { env } from "wasp/client"
+    import { env } from "wasp/client";
 
-    console.log(env.REACT_APP_SOME_VAR_NAME)
+    console.log(env.REACT_APP_SOME_VAR_NAME);
     ```
   </TabItem>
 </Tabs>
@@ -72,17 +72,17 @@ You can read the env vars from server code like this:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js
-    import { env } from "wasp/server"
+    import { env } from "wasp/server";
 
-    console.log(env.SOME_VAR_NAME)
+    console.log(env.SOME_VAR_NAME);
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts
-    import { env } from "wasp/server"
+    import { env } from "wasp/server";
 
-    console.log(env.SOME_VAR_NAME)
+    console.log(env.SOME_VAR_NAME);
     ```
   </TabItem>
 </Tabs>
@@ -317,45 +317,45 @@ Take a look at an example of defining env vars validation:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/env.js"
-    import * as z from "zod"
+    import * as z from "zod";
 
-    import { defineEnvValidationSchema } from "wasp/env"
+    import { defineEnvValidationSchema } from "wasp/env";
 
     export const serverEnvValidationSchema = defineEnvValidationSchema(
       z.object({
         STRIPE_API_KEY: z.string({
           error: "STRIPE_API_KEY is required.",
         }),
-      })
-    )
+      }),
+    );
 
     export const clientEnvValidationSchema = defineEnvValidationSchema(
       z.object({
         REACT_APP_NAME: z.string().default("TODO App"),
-      })
-    )
+      }),
+    );
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/env.ts"
-    import * as z from "zod"
+    import * as z from "zod";
 
-    import { defineEnvValidationSchema } from "wasp/env"
+    import { defineEnvValidationSchema } from "wasp/env";
 
     export const serverEnvValidationSchema = defineEnvValidationSchema(
       z.object({
         STRIPE_API_KEY: z.string({
           error: "STRIPE_API_KEY is required.",
         }),
-      })
-    )
+      }),
+    );
 
     export const clientEnvValidationSchema = defineEnvValidationSchema(
       z.object({
         REACT_APP_NAME: z.string().default("TODO App"),
-      })
-    )
+      }),
+    );
     ```
 
     The `defineEnvValidationSchema` function ensures your Zod schema is type-checked.
@@ -363,8 +363,11 @@ Take a look at an example of defining env vars validation:
 </Tabs>
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { clientEnvValidationSchema, serverEnvValidationSchema } from "./src/env" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  clientEnvValidationSchema,
+  serverEnvValidationSchema,
+} from "./src/env" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -375,7 +378,7 @@ export default app({
     envValidationSchema: serverEnvValidationSchema,
   },
   // ...
-})
+});
 ```
 
 You defined schemas for both the client and the server env vars and told Wasp to use them. Wasp merges your env validation schemas with the built-in env vars validation schemas when it validates the `process.env` object on the server and the `import.meta.env` object on the client.
@@ -383,9 +386,9 @@ You defined schemas for both the client and the server env vars and told Wasp to
 This means you can use the `env` object to access **your env vars** like this:
 
 ```ts title="src/stripe.ts"
-import { env } from "wasp/server"
+import { env } from "wasp/server";
 
-const stripeApiKey = env.STRIPE_API_KEY
+const stripeApiKey = env.STRIPE_API_KEY;
 ```
 
 Read more about the env object in the [API Reference](#api-reference).

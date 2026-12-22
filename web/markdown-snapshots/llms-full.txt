@@ -70,7 +70,7 @@ Let's start with the `main.wasp.ts` file: it is the central spec file of your ap
 Let's give our app a title and let's immediately turn on the full-stack authentication via username and password:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "RecipeApp",
@@ -83,7 +83,7 @@ export default app({
     userEntity: "User",
   },
   // ...
-})
+});
 ```
 
 Let's then add the data models for your recipes. Wasp understands and uses the models from the `schema.prisma` file. We will want to have Users, and Users can own Recipes:
@@ -113,8 +113,11 @@ We do that by defining Operations, in this case, a Query `getRecipes` and an Act
 First, we define these Operations in our `main.wasp.ts` file, so Wasp knows about them and can "beef them up":
 
 ```ts title="main.wasp.ts"
-import { action, app, query } from "@wasp/spec"
-import { getRecipes, addRecipe } from "./src/recipe/operations" with { type: "ref" }
+import { action, app, query } from "@wasp/spec";
+import {
+  getRecipes,
+  addRecipe,
+} from "./src/recipe/operations" with { type: "ref" };
 
 export default app({
   // ...
@@ -125,7 +128,7 @@ export default app({
     // Actions are type-safe and can be used to perform side-effects.
     action(addRecipe, { entities: ["Recipe"] }),
   ],
-})
+});
 ```
 
 ... and then implement them in our JavaScript (or TypeScript) code (we show just the query here, using TypeScript):
@@ -141,12 +144,13 @@ export const getRecipes: GetRecipes<{}, Recipe[]> = async (_args, context) => {
     throw new HttpError(401);
   }
 
-  return context.entities.Recipe.findMany( // Prisma query
-    { where: { user: { id: context.user.id } } }
-  );
+  // Prisma query
+  return context.entities.Recipe.findMany({
+    where: { user: { id: context.user.id } },
+  });
 };
 
-export const addRecipe ...
+export const addRecipe = // ...
 ```
 
 Now we can very easily use these in our React components!
@@ -154,32 +158,36 @@ Now we can very easily use these in our React components!
 Finally, let's create the home page of our app. First, we define it in `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { HomePage } from "./src/pages/HomePage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { HomePage } from "./src/pages/HomePage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     // ...
-    route("HomeRoute", "/", page(HomePage, {
-      authRequired: true, // Will send user to /login if not authenticated.
-    })),
+    route(
+      "HomeRoute",
+      "/",
+      page(HomePage, {
+        authRequired: true, // Will send user to /login if not authenticated.
+      }),
+    ),
   ],
-})
+});
 ```
 
 and then implement it as a React component in JS/TS (that calls the Operations we previously defined):
 
 ```tsx title="src/pages/HomePage.tsx"
-import { useQuery, getRecipes } from "wasp/client/operations"
-import { type AuthUser } from "wasp/auth"
+import { useQuery, getRecipes } from "wasp/client/operations";
+import { type AuthUser } from "wasp/auth";
 
 export function HomePage({ user }: { user: AuthUser }) {
   // Due to full-stack type safety, `recipes` will be of type `Recipe[]` here.
-  const { data: recipes, isLoading } = useQuery(getRecipes) // Calling our query here!
+  const { data: recipes, isLoading } = useQuery(getRecipes); // Calling our query here!
 
   if (isLoading) {
-    return <div>Loading...</div>
+    return <div>Loading...</div>;
   }
 
   return (
@@ -196,7 +204,7 @@ export function HomePage({ user }: { user: AuthUser }) {
           : "No recipes defined yet!"}
       </ul>
     </div>
-  )
+  );
 }
 ```
 
@@ -637,10 +645,10 @@ The file exports your app's top-level configuration and a collection of specific
 The default `main.wasp.ts` file generated with `wasp new` on the previous page looks like this:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "@wasp/spec";
 // This is a reference to your MainPage component.
 // Read more about how Wasp references your code in the section below.
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 
 export default app({
   name: "TodoApp",
@@ -649,10 +657,8 @@ export default app({
   title: "TodoApp", // Used as the browser tab title.
   head: ["<link rel='icon' href='/favicon.ico' />"],
   // Add your specs here so Wasp knows to register them.
-  spec: [
-    route("RootRoute", "/", page(MainPage)),
-  ],
-})
+  spec: [route("RootRoute", "/", page(MainPage))],
+});
 ```
 
 #### Referencing code from `src`
@@ -660,7 +666,7 @@ export default app({
 When `main.wasp.ts` needs to point to your React components or Node.js functions, it uses imports like this:
 
 ```ts
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 ```
 
 Notice the `with { type: "ref" }` part at the end of the import statement. This tells Wasp to treat the import as a reference to your app's code, without running the imported code. For more details and examples, see [reference imports](https://wasp.sh/docs/features/spec#reference-imports).
@@ -683,8 +689,8 @@ In the next section, we'll explore how **route** and **page** work together to b
 In the default `main.wasp.ts` file created by `wasp new`, there is a **page** and a **route** spec:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -693,7 +699,7 @@ export default app({
     // `src/MainPage.tsx`. Reference imports must point to files inside `src`.
     route("RootRoute", "/", page(MainPage)),
   ],
-})
+});
 ```
 
 Together, these specifications tell Wasp that when a user navigates to `/`, it should render the `MainPage` component from `src/MainPage.tsx`.
@@ -735,15 +741,13 @@ This happens when the TypeScript Language Server gets out of sync with the curre
 To add more pages, you can add another route to your spec. You can even add parameters to the URL path, using [dynamic segments](https://wasp.sh/docs/features/pages-and-routes#dynamic-segments). Let's test this out by adding a new page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { HelloPage } from "./src/HelloPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { HelloPage } from "./src/HelloPage" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("HelloRoute", "/hello/:name", page(HelloPage)),
-  ],
-})
+  spec: [route("HelloRoute", "/hello/:name", page(HelloPage))],
+});
 ```
 
 When a user visits `/hello/their-name`, Wasp renders the component exported from `src/HelloPage.tsx` and you can use the `useParams` hook from `react-router` to access the `name` parameter:
@@ -880,18 +884,16 @@ Since `src/HelloPage.tsx` no longer exists, remove its route from the `main.wasp
 Your Wasp file should now look like this:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 
 export default app({
   name: "TodoApp",
   wasp: { version: "^0.26" },
   title: "TodoApp",
   head: ["<link rel='icon' href='/favicon.ico' />"],
-  spec: [
-    route("RootRoute", "/", page(MainPage)),
-  ],
-})
+  spec: [route("RootRoute", "/", page(MainPage))],
+});
 ```
 
 Excellent work!
@@ -964,9 +966,9 @@ We'll create a new Query called `getTasks`. We'll need to declare the Query in t
 We need to add a **query** specification to `main.wasp.ts` so that Wasp knows it exists:
 
 ```ts title="main.wasp.ts"
-import { app, page, query, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
+import { app, page, query, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
 
 export default app({
   // ...
@@ -976,7 +978,7 @@ export default app({
     // automatically update the results of this query when tasks are modified.
     query(getTasks, { entities: ["Task"] }),
   ],
-})
+});
 ```
 
 :::note
@@ -1116,10 +1118,10 @@ Creating an Action is very similar to creating a Query.
 We must first declare the Action in `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
-import { createTask } from "./src/actions" with { type: "ref" }
+import { action, app, page, query, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
+import { createTask } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
@@ -1128,7 +1130,7 @@ export default app({
     query(getTasks, { entities: ["Task"] }),
     action(createTask, { entities: ["Task"] }),
   ],
-})
+});
 ```
 
 #### Implementing an Action
@@ -1268,10 +1270,10 @@ Solution
 Declaring the Action in `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
-import { createTask, updateTask } from "./src/actions" with { type: "ref" }
+import { action, app, page, query, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
+import { createTask, updateTask } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
@@ -1280,7 +1282,7 @@ export default app({
     action(createTask, { entities: ["Task"] }),
     action(updateTask, { entities: ["Task"] }),
   ],
-})
+});
 ```
 
 Implementing the Action on the server:
@@ -1387,10 +1389,10 @@ model User {
 Next, tell Wasp to use full-stack [authentication](https://wasp.sh/docs/features/auth/overview):
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
-import { createTask, updateTask } from "./src/actions" with { type: "ref" }
+import { action, app, page, query, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
+import { createTask, updateTask } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
@@ -1410,7 +1412,7 @@ export default app({
     action(createTask, { entities: ["Task"] }),
     action(updateTask, { entities: ["Task"] }),
   ],
-})
+});
 ```
 
 Don't forget to update the database schema by running:
@@ -1435,12 +1437,12 @@ Wasp also supports authentication using [email](https://wasp.sh/docs/features/au
 Wasp creates the login and signup forms for us, but we still need to define the pages to display those forms on. We'll start by declaring the pages in the Wasp file:
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { SignupPage } from "./src/SignupPage" with { type: "ref" }
-import { LoginPage } from "./src/LoginPage" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
-import { createTask, updateTask } from "./src/actions" with { type: "ref" }
+import { action, app, page, query, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { SignupPage } from "./src/SignupPage" with { type: "ref" };
+import { LoginPage } from "./src/LoginPage" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
+import { createTask, updateTask } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
@@ -1450,7 +1452,7 @@ export default app({
     route("LoginRoute", "/login", page(LoginPage)),
     // ... existing queries and actions
   ],
-})
+});
 ```
 
 Great, Wasp now knows these pages exist!
@@ -1502,22 +1504,26 @@ Since you are using TypeScript, you can benefit from using Wasp's type-safe `Lin
 We don't want users who are not logged in to access the main page, because they won't be able to create any tasks. So let's make the page private by requiring the user to be logged in:
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { SignupPage } from "./src/SignupPage" with { type: "ref" }
-import { LoginPage } from "./src/LoginPage" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
-import { createTask, updateTask } from "./src/actions" with { type: "ref" }
+import { action, app, page, query, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { SignupPage } from "./src/SignupPage" with { type: "ref" };
+import { LoginPage } from "./src/LoginPage" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
+import { createTask, updateTask } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
-    route("RootRoute", "/", page(MainPage, {
-      authRequired: true,
-    })),
+    route(
+      "RootRoute",
+      "/",
+      page(MainPage, {
+        authRequired: true,
+      }),
+    ),
     // ... existing routes, queries, and actions
   ],
-})
+});
 ```
 
 Now that auth is required for this page, unauthenticated users will be redirected to `/login`, as we specified with `auth.onAuthFailedRedirectTo`.
@@ -1802,7 +1808,9 @@ export default app({
     page(ref({ importDefault: "MainPage", from: "./src/MainPage" })),
     query(ref({ import: "getTasks", from: "./src/queries" })),
     // You can rename a named import with `alias`:
-    query(ref({ import: "getTasks", alias: "getAllTasks", from: "./src/queries" })),
+    query(
+      ref({ import: "getTasks", alias: "getAllTasks", from: "./src/queries" }),
+    ),
   ],
 });
 ```
@@ -1848,10 +1856,7 @@ export default app({
   wasp: { version: "^0.26" },
   title: "ToDo App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
-  spec: [
-    route("MainRoute", "/", page(MainPage)),
-    authSpec,
-  ],
+  spec: [route("MainRoute", "/", page(MainPage)), authSpec],
 });
 ```
 
@@ -1896,9 +1901,9 @@ A **page** is a React component that Wasp renders as a full screen of your app. 
 To show a page at a URL, call `route` with a unique name, the URL path, and the page to render. Wrap your React component with `page` to turn it into a page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { AboutPage } from "./src/AboutPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { AboutPage } from "./src/AboutPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -1906,7 +1911,7 @@ export default app({
     route("RootRoute", "/", page(MainPage)),
     route("AboutRoute", "/about", page(AboutPage)),
   ],
-})
+});
 ```
 
 The component is a regular React component, and it doesn't need to be exported in any particular way:
@@ -1935,15 +1940,13 @@ Most apps have pages whose content depends on the URL, like `/photo/42`. Instead
 Use `:paramName` in a route path to match any value in that segment. Access the matched value in your page component with the `useParams` hook from `react-router`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { PhotoPage } from "./src/PhotoPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { PhotoPage } from "./src/PhotoPage" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("PhotoRoute", "/photo/:photoId", page(PhotoPage)),
-  ],
-})
+  spec: [route("PhotoRoute", "/photo/:photoId", page(PhotoPage))],
+});
 ```
 
 ```tsx title="src/PhotoPage.tsx"
@@ -1962,15 +1965,13 @@ Read more in the [React Router docs on dynamic segments](https://reactrouter.com
 Append `?` to a path segment to make it optional. The route matches whether or not the segment is present:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { PhotoPage } from "./src/PhotoPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { PhotoPage } from "./src/PhotoPage" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("PhotoRoute", "/photo/:photoId/edit?", page(PhotoPage)),
-  ],
-})
+  spec: [route("PhotoRoute", "/photo/:photoId/edit?", page(PhotoPage))],
+});
 ```
 
 ```tsx title="src/PhotoPage.tsx"
@@ -1995,15 +1996,13 @@ Read more in the [React Router docs on optional segments](https://reactrouter.co
 Use `/*` at the end of a route path to match any remaining path segments. Access the matched portion with the `'*'` param:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { FilesPage } from "./src/FilesPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { FilesPage } from "./src/FilesPage" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("FilesRoute", "/files/*", page(FilesPage)),
-  ],
-})
+  spec: [route("FilesRoute", "/files/*", page(FilesPage))],
+});
 ```
 
 ```tsx title="src/FilesPage.tsx"
@@ -2105,8 +2104,8 @@ export function Navigation() {
 If your app uses [authentication](https://wasp.sh/docs/features/auth/overview), you can mark a page with `authRequired: true`. Wasp then shows the page only to logged-in users and redirects everyone else to the path defined in `auth.onAuthFailedRedirectTo`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { DashboardPage } from "./src/DashboardPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { DashboardPage } from "./src/DashboardPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -2115,9 +2114,13 @@ export default app({
     onAuthFailedRedirectTo: "/login",
   },
   spec: [
-    route("DashboardRoute", "/dashboard", page(DashboardPage, { authRequired: true })),
+    route(
+      "DashboardRoute",
+      "/dashboard",
+      page(DashboardPage, { authRequired: true }),
+    ),
   ],
-})
+});
 ```
 
 A page with `authRequired` receives the logged-in user as the `user` prop:
@@ -2137,15 +2140,15 @@ While Wasp checks whether the user is logged in, it shows a loading indicator in
 By default, Wasp renders each page on its own. To give every page a shared header, footer, or set of providers, declare a **root component** in the `client` config and render React Router's `Outlet` where the current page should go:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { Root } from "./src/Root" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { Root } from "./src/Root" with { type: "ref" };
 
 export default app({
   // ...
   client: {
     rootComponent: Root,
   },
-})
+});
 ```
 
 ```tsx title="src/Root.tsx"
@@ -2191,8 +2194,8 @@ Read more in the [React docs on `<meta>`](https://react.dev/reference/react-dom/
 When a visitor opens a URL that no route matches, Wasp shows a generic error screen. To show your own "not found" page instead, add a route with a path of `/*`. The router picks the most specific matching route, so this route only renders when nothing else matches:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { NotFoundPage } from "./src/NotFoundPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { NotFoundPage } from "./src/NotFoundPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -2200,7 +2203,7 @@ export default app({
     // ... your other routes
     route("NotFoundRoute", "/*", page(NotFoundPage)),
   ],
-})
+});
 ```
 
 ### Lazy-loaded routes
@@ -2210,8 +2213,8 @@ By default, Wasp splits and lazy-loads all pages. This means that, for example, 
 In most apps, you won't notice lazy loading at all. The page's code is usually small and downloads quickly. But when a page has a lot of code, or your users are on slow connections, navigating to it can feel sluggish: the previous page stays on screen until the new page's code arrives. If a page needs to render instantly, like one users open right after landing on your app, set the `lazy: false` option on its `route` spec to include it in the initial bundle:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { DashboardPage } from "./src/DashboardPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { DashboardPage } from "./src/DashboardPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -2219,7 +2222,7 @@ export default app({
     // This route's page will be included in the initial bundle
     route("DashboardRoute", "/dashboard", page(DashboardPage), { lazy: false }),
   ],
-})
+});
 ```
 
 :::caution
@@ -2231,15 +2234,13 @@ Disabling lazy loading means that this page's code will always be downloaded by 
 You can prerender specific routes at build time by setting the `prerender` property. This generates static HTML that is served immediately, giving faster load times and better SEO.
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LandingPage } from "./src/LandingPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LandingPage } from "./src/LandingPage" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LandingRoute", "/", page(LandingPage), { prerender: true }),
-  ],
-})
+  spec: [route("LandingRoute", "/", page(LandingPage), { prerender: true })],
+});
 ```
 
 See the [Prerendering](https://wasp.sh/docs/advanced/prerendering) page for the full documentation.
@@ -2345,14 +2346,14 @@ The above Prisma `model` definition tells Wasp to create a table for storing Tas
 Wasp also exposes a type for working with the created Entity. You can import and use it like this:
 
 ```ts
-import { Task } from "wasp/entities"
+import { Task } from "wasp/entities";
 
-const task: Task = { ... }
+const task: Task = { ... };
 
 // You can also define functions for working with entities
 function getInfoMessage(task: Task): string {
-  const isDoneText = task.isDone ? "is done" : "is not done"
-  return `Task '${task.description}' is ${isDoneText}.`
+  const isDoneText = task.isDone ? "is done" : "is not done";
+  return `Task '${task.description}' is ${isDoneText}.`;
 }
 ```
 
@@ -2363,15 +2364,15 @@ This coupling removes duplication and ensures the function keeps the correct sig
 Entity types are available everywhere, including the client code:
 
 ```ts
-import { Task } from "wasp/entities"
+import { Task } from "wasp/entities";
 
 export function ExamplePage() {
   const task: Task = {
     id: "some-uuid-1234",
     description: "Some random task",
     isDone: false,
-  }
-  return <div>{task.description}</div>
+  };
+  return <div>{task.description}</div>;
 }
 ```
 
@@ -2399,14 +2400,14 @@ If you need more control, you can directly interact with Entities by importing a
 You can only use the Prisma Client in your Wasp server code. You can import it like this:
 
 ```ts
-import { prisma } from "wasp/server"
+import { prisma } from "wasp/server";
 
 prisma.task.create({
   data: {
     description: "Read the Entities doc",
-    isDone: true // almost :)
-  }
-})
+    isDone: true, // almost :)
+  },
+});
 ```
 
 :::note[Available Prisma features in the client]
@@ -2482,16 +2483,16 @@ To create a Query in Wasp, we begin with a `query` spec.
 Let's declare two Queries - one to fetch all tasks, and another to fetch tasks based on a filter, such as whether a task is done:
 
 ```ts title="main.wasp.ts"
-import { app, query } from "@wasp/spec"
-import { getAllTasks, getFilteredTasks } from "./src/queries" with { type: "ref" }
+import { app, query } from "@wasp/spec";
+import {
+  getAllTasks,
+  getFilteredTasks,
+} from "./src/queries" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    query(getAllTasks),
-    query(getFilteredTasks),
-  ],
-})
+  spec: [query(getAllTasks), query(getFilteredTasks)],
+});
 ```
 
 If you want to know about all supported options for the `query` spec, take a look at the [API Reference](#api-reference).
@@ -2500,7 +2501,7 @@ If you want to know about all supported options for the `query` spec, take a loo
 When `main.wasp.ts` needs to point to your code, it uses imports like this:
 
 ```ts
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 ```
 
 Notice the `with { type: "ref" }` part at the end of the import statement. This tells Wasp to treat the import as a reference to your app's code, without running the imported code. For more details and examples, see [reference imports](https://wasp.sh/docs/features/spec#reference-imports).
@@ -2529,34 +2530,37 @@ Now that we've declared the Query, what remains is to implement it. We've instru
 Here's how you might implement the previously declared Queries `getAllTasks` and `getFilteredTasks`:
 
 ```ts title="src/queries.ts"
-import { type GetAllTasks, type GetFilteredTasks } from "wasp/server/operations"
+import {
+  type GetAllTasks,
+  type GetFilteredTasks,
+} from "wasp/server/operations";
 
 type Task = {
-  id: number
-  description: string
-  isDone: boolean
-}
+  id: number;
+  description: string;
+  isDone: boolean;
+};
 
 // our "database"
 const tasks: Task[] = [
   { id: 1, description: "Buy some eggs", isDone: true },
   { id: 2, description: "Make an omelette", isDone: false },
   { id: 3, description: "Eat breakfast", isDone: false },
-]
+];
 
 // You don't need to use the arguments if you don't need them
 export const getAllTasks: GetAllTasks<void, Task[]> = () => {
-  return tasks
-}
+  return tasks;
+};
 
 // The 'args' object is something sent by the caller (most often from the client)
 export const getFilteredTasks: GetFilteredTasks<
   Pick<Task, "isDone">,
   Task[]
 > = (args) => {
-  const { isDone } = args
-  return tasks.filter((task) => task.isDone === isDone)
-}
+  const { isDone } = args;
+  return tasks.filter((task) => task.isDone === isDone);
+};
 ```
 
 :::info[Payload constraints]
@@ -2605,13 +2609,13 @@ If you don't want to explicitly type the Query's return value, the `satisfies` k
 
 ```typescript
 const getFoo = (async (_args, context) => {
-  const foos = await context.entities.Foo.findMany()
+  const foos = await context.entities.Foo.findMany();
   return {
     foos,
     message: "Here are some foos!",
     queriedAt: new Date(),
-  }
-}) satisfies GetFoo
+  };
+}) satisfies GetFoo;
 ```
 
 From the snippet above, TypeScript knows:
@@ -2622,7 +2626,7 @@ From the snippet above, TypeScript knows:
 If you don't need the context, you can skip specifying the Query's type (and arguments):
 
 ```typescript
-const getFoo = () => ({ name: "Foo", date: new Date() })
+const getFoo = () => ({ name: "Foo", date: new Date() });
 ```
 :::
 
@@ -2637,12 +2641,12 @@ To call a Query on the client, you can import it from `wasp/client/operations` a
 The usage doesn't change depending on whether the Query is authenticated or not. Wasp authenticates the logged-in user in the background.
 
 ```ts
-import { getAllTasks, getFilteredTasks } from "wasp/client/operations"
+import { getAllTasks, getFilteredTasks } from "wasp/client/operations";
 
 // TypeScript automatically infers the return values and type-checks
 // the payloads.
-const allTasks = await getAllTasks()
-const doneTasks = await getFilteredTasks({ isDone: true })
+const allTasks = await getAllTasks();
+const doneTasks = await getFilteredTasks({ isDone: true });
 ```
 
 Wasp supports **automatic full-stack type safety**. You only need to specify the Query's type in its server-side definition, and the client code will automatically know its API payload types.
@@ -2662,14 +2666,14 @@ Here's what you have to do differently:
   - Note that you don't have to pass other parts of the `context` object, like Entities, those will get injected automatically.
 
 ```ts
-import { getAllTasks, getFilteredTasks } from "wasp/server/operations"
+import { getAllTasks, getFilteredTasks } from "wasp/server/operations";
 
 const user = // Get an AuthUser object, e.g., from context.user in an operation.
 
 // TypeScript automatically infers the return values and type-checks
 // the payloads.
-const allTasks = await getAllTasks({ user })
-const doneTasks = await getFilteredTasks({ isDone: true }, { user })
+const allTasks = await getAllTasks({ user });
+const doneTasks = await getFilteredTasks({ isDone: true }, { user });
 ```
 
 ##### The `useQuery` hook
@@ -2679,19 +2683,23 @@ When using Queries on the client, you can make them reactive with the `useQuery`
 Here's an example of calling the Queries using the `useQuery` hook:
 
 ```tsx title="src/MainPage.tsx"
-import React from "react"
-import { type Task } from "wasp/entities"
-import { useQuery, getAllTasks, getFilteredTasks } from "wasp/client/operations"
+import React from "react";
+import { type Task } from "wasp/entities";
+import {
+  useQuery,
+  getAllTasks,
+  getFilteredTasks,
+} from "wasp/client/operations";
 
 const MainPage = () => {
   // TypeScript automatically infers return values and type-checks payload types.
-  const { data: allTasks, error: error1 } = useQuery(getAllTasks)
+  const { data: allTasks, error: error1 } = useQuery(getAllTasks);
   const { data: doneTasks, error: error2 } = useQuery(getFilteredTasks, {
     isDone: true,
-  })
+  });
 
   if (error1 !== null || error2 !== null) {
-    return <div>There was an error</div>
+    return <div>There was an error</div>;
   }
 
   return (
@@ -2706,8 +2714,8 @@ const MainPage = () => {
         ? doneTasks.map((task) => <Task key={task.id} {...task} />)
         : "No finished tasks"}
     </div>
-  )
-}
+  );
+};
 
 const Task = ({ description, isDone }: Task) => {
   return (
@@ -2721,10 +2729,10 @@ const Task = ({ description, isDone }: Task) => {
         {isDone ? "Yes" : "No"}
       </p>
     </div>
-  )
-}
+  );
+};
 
-export default MainPage
+export default MainPage;
 ```
 
 Notice how you don't need to annotate the Query's return value type. Wasp automatically infers it from the Query's backend implementation. This is **full-stack type safety**: the types on the client always match the types on the server.
@@ -2744,18 +2752,20 @@ In the last two cases, Wasp hides the error's details, so you don't leak sensiti
 To send error details to the client, throw an `HttpError`:
 
 ```ts title="src/queries.ts"
-import { type GetAllTasks } from "wasp/server/operations"
-import { HttpError } from "wasp/errors"
+import { type GetAllTasks } from "wasp/server/operations";
+import { HttpError } from "wasp/errors";
 
 export const getAllTasks: GetAllTasks = async (args, context) => {
-  throw new HttpError(403, "You can't do this!", { data: { foo: "bar" } })
-}
+  throw new HttpError(403, "You can't do this!", { data: { foo: "bar" } });
+};
 ```
 
 To also set response headers, e.g. `Retry-After`, pass `headers` in the options:
 
 ```js
-throw new HttpError(429, "Too many requests", { headers: { "Retry-After": "60" } })
+throw new HttpError(429, "Too many requests", {
+  headers: { "Retry-After": "60" },
+});
 ```
 
 Only put information in an `HttpError` that is safe to show to the user.
@@ -2797,8 +2807,11 @@ When a Query fails, `useQuery` retries it a few times before giving up. Client e
 In most cases, resources used in Queries will be [Entities](https://wasp.sh/docs/features/data/entities). To use an Entity in your Query, add it to the `query` spec in Wasp:
 
 ```ts title="main.wasp.ts"
-import { app, query } from "@wasp/spec"
-import { getAllTasks, getFilteredTasks } from "./src/queries" with { type: "ref" }
+import { app, query } from "@wasp/spec";
+import {
+  getAllTasks,
+  getFilteredTasks,
+} from "./src/queries" with { type: "ref" };
 
 export default app({
   // ...
@@ -2806,18 +2819,21 @@ export default app({
     query(getAllTasks, { entities: ["Task"] }),
     query(getFilteredTasks, { entities: ["Task"] }),
   ],
-})
+});
 ```
 
 Wasp will inject the specified Entity into the Query's `context` argument, giving you access to the Entity's Prisma API:
 
 ```ts title="src/queries.ts"
-import { type Task } from "wasp/entities"
-import { type GetAllTasks, type GetFilteredTasks } from "wasp/server/operations"
+import { type Task } from "wasp/entities";
+import {
+  type GetAllTasks,
+  type GetFilteredTasks,
+} from "wasp/server/operations";
 
 export const getAllTasks: GetAllTasks<void, Task[]> = async (args, context) => {
-  return context.entities.Task.findMany({})
-}
+  return context.entities.Task.findMany({});
+};
 
 export const getFilteredTasks: GetFilteredTasks<
   Pick<Task, "isDone">,
@@ -2825,8 +2841,8 @@ export const getFilteredTasks: GetFilteredTasks<
 > = async (args, context) => {
   return context.entities.Task.findMany({
     where: { isDone: args.isDone },
-  })
-}
+  });
+};
 ```
 
 Again, annotating the Queries is optional, but greatly improves **full-stack type safety**.
@@ -2916,16 +2932,13 @@ Once these two steps are completed, you can use the Action from anywhere in your
 To create an Action in Wasp, we begin with an `action` spec. Let's declare two Actions - one for creating a task, and another for marking tasks as done:
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { createTask, markTaskAsDone } from "./src/actions" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { createTask, markTaskAsDone } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    action(createTask),
-    action(markTaskAsDone),
-  ],
-})
+  spec: [action(createTask), action(markTaskAsDone)],
+});
 ```
 
 If you want to know about all supported options for the `action` spec, take a look at the [API Reference](#api-reference).
@@ -2934,7 +2947,7 @@ If you want to know about all supported options for the `action` spec, take a lo
 When `main.wasp.ts` needs to point to your code, it uses imports like this:
 
 ```ts
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 ```
 
 Notice the `with { type: "ref" }` part at the end of the import statement. This tells Wasp to treat the import as a reference to your app's code, without running the imported code. For more details and examples, see [reference imports](https://wasp.sh/docs/features/spec#reference-imports).
@@ -2963,47 +2976,47 @@ Now that we've declared the Action, what remains is to implement it. We've instr
 Here's how you might implement the previously declared Actions `createTask` and `markTaskAsDone`:
 
 ```ts title="src/actions.ts"
-import { type CreateTask, type MarkTaskAsDone } from "wasp/server/operations"
+import { type CreateTask, type MarkTaskAsDone } from "wasp/server/operations";
 
 type Task = {
-  id: number
-  description: string
-  isDone: boolean
-}
+  id: number;
+  description: string;
+  isDone: boolean;
+};
 
 // our "database"
-let nextId = 4
+let nextId = 4;
 const tasks = [
   { id: 1, description: "Buy some eggs", isDone: true },
   { id: 2, description: "Make an omelette", isDone: false },
   { id: 3, description: "Eat breakfast", isDone: false },
-]
+];
 
 // You don't need to use the arguments if you don't need them
 export const createTask: CreateTask<Pick<Task, "description">, Task> = (
-  args
+  args,
 ) => {
   const newTask = {
     id: nextId,
     isDone: false,
     description: args.description,
-  }
-  nextId += 1
-  tasks.push(newTask)
-  return newTask
-}
+  };
+  nextId += 1;
+  tasks.push(newTask);
+  return newTask;
+};
 
 // The 'args' object is something sent by the caller (most often from the client)
 export const markTaskAsDone: MarkTaskAsDone<Pick<Task, "id">, void> = (
-  args
+  args,
 ) => {
-  const task = tasks.find((task) => task.id === args.id)
+  const task = tasks.find((task) => task.id === args.id);
   if (!task) {
     // We'll show how to properly handle such errors later
-    return
+    return;
   }
-  task.isDone = true
-}
+  task.isDone = true;
+};
 ```
 
 :::info[Payload constraints]
@@ -3052,13 +3065,13 @@ If you don't want to explicitly type the Action's return value, the `satisfies` 
 
 ```typescript
 const createFoo = (async (_args, context) => {
-  const foo = await context.entities.Foo.create({ data: {} })
+  const foo = await context.entities.Foo.create({ data: {} });
   return {
     newFoo: foo,
     message: "Here's your foo!",
     returnedAt: new Date(),
-  }
-}) satisfies CreateFoo
+  };
+}) satisfies CreateFoo;
 ```
 
 From the snippet above, TypeScript knows:
@@ -3069,7 +3082,7 @@ From the snippet above, TypeScript knows:
 If you don't need the context, you can skip specifying the Action's type (and arguments):
 
 ```typescript
-const createFoo = () => ({ name: "Foo", date: new Date() })
+const createFoo = () => ({ name: "Foo", date: new Date() });
 ```
 :::
 
@@ -3084,12 +3097,12 @@ To call an Action on the client, you can import it from `wasp/client/operations`
 The usage doesn't depend on whether the Action is authenticated or not. Wasp authenticates the logged-in user in the background.
 
 ```ts
-import { createTask, markTaskAsDone } from "wasp/client/operations"
+import { createTask, markTaskAsDone } from "wasp/client/operations";
 
 // TypeScript automatically infers the return values and type-checks
 // the payloads.
-const newTask = await createTask({ description: "Keep learning TypeScript" })
-await markTaskAsDone({ id: 1 })
+const newTask = await createTask({ description: "Keep learning TypeScript" });
+await markTaskAsDone({ id: 1 });
 ```
 
 Wasp supports **automatic full-stack type safety**. You only need to specify the Action's type in its server-side definition, and the client code will automatically know its API payload types.
@@ -3097,17 +3110,17 @@ Wasp supports **automatic full-stack type safety**. You only need to specify the
 When using Actions on the client, you'll most likely want to use them inside a component:
 
 ```tsx title="src/pages/Task.tsx"
-import React from "react"
-import { useQuery, getTask, markTaskAsDone } from "wasp/client/operations"
+import React from "react";
+import { useQuery, getTask, markTaskAsDone } from "wasp/client/operations";
 
 export const TaskPage = ({ id }: { id: number }) => {
-  const { data: task } = useQuery(getTask, { id })
+  const { data: task } = useQuery(getTask, { id });
 
   if (!task) {
-    return <h1>"Loading"</h1>
+    return <h1>"Loading"</h1>;
   }
 
-  const { description, isDone } = task
+  const { description, isDone } = task;
   return (
     <div>
       <p>
@@ -3122,8 +3135,8 @@ export const TaskPage = ({ id }: { id: number }) => {
         <button onClick={() => markTaskAsDone({ id })}>Mark as done.</button>
       )}
     </div>
-  )
-}
+  );
+};
 ```
 
 Since Actions don't require reactivity, they are safe to use inside components without a hook. Still, Wasp comes with the `useAction` hook you can use to enhance Actions. Read all about it in the [API Reference](#the-useaction-hook-and-optimistic-updates).
@@ -3142,7 +3155,7 @@ Here's what you have to do differently:
 - Make sure you pass in a context object with the user to authenticated Actions.
 
 ```ts
-import { createTask, markTaskAsDone } from "wasp/server/operations"
+import { createTask, markTaskAsDone } from "wasp/server/operations";
 
 const user = // Get an AuthUser object, e.g., from context.user
 
@@ -3151,8 +3164,8 @@ const user = // Get an AuthUser object, e.g., from context.user
 const newTask = await createTask(
   { description: "Keep learning TypeScript" },
   { user },
-)
-await markTaskAsDone({ id: 1 }, { user })
+);
+await markTaskAsDone({ id: 1 }, { user });
 ```
 
 #### Error Handling
@@ -3168,18 +3181,20 @@ In the last two cases, Wasp hides the error's details, so you don't leak sensiti
 To send error details to the client, throw an `HttpError`:
 
 ```ts title="src/actions.ts"
-import { type CreateTask } from "wasp/server/operations"
-import { HttpError } from "wasp/errors"
+import { type CreateTask } from "wasp/server/operations";
+import { HttpError } from "wasp/errors";
 
 export const createTask: CreateTask = async (args, context) => {
-  throw new HttpError(403, "You can't do this!", { data: { foo: "bar" } })
-}
+  throw new HttpError(403, "You can't do this!", { data: { foo: "bar" } });
+};
 ```
 
 To also set response headers, e.g. `Retry-After`, pass `headers` in the options:
 
 ```js
-throw new HttpError(429, "Too many requests", { headers: { "Retry-After": "60" } })
+throw new HttpError(429, "Too many requests", {
+  headers: { "Retry-After": "60" },
+});
 ```
 
 Only put information in an `HttpError` that is safe to show to the user.
@@ -3220,8 +3235,8 @@ To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Requ
 In most cases, resources used in Actions will be [Entities](https://wasp.sh/docs/features/data/entities). To use an Entity in your Action, add it to the `action` spec in Wasp:
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { createTask, markTaskAsDone } from "./src/actions" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { createTask, markTaskAsDone } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
@@ -3229,38 +3244,38 @@ export default app({
     action(createTask, { entities: ["Task"] }),
     action(markTaskAsDone, { entities: ["Task"] }),
   ],
-})
+});
 ```
 
 Wasp will inject the specified Entity into the Action's `context` argument, giving you access to the Entity's Prisma API. Wasp invalidates frontend Query caches by looking at the Entities used by each Action/Query. Read more about [Wasp's smart cache invalidation](#cache-invalidation).
 
 ```ts title="src/actions.ts"
-import { type CreateTask, type MarkTaskAsDone } from "wasp/server/operations"
-import { type Task } from "wasp/entities"
+import { type CreateTask, type MarkTaskAsDone } from "wasp/server/operations";
+import { type Task } from "wasp/entities";
 
 // The 'args' object is the payload sent by the caller (most often from the client)
 export const createTask: CreateTask<Pick<Task, "description">, Task> = async (
   args,
-  context
+  context,
 ) => {
   const newTask = await context.entities.Task.create({
     data: {
       description: args.description,
       isDone: false,
     },
-  })
-  return newTask
-}
+  });
+  return newTask;
+};
 
 export const markTaskAsDone: MarkTaskAsDone<Pick<Task, "id">, void> = async (
   args,
-  context
+  context,
 ) => {
   await context.entities.Task.update({
     where: { id: args.id },
     data: { isDone: true },
-  })
-}
+  });
+};
 ```
 
 Again, annotating the Actions is optional, but greatly improves **full-stack type safety**.
@@ -3541,8 +3556,8 @@ Seeding is most commonly used for:
 You can define as many **seed functions** as you want in an array under the `db.seeds` field:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { devSeedSimple, prodSeed } from "./src/dbSeeds" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { devSeedSimple, prodSeed } from "./src/dbSeeds" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -3550,7 +3565,7 @@ export default app({
   db: {
     seeds: [devSeedSimple, prodSeed],
   },
-})
+});
 ```
 
 Each seed function must be an async function that takes one argument, `prisma`, which is a [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) instance used to interact with the database. This is the same Prisma Client instance that Wasp uses internally.
@@ -3560,27 +3575,27 @@ Since a seed function falls under server-side code, it can import other server-s
 Here's an example of a seed function that imports an Action:
 
 ```ts
-import { createTask } from "./actions.js"
-import type { DbSeedFn } from "wasp/server"
-import { sanitizeAndSerializeProviderData } from "wasp/server/auth"
-import type { AuthUser } from "wasp/auth"
-import type { PrismaClient } from "wasp/server"
+import { createTask } from "./actions.js";
+import type { DbSeedFn } from "wasp/server";
+import { sanitizeAndSerializeProviderData } from "wasp/server/auth";
+import type { AuthUser } from "wasp/auth";
+import type { PrismaClient } from "wasp/server";
 
 export const devSeedSimple: DbSeedFn = async (prisma) => {
   const user = await createUser(prisma, {
     username: "RiuTheDog",
     password: "bark1234",
-  })
+  });
 
   await createTask(
     { description: "Chase the cat", isDone: false },
-    { user, entities: { Task: prisma.task } }
-  )
+    { user, entities: { Task: prisma.task } },
+  );
 };
 
 async function createUser(
   prisma: PrismaClient,
-  data: { username: string, password: string }
+  data: { username: string; password: string },
 ): Promise<AuthUser> {
   const newUser = await prisma.user.create({
     data: {
@@ -3591,24 +3606,24 @@ async function createUser(
               providerName: "username",
               providerUserId: data.username,
               providerData: await sanitizeAndSerializeProviderData<"username">({
-                hashedPassword: data.password
+                hashedPassword: data.password,
               }),
             },
           },
         },
       },
     },
-  })
+  });
 
   // `createTask` only uses the user's ID.
-  return { id: newUser.id } as AuthUser
+  return { id: newUser.id } as AuthUser;
 }
 ```
 
 Wasp exports a type called `DbSeedFn` which you can use to easily type your seeding function. Wasp defines `DbSeedFn` like this:
 
 ```typescript
-type DbSeedFn = (prisma: PrismaClient) => Promise<void>
+type DbSeedFn = (prisma: PrismaClient) => Promise<void>;
 ```
 
 Annotating the function `devSeedSimple` with this type tells TypeScript:
@@ -3637,8 +3652,8 @@ You'll often want to call `wasp db seed` right after you run `wasp db reset`, as
 Wasp interacts with the database using the [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/introduction?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). To customize the client, define a function in the `db.prismaSetupFn` field that returns a Prisma Client instance. This allows you to configure features like [logging](https://www.prisma.io/docs/orm/v6/prisma-client/observability-and-logging/logging?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) or [client extensions](https://www.prisma.io/docs/orm/v6/prisma-client/client-extensions?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration):
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { setUpPrisma } from "./src/prisma" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { setUpPrisma } from "./src/prisma" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -3646,11 +3661,11 @@ export default app({
   db: {
     prismaSetupFn: setUpPrisma,
   },
-})
+});
 ```
 
 ```ts title="src/prisma.ts"
-import { PrismaClient } from "@prisma/client"
+import { PrismaClient } from "@prisma/client";
 
 export const setUpPrisma = () => {
   const prisma = new PrismaClient({
@@ -3662,15 +3677,15 @@ export const setUpPrisma = () => {
           args.where = {
             ...args.where,
             description: { not: { contains: "hidden by setUpPrisma" } },
-          }
-          return query(args)
+          };
+          return query(args);
         },
       },
     },
-  })
+  });
 
-  return prisma
-}
+  return prisma;
+};
 ```
 
 ### API Reference
@@ -3706,8 +3721,8 @@ Use one of the following commands to run the seed functions:
   This command runs the seed function with the specified name. Wasp derives this name from the imported function name you list in `db.seeds`. For example, to run the seed function `devSeedSimple` which was defined like this:
 
   ```ts title="main.wasp.ts"
-  import { app } from "@wasp/spec"
-  import { devSeedSimple } from "./src/dbSeeds" with { type: "ref" }
+  import { app } from "@wasp/spec";
+  import { devSeedSimple } from "./src/dbSeeds" with { type: "ref" };
 
   export default app({
     name: "MyApp",
@@ -3718,7 +3733,7 @@ Use one of the following commands to run the seed functions:
         devSeedSimple,
       ],
     },
-  })
+  });
   ```
 
   Use the following command:
@@ -3795,10 +3810,10 @@ Relationship between Wasp file and Prisma file
 Finally, Prisma models become Wasp Entities which can be then used in the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { api, app, job, query } from "@wasp/spec"
-import { fooBar } from "./src/apis" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
-import { foo } from "./src/workers/bar" with { type: "ref" }
+import { api, app, job, query } from "@wasp/spec";
+import { fooBar } from "./src/apis" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
+import { foo } from "./src/workers/bar" with { type: "ref" };
 
 export default app({
   // ...
@@ -3813,7 +3828,7 @@ export default app({
       entities: ["Task"],
     }),
   ],
-})
+});
 ```
 
 In the implementation of the `getTasks` query, `Task` is a Wasp Entity that corresponds to the `Task` model defined in the `schema.prisma` file.
@@ -4001,7 +4016,7 @@ Auth is an essential piece of any serious application. That's why Wasp provides 
 Enabling auth for your app is optional and can be done by configuring the `auth` field of your `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "MyApp",
@@ -4019,7 +4034,7 @@ export default app({
     onAuthFailedRedirectTo: "/someRoute",
   },
   // ...
-})
+});
 ```
 
 Read more about the `auth` field options in the [API Reference](#api-reference) section.
@@ -4111,15 +4126,13 @@ When declaring a page, you can set the `authRequired` property.
 If you set it to `true`, only authenticated users can access the page. Unauthenticated users are redirected to a route defined by the `auth.onAuthFailedRedirectTo` field.
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import Main from "./src/pages/Main" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import Main from "./src/pages/Main" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("MainRoute", "/", page(Main, { authRequired: true })),
-  ],
-})
+  spec: [route("MainRoute", "/", page(Main, { authRequired: true }))],
+});
 ```
 
 :::caution[Requires auth method]
@@ -4133,11 +4146,11 @@ If `authRequired` is set to `true`, the page's React component (passed as the fi
 We provide an action for logging out the user. Here's how you can use it:
 
 ```tsx title="src/components/LogoutButton.tsx"
-import { logout } from "wasp/client/auth"
+import { logout } from "wasp/client/auth";
 
 const LogoutButton = () => {
-  return <button onClick={logout}>Logout</button>
-}
+  return <button onClick={logout}>Logout</button>;
+};
 ```
 
 ### Accessing the logged-in user
@@ -4161,7 +4174,7 @@ const user = {
       passwordResetSentAt: null,
     },
   },
-}
+};
 ```
 
 You can read more about how the `User` is connected to the rest of the auth system and how you can access the user data in the [Accessing user data](https://wasp.sh/docs/features/auth/entities) section of the docs.
@@ -4178,17 +4191,21 @@ There are two ways to access the `user` object on the client:
 If the page's spec sets `authRequired` to `true`, the page's React component receives the `user` object as a prop. This is the simplest way to access the user inside an authenticated page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import Account from "./src/pages/Account" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import Account from "./src/pages/Account" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
-    route("AccountRoute", "/account", page(Account, {
-      authRequired: true
-    })),
+    route(
+      "AccountRoute",
+      "/account",
+      page(Account, {
+        authRequired: true,
+      }),
+    ),
   ],
-})
+});
 ```
 
 ```tsx title="src/pages/Account.tsx"
@@ -4290,15 +4307,13 @@ When users log in, Wasp creates a session for them and stores it in the database
 If you are saving a user's password in the database, you should **never** save it as plain text. You can use Wasp's helper functions for serializing and deserializing provider data which will automatically hash the password for you:
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { updatePassword } from "./src/auth" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { updatePassword } from "./src/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    action(updatePassword),
-  ],
-})
+  spec: [action(updatePassword)],
+});
 ```
 
 ```ts title="src/auth.ts"
@@ -4370,8 +4385,8 @@ Since Wasp's definition of valid email addresses is wider than the HTML5 grammar
 You can replace the default password rules with your own [Zod](https://zod.dev) schema. Set the `passwordValidationSchema` field on the `email` or `usernameAndPassword` auth method:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { passwordValidationSchema } from "./src/auth/password" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { passwordValidationSchema } from "./src/auth/password" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -4387,7 +4402,7 @@ export default app({
     onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 Then define the schema in the `src/auth/password.ts` file:
@@ -4409,9 +4424,9 @@ Wasp checks new passwords against your schema on signup and password reset, on t
 To check passwords in your own forms, import the schema from `wasp/client/auth`:
 
 ```ts title="src/auth/SignupPage.tsx"
-import { passwordValidationSchema } from "wasp/client/auth"
+import { passwordValidationSchema } from "wasp/client/auth";
 
-const result = passwordValidationSchema.safeParse(password)
+const result = passwordValidationSchema.safeParse(password);
 ```
 
 It's your schema, or Wasp's default rules when you didn't set one.
@@ -4451,8 +4466,8 @@ First, we add the `auth.methods.{authMethod}.userSignupFields` field in our `mai
 For example, if you are using [Username & Password](https://wasp.sh/docs/features/auth/username-and-pass/overview), you would add the `auth.methods.usernameAndPassword.userSignupFields` field:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { userSignupFields } from "./src/auth/signup" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { userSignupFields } from "./src/auth/signup" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -4467,7 +4482,7 @@ export default app({
     onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -4702,7 +4717,7 @@ After Wasp generates the UI components for your auth, you can use them as is, or
 Based on the authentication providers you enabled in your `main.wasp.ts` file, the Auth UI will show the corresponding UI (form and buttons). For example, if you enabled e-mail authentication:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "MyApp",
@@ -4714,7 +4729,7 @@ export default app({
     // ...
   },
   // ...
-})
+});
 ```
 
 You'll get the following UI:
@@ -4724,7 +4739,7 @@ You'll get the following UI:
 And then if you enable Google and GitHub:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "MyApp",
@@ -4738,7 +4753,7 @@ export default app({
     // ...
   },
   // ...
-})
+});
 ```
 
 The form will automatically update to look like this:
@@ -4766,23 +4781,21 @@ Used with [Username & Password](https://wasp.sh/docs/features/auth/username-and-
 You can use the `LoginForm` component to build your login page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/LoginPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/LoginPage" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 ```tsx title="src/LoginPage.tsx"
-import { LoginForm } from "wasp/client/auth"
+import { LoginForm } from "wasp/client/auth";
 
 // Use it like this
 export function LoginPage() {
-  return <LoginForm />
+  return <LoginForm />;
 }
 ```
 
@@ -4797,23 +4810,21 @@ Used with [Username & Password](https://wasp.sh/docs/features/auth/username-and-
 You can use the `SignupForm` component to build your signup page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { SignupPage } from "./src/SignupPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { SignupPage } from "./src/SignupPage" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("SignupRoute", "/signup", page(SignupPage)),
-  ],
-})
+  spec: [route("SignupRoute", "/signup", page(SignupPage))],
+});
 ```
 
 ```tsx title="src/SignupPage.tsx"
-import { SignupForm } from "wasp/client/auth"
+import { SignupForm } from "wasp/client/auth";
 
 // Use it like this
 export function SignupPage() {
-  return <SignupForm />
+  return <SignupForm />;
 }
 ```
 
@@ -4832,8 +4843,8 @@ If users forget their password, they can use this form to reset it.
 You can use the `ForgotPasswordForm` component to build your own forgot password page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { ForgotPasswordPage } from "./src/ForgotPasswordPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { ForgotPasswordPage } from "./src/ForgotPasswordPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -4841,18 +4852,18 @@ export default app({
     route(
       "RequestPasswordResetRoute",
       "/request-password-reset",
-      page(ForgotPasswordPage)
+      page(ForgotPasswordPage),
     ),
   ],
-})
+});
 ```
 
 ```tsx title="src/ForgotPasswordPage.tsx"
-import { ForgotPasswordForm } from "wasp/client/auth"
+import { ForgotPasswordForm } from "wasp/client/auth";
 
 // Use it like this
 export function ForgotPasswordPage() {
-  return <ForgotPasswordForm />
+  return <ForgotPasswordForm />;
 }
 ```
 
@@ -4867,23 +4878,23 @@ After users click on the link in the email they receive after submitting the for
 You can use the `ResetPasswordForm` component to build your reset password page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { ResetPasswordPage } from "./src/ResetPasswordPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { ResetPasswordPage } from "./src/ResetPasswordPage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     route("PasswordResetRoute", "/password-reset", page(ResetPasswordPage)),
   ],
-})
+});
 ```
 
 ```tsx title="src/ResetPasswordPage.tsx"
-import { ResetPasswordForm } from "wasp/client/auth"
+import { ResetPasswordForm } from "wasp/client/auth";
 
 // Use it like this
 export function ResetPasswordPage() {
-  return <ResetPasswordForm />
+  return <ResetPasswordForm />;
 }
 ```
 
@@ -4898,23 +4909,27 @@ After users sign up, they will receive an email with a link to this form where t
 You can use the `VerifyEmailForm` component to build your email verification page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { VerifyEmailPage } from "./src/VerifyEmailPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { VerifyEmailPage } from "./src/VerifyEmailPage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
-    route("EmailVerificationRoute", "/email-verification", page(VerifyEmailPage)),
+    route(
+      "EmailVerificationRoute",
+      "/email-verification",
+      page(VerifyEmailPage),
+    ),
   ],
-})
+});
 ```
 
 ```tsx title="src/VerifyEmailPage.tsx"
-import { VerifyEmailForm } from "wasp/client/auth"
+import { VerifyEmailForm } from "wasp/client/auth";
 
 // Use it like this
 export function VerifyEmailPage() {
-  return <VerifyEmailForm />
+  return <VerifyEmailForm />;
 }
 ```
 
@@ -4937,7 +4952,7 @@ See the list of all available tokens which you can override in the [`Customizati
 :::
 
 ```ts title="src/appearance.ts"
-import type { CustomizationOptions } from "wasp/client/auth"
+import type { CustomizationOptions } from "wasp/client/auth";
 
 export const authAppearance: CustomizationOptions["appearance"] = {
   colors: {
@@ -4945,12 +4960,12 @@ export const authAppearance: CustomizationOptions["appearance"] = {
     brandAccent: "#de5998", // pink
     submitButtonText: "white",
   },
-}
+};
 ```
 
 ```tsx title="src/LoginPage.tsx"
-import { LoginForm } from "wasp/client/auth"
-import { authAppearance } from "./appearance"
+import { LoginForm } from "wasp/client/auth";
+import { authAppearance } from "./appearance";
 
 export function LoginPage() {
   return (
@@ -4958,7 +4973,7 @@ export function LoginPage() {
       // Pass the appearance object to the form
       appearance={authAppearance}
     />
-  )
+  );
 }
 ```
 
@@ -4969,8 +4984,8 @@ We recommend defining your appearance in a separate file and importing it into y
 You can add your logo to the Auth UI by passing the `logo` prop to any of the components.
 
 ```tsx title="src/LoginPage.tsx"
-import { LoginForm } from "wasp/client/auth"
-import Logo from "./logo.png"
+import { LoginForm } from "wasp/client/auth";
+import Logo from "./logo.png";
 
 export function LoginPage() {
   return (
@@ -4978,7 +4993,7 @@ export function LoginPage() {
       // Pass in the path to your logo
       logo={Logo}
     />
-  )
+  );
 }
 ```
 
@@ -4989,7 +5004,7 @@ You can change the layout of the social buttons by passing the `socialLayout` pr
 If we pass in `vertical`:
 
 ```tsx title="src/LoginPage.tsx"
-import { LoginForm } from "wasp/client/auth"
+import { LoginForm } from "wasp/client/auth";
 
 export function LoginPage() {
   return (
@@ -4997,7 +5012,7 @@ export function LoginPage() {
       // Pass in the socialLayout prop
       socialLayout="vertical"
     />
-  )
+  );
 }
 ```
 
@@ -5010,7 +5025,7 @@ We get this:
 If we provide the logo and custom colors:
 
 ```ts title="src/appearance.ts"
-import type { CustomizationOptions } from "wasp/client/auth"
+import type { CustomizationOptions } from "wasp/client/auth";
 
 export const appearance: CustomizationOptions["appearance"] = {
   colors: {
@@ -5018,17 +5033,17 @@ export const appearance: CustomizationOptions["appearance"] = {
     brandAccent: "#de5998", // pink
     submitButtonText: "white",
   },
-}
+};
 ```
 
 ```tsx title="src/LoginPage.tsx"
-import { LoginForm } from "wasp/client/auth"
+import { LoginForm } from "wasp/client/auth";
 
-import { appearance } from "./appearance"
-import todoLogo from "./todoLogo.png"
+import { appearance } from "./appearance";
+import todoLogo from "./todoLogo.png";
 
 export function LoginPage() {
-  return <LoginForm appearance={appearance} logo={todoLogo} />
+  return <LoginForm appearance={appearance} logo={todoLogo} />;
 }
 ```
 
@@ -5091,8 +5106,8 @@ To set up username authentication we need to:
 Structure of the `main.wasp.ts` file we will end up with:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { SignupPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { SignupPage } from "./src/pages/auth" with { type: "ref" };
 
 // Configuring e-mail authentication
 export default app({
@@ -5108,7 +5123,7 @@ export default app({
     route("SignupRoute", "/signup", page(SignupPage)),
     // ...
   ],
-})
+});
 ```
 
 #### 1. Enable Username Authentication
@@ -5116,7 +5131,7 @@ export default app({
 Let's start with adding the following to our `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -5130,10 +5145,10 @@ export default app({
       // 2. Enable username authentication
       usernameAndPassword: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 Read more about the `usernameAndPassword` auth method options in the [`UsernameAndPasswordConfig` API Reference](https://wasp.sh/docs/api/@wasp/spec#usernameandpasswordconfig).
@@ -5160,8 +5175,8 @@ Next, we need to define the routes and pages for the authentication pages.
 Add the following to the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage, SignupPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage, SignupPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
@@ -5169,7 +5184,7 @@ export default app({
     route("LoginRoute", "/login", page(LoginPage)),
     route("SignupRoute", "/signup", page(SignupPage)),
   ],
-})
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.tsx` file below.
@@ -5183,8 +5198,8 @@ We are using [Tailwind CSS](https://tailwindcss.com/) to style the pages. Read m
 Let's create an `auth.tsx` file in the `src/pages` folder and add the following to it:
 
 ```tsx title="src/pages/auth.tsx"
-import { LoginForm, SignupForm } from "wasp/client/auth"
-import { Link } from "react-router"
+import { LoginForm, SignupForm } from "wasp/client/auth";
+import { Link } from "react-router";
 
 export function LoginPage() {
   return (
@@ -5195,7 +5210,7 @@ export function LoginPage() {
         Don't have an account yet? <Link to="/signup">go to signup</Link>.
       </span>
     </Layout>
-  )
+  );
 }
 
 export function SignupPage() {
@@ -5207,7 +5222,7 @@ export function SignupPage() {
         I already have an account (<Link to="/login">go to login</Link>).
       </span>
     </Layout>
-  )
+  );
 }
 
 // A layout component to center the content
@@ -5220,7 +5235,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     </div>
-  )
+  );
 }
 ```
 
@@ -5245,10 +5260,10 @@ To read more about how to set up the logout button and how to get access to the 
 When you receive the `user` object [on the client or the server](https://wasp.sh/docs/features/auth/overview#accessing-the-logged-in-user), you'll be able to access the user's username like this:
 
 ```ts
-const usernameIdentity = user.identities.username
+const usernameIdentity = user.identities.username;
 
 // Username that the user used to sign up, e.g. "fluffyllama"
-usernameIdentity.id
+usernameIdentity.id;
 ```
 
 Read more about accessing the user data in the [Accessing User Data](https://wasp.sh/docs/features/auth/entities#accessing-the-auth-fields) section of the docs.
@@ -5291,26 +5306,26 @@ Below you can find a starting point for making your own UI in the client code. Y
 #### Sign-up
 
 ```tsx title="src/pages/auth.tsx"
-import { login, signup } from 'wasp/client/auth'
+import { login, signup } from "wasp/client/auth";
 
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useState } from "react";
+import { useNavigate } from "react-router";
 
 export function SignupPage() {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState<Error | null>(null)
-  const navigate = useNavigate()
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<Error | null>(null);
+  const navigate = useNavigate();
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
+    event.preventDefault();
+    setError(null);
     try {
-      await signup({ username, password })
-      await login({ username, password })
-      navigate('/')
+      await signup({ username, password });
+      await login({ username, password });
+      navigate("/");
     } catch (error: unknown) {
-      setError(error as Error)
+      setError(error as Error);
     }
   }
 
@@ -5333,32 +5348,32 @@ export function SignupPage() {
       />
       <button type="submit">Sign Up</button>
     </form>
-  )
+  );
 }
 ```
 
 #### Login
 
 ```tsx title="src/pages/auth.tsx"
-import { login } from 'wasp/client/auth'
+import { login } from "wasp/client/auth";
 
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useState } from "react";
+import { useNavigate } from "react-router";
 
 export function LoginPage() {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState<Error | null>(null)
-  const navigate = useNavigate()
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<Error | null>(null);
+  const navigate = useNavigate();
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
+    event.preventDefault();
+    setError(null);
     try {
-      await login({ username, password })
-      navigate('/')
+      await login({ username, password });
+      navigate("/");
     } catch (error: unknown) {
-      setError(error as Error)
+      setError(error as Error);
     }
   }
 
@@ -5381,7 +5396,7 @@ export function LoginPage() {
       />
       <button type="submit">Log In</button>
     </form>
-  )
+  );
 }
 ```
 
@@ -5431,8 +5446,8 @@ We'll need to take the following steps to set up email authentication:
 Structure of the `main.wasp.ts` file we will end up with:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { SignupPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { SignupPage } from "./src/pages/auth" with { type: "ref" };
 
 // Configuring e-mail authentication
 export default app({
@@ -5451,7 +5466,7 @@ export default app({
     route("SignupRoute", "/signup", page(SignupPage)),
     // ...
   ],
-})
+});
 ```
 
 #### 1. Enable Email Authentication in `main.wasp.ts`
@@ -5459,7 +5474,7 @@ export default app({
 Let's start with adding the following to our `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -5475,7 +5490,7 @@ export default app({
         // 3. Specify the email from field
         fromField: {
           name: "My App Postman",
-          email: "hello@itsme.com"
+          email: "hello@itsme.com",
         },
         // 4. Specify the email verification and password reset options (we'll talk about them later)
         emailVerification: {
@@ -5487,10 +5502,10 @@ export default app({
       },
     },
     onAuthFailedRedirectTo: "/login",
-    onAuthSucceededRedirectTo: "/"
+    onAuthSucceededRedirectTo: "/",
   },
   // ...
-})
+});
 ```
 
 Read more about the `email` auth method options in the [`EmailAuthConfig` API Reference](https://wasp.sh/docs/api/@wasp/spec#emailauthconfig).
@@ -5517,14 +5532,14 @@ Next, we need to define the routes and pages for the authentication pages.
 Add the following to the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "@wasp/spec";
 import {
   LoginPage,
   SignupPage,
   RequestPasswordResetPage,
   PasswordResetPage,
   EmailVerificationPage,
-} from "./src/pages/auth" with { type: "ref" }
+} from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
@@ -5534,12 +5549,16 @@ export default app({
     route(
       "RequestPasswordResetRoute",
       "/request-password-reset",
-      page(RequestPasswordResetPage)
+      page(RequestPasswordResetPage),
     ),
     route("PasswordResetRoute", "/password-reset", page(PasswordResetPage)),
-    route("EmailVerificationRoute", "/email-verification", page(EmailVerificationPage)),
+    route(
+      "EmailVerificationRoute",
+      "/email-verification",
+      page(EmailVerificationPage),
+    ),
   ],
-})
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.tsx` file below.
@@ -5559,8 +5578,8 @@ import {
   VerifyEmailForm,
   ForgotPasswordForm,
   ResetPasswordForm,
-} from "wasp/client/auth"
-import { Link } from "react-router"
+} from "wasp/client/auth";
+import { Link } from "react-router";
 
 export function LoginPage() {
   return (
@@ -5572,10 +5591,11 @@ export function LoginPage() {
       </span>
       <br />
       <span className="text-sm font-medium text-gray-900">
-        Forgot your password? <Link to="/request-password-reset">reset it</Link>.
+        Forgot your password? <Link to="/request-password-reset">reset it</Link>
+        .
       </span>
     </Layout>
-  )
+  );
 }
 
 export function SignupPage() {
@@ -5587,7 +5607,7 @@ export function SignupPage() {
         I already have an account (<Link to="/login">go to login</Link>).
       </span>
     </Layout>
-  )
+  );
 }
 
 export function EmailVerificationPage() {
@@ -5599,7 +5619,7 @@ export function EmailVerificationPage() {
         If everything is okay, <Link to="/login">go to login</Link>
       </span>
     </Layout>
-  )
+  );
 }
 
 export function RequestPasswordResetPage() {
@@ -5607,7 +5627,7 @@ export function RequestPasswordResetPage() {
     <Layout>
       <ForgotPasswordForm />
     </Layout>
-  )
+  );
 }
 
 export function PasswordResetPage() {
@@ -5619,7 +5639,7 @@ export function PasswordResetPage() {
         If everything is okay, <Link to="/login">go to login</Link>
       </span>
     </Layout>
-  )
+  );
 }
 
 // A layout component to center the content
@@ -5632,7 +5652,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     </div>
-  )
+  );
 }
 ```
 
@@ -5653,7 +5673,7 @@ export default app({
   emailSender: {
     provider: "Dummy",
   },
-})
+});
 ```
 
 #### Conclusion
@@ -5711,7 +5731,7 @@ Our setup looks like this:
 
 emailVerification: {
   clientRoute: "EmailVerificationRoute",
-}
+},
 ```
 
 When the user receives an e-mail, they receive a link that goes to the client route specified in the `clientRoute` field. In our case, this is the `EmailVerificationRoute` route we defined in the `main.wasp.ts` file.
@@ -5745,7 +5765,7 @@ Our setup in `main.wasp.ts` looks like this:
 
 passwordReset: {
   clientRoute: "PasswordResetRoute",
-}
+},
 ```
 
 #### Request Password Reset Page
@@ -5771,19 +5791,19 @@ To read more about how to set up the logout button and how to get access to the 
 When you receive the `user` object [on the client or the server](https://wasp.sh/docs/features/auth/overview#accessing-the-logged-in-user), you'll be able to access the user's email and other information like this:
 
 ```ts
-const emailIdentity = user.identities.email
+const emailIdentity = user.identities.email;
 
 // Email address the user used to sign up, e.g. "fluffyllama@app.com".
-emailIdentity.id
+emailIdentity.id;
 
 // `true` if the user has verified their email address.
-emailIdentity.isEmailVerified
+emailIdentity.isEmailVerified;
 
 // Datetime when the email verification email was sent.
-emailIdentity.emailVerificationSentAt
+emailIdentity.emailVerificationSentAt;
 
 // Datetime when the last password reset email was sent.
-emailIdentity.passwordResetSentAt
+emailIdentity.passwordResetSentAt;
 ```
 
 Read more about accessing the user data in the [Accessing User Data](https://wasp.sh/docs/features/auth/entities#accessing-the-auth-fields) section of the docs.
@@ -5834,26 +5854,26 @@ import {
   resetPassword,
   signup,
   verifyEmail,
-} from 'wasp/client/auth'
+} from "wasp/client/auth";
 
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useState } from "react";
+import { useNavigate } from "react-router";
 
 // This will be shown when the user wants to log in
 export function LoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState<Error | null>(null)
-  const navigate = useNavigate()
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<Error | null>(null);
+  const navigate = useNavigate();
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
+    event.preventDefault();
+    setError(null);
     try {
-      await login({ email: email.trim(), password })
-      navigate('/')
+      await login({ email: email.trim(), password });
+      navigate("/");
     } catch (error: unknown) {
-      setError(error as Error)
+      setError(error as Error);
     }
   }
 
@@ -5877,25 +5897,25 @@ export function LoginPage() {
       />
       <button type="submit">Log In</button>
     </form>
-  )
+  );
 }
 
 // This will be shown when the user wants to sign up
 export function SignupPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState<Error | null>(null)
-  const [needsConfirmation, setNeedsConfirmation] = useState(false)
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<Error | null>(null);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
+    event.preventDefault();
+    setError(null);
     try {
-      await signup({ email: email.trim(), password })
-      setNeedsConfirmation(true)
+      await signup({ email: email.trim(), password });
+      setNeedsConfirmation(true);
     } catch (error: unknown) {
-      console.error('Error during signup:', error)
-      setError(error as Error)
+      console.error("Error during signup:", error);
+      setError(error as Error);
     }
   }
 
@@ -5905,7 +5925,7 @@ export function SignupPage() {
         Check your email for the confirmation link. If you don't see it, check
         spam/junk folder.
       </p>
-    )
+    );
   }
 
   return (
@@ -5928,26 +5948,26 @@ export function SignupPage() {
       />
       <button type="submit">Sign Up</button>
     </form>
-  )
+  );
 }
 
 // This will be shown after the user has clicked on the link in their
 // email to verify their email address
 export function EmailVerificationPage() {
-  const [error, setError] = useState<Error | null>(null)
-  const navigate = useNavigate()
+  const [error, setError] = useState<Error | null>(null);
+  const navigate = useNavigate();
 
   async function handleClick() {
-    setError(null)
+    setError(null);
     try {
       // The token is passed as a query parameter
-      const token = new URLSearchParams(window.location.search).get('token')
-      if (!token) throw new Error('Token not found in URL')
-      await verifyEmail({ token })
-      navigate('/')
+      const token = new URLSearchParams(window.location.search).get("token");
+      if (!token) throw new Error("Token not found in URL");
+      await verifyEmail({ token });
+      navigate("/");
     } catch (error: unknown) {
-      console.error('Error during email verification:', error)
-      setError(error as Error)
+      console.error("Error during email verification:", error);
+      setError(error as Error);
     }
   }
 
@@ -5957,24 +5977,24 @@ export function EmailVerificationPage() {
 
       <button onClick={handleClick}>Verify email</button>
     </>
-  )
+  );
 }
 
 // This will be shown when the user wants to reset their password
 export function RequestPasswordResetPage() {
-  const [email, setEmail] = useState('')
-  const [error, setError] = useState<Error | null>(null)
-  const [needsConfirmation, setNeedsConfirmation] = useState(false)
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState<Error | null>(null);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
+    event.preventDefault();
+    setError(null);
     try {
-      await requestPasswordReset({ email: email.trim() })
-      setNeedsConfirmation(true)
+      await requestPasswordReset({ email: email.trim() });
+      setNeedsConfirmation(true);
     } catch (error: unknown) {
-      console.error('Error during requesting reset:', error)
-      setError(error as Error)
+      console.error("Error during requesting reset:", error);
+      setError(error as Error);
     }
   }
 
@@ -5984,7 +6004,7 @@ export function RequestPasswordResetPage() {
         Check your email for the confirmation link. If you don't see it, check
         spam/junk folder.
       </p>
-    )
+    );
   }
 
   return (
@@ -6002,28 +6022,28 @@ export function RequestPasswordResetPage() {
 
       <button type="submit">Send password reset</button>
     </form>
-  )
+  );
 }
 
 // This will be shown when the user clicks on the link in their
 // email to reset their password
 export function PasswordResetPage() {
-  const [error, setError] = useState<Error | null>(null)
-  const [newPassword, setNewPassword] = useState('')
-  const navigate = useNavigate()
+  const [error, setError] = useState<Error | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const navigate = useNavigate();
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
+    event.preventDefault();
+    setError(null);
     try {
       // The token is passed as a query parameter
-      const token = new URLSearchParams(window.location.search).get('token')
-      if (!token) throw new Error('Token not found in URL')
-      await resetPassword({ token, password: newPassword })
-      navigate('/')
+      const token = new URLSearchParams(window.location.search).get("token");
+      if (!token) throw new Error("Token not found in URL");
+      await resetPassword({ token, password: newPassword });
+      navigate("/");
     } catch (error: unknown) {
-      console.error('Error during password reset:', error)
-      setError(error as Error)
+      console.error("Error during password reset:", error);
+      setError(error as Error);
     }
   }
 
@@ -6041,7 +6061,7 @@ export function PasswordResetPage() {
 
       <button type="submit">Reset password</button>
     </form>
-  )
+  );
 }
 ```
 
@@ -6137,7 +6157,7 @@ Wasp requires you to declare a `userEntity` for all `auth` methods (social or ot
 Here's what the full setup looks like:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -6147,12 +6167,12 @@ export default app({
   auth: {
     userEntity: "User",
     methods: {
-      google: {}
+      google: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -6198,8 +6218,8 @@ model User {
 Declare an import under `auth.methods.google.userSignupFields` (the example assumes you're using Google):
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { userSignupFields } from "./src/auth/google" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { userSignupFields } from "./src/auth/google" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -6210,13 +6230,13 @@ export default app({
     userEntity: "User",
     methods: {
       google: {
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 And implement the imported function:
@@ -6345,8 +6365,8 @@ Enabling GitHub Authentication comes down to a series of steps:
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 // Configuring the social authentication
 export default app({
@@ -6361,7 +6381,7 @@ export default app({
     // Defining routes and pages
     route("LoginRoute", "/login", page(LoginPage)),
   ],
-})
+});
 ```
 
 #### 1. Adding GitHub Auth to Your Wasp File
@@ -6369,7 +6389,7 @@ export default app({
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -6381,12 +6401,12 @@ export default app({
     userEntity: "User",
     methods: {
       // 2. Enable GitHub Auth
-      gitHub: {}
+      gitHub: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 #### 2. Add the User Entity
@@ -6443,15 +6463,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.tsx` file below.
@@ -6505,7 +6523,7 @@ Running `wasp db migrate-dev` and `wasp dev` should now give you a working app w
 Add `gitHub: {}` to the `auth.methods` object to use it with default settings.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -6515,12 +6533,12 @@ export default app({
   auth: {
     userEntity: "User",
     methods: {
-      gitHub: {}
+      gitHub: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 When a user **signs in for the first time**, Wasp creates a new user account and links it to the chosen auth provider account for future logins.
@@ -6590,8 +6608,11 @@ Wasp also lets you customize the configuration of the providers' settings using 
 Let's use this example to show both fields in action:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { getConfig, userSignupFields } from "./src/auth/github" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  getConfig,
+  userSignupFields,
+} from "./src/auth/github" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -6603,13 +6624,13 @@ export default app({
     methods: {
       gitHub: {
         configFn: getConfig,
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -6646,10 +6667,10 @@ To read more about how to set up the logout button and get access to the logged-
 When you receive the `user` object [on the client or the server](https://wasp.sh/docs/features/auth/overview#accessing-the-logged-in-user), you'll be able to access the user's GitHub ID like this:
 
 ```ts
-const githubIdentity = user.identities.github
+const githubIdentity = user.identities.github;
 
 // GitHub User ID for example "12345678"
-githubIdentity.id
+githubIdentity.id;
 ```
 
 Read more about accessing the user data in the [Accessing User Data](https://wasp.sh/docs/features/auth/entities#accessing-the-auth-fields) section of the docs.
@@ -6686,8 +6707,8 @@ Enabling Google Authentication comes down to a series of steps:
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 // Configuring the social authentication
 export default app({
@@ -6702,7 +6723,7 @@ export default app({
     // Defining routes and pages
     route("LoginRoute", "/login", page(LoginPage)),
   ],
-})
+});
 ```
 
 #### 1. Adding Google Auth to Your Wasp File
@@ -6710,7 +6731,7 @@ export default app({
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -6722,12 +6743,12 @@ export default app({
     userEntity: "User",
     methods: {
       // 2. Enable Google Auth
-      google: {}
+      google: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 `userEntity` is explained in [the social auth overview](https://wasp.sh/docs/features/auth/social-auth/overview#user-entity).
@@ -6828,15 +6849,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.tsx` file below.
@@ -6890,7 +6909,7 @@ Running `wasp db migrate-dev` and `wasp dev` should now give you a working app w
 Add `google: {}` to the `auth.methods` object to use it with default settings:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -6900,12 +6919,12 @@ export default app({
   auth: {
     userEntity: "User",
     methods: {
-      google: {}
+      google: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 When a user **signs in for the first time**, Wasp creates a new user account and links it to the chosen auth provider account for future logins.
@@ -6959,8 +6978,11 @@ Wasp also lets you customize the configuration of the providers' settings using 
 Let's use this example to show both fields in action:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { getConfig, userSignupFields } from "./src/auth/google" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  getConfig,
+  userSignupFields,
+} from "./src/auth/google" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -6972,13 +6994,13 @@ export default app({
     methods: {
       google: {
         configFn: getConfig,
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -7015,10 +7037,10 @@ To read more about how to set up the logout button and get access to the logged-
 When you receive the `user` object [on the client or the server](https://wasp.sh/docs/features/auth/overview#accessing-the-logged-in-user), you'll be able to access the user's Google ID like this:
 
 ```ts
-const googleIdentity = user.identities.google
+const googleIdentity = user.identities.google;
 
 // Google User ID for example "123456789012345678901"
-googleIdentity.id
+googleIdentity.id;
 ```
 
 Read more about accessing the user data in the [Accessing User Data](https://wasp.sh/docs/features/auth/entities#accessing-the-auth-fields) section of the docs.
@@ -7055,8 +7077,8 @@ Enabling Keycloak Authentication comes down to a series of steps:
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 // Configuring the social authentication
 export default app({
@@ -7071,7 +7093,7 @@ export default app({
     // Defining routes and pages
     route("LoginRoute", "/login", page(LoginPage)),
   ],
-})
+});
 ```
 
 #### 1. Adding Keycloak Auth to Your Wasp File
@@ -7079,7 +7101,7 @@ export default app({
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -7091,12 +7113,12 @@ export default app({
     userEntity: "User",
     methods: {
       // 2. Enable Keycloak Auth
-      keycloak: {}
+      keycloak: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 `userEntity` is explained in [the social auth overview](https://wasp.sh/docs/features/auth/social-auth/overview#user-entity).
@@ -7160,15 +7182,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.tsx` file below.
@@ -7220,7 +7240,7 @@ Running `wasp db migrate-dev` and `wasp dev` should now give you a working app w
 Add `keycloak: {}` to the `auth.methods` object to use it with default settings:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -7230,12 +7250,12 @@ export default app({
   auth: {
     userEntity: "User",
     methods: {
-      keycloak: {}
+      keycloak: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 When a user **signs in for the first time**, Wasp creates a new user account and links it to the chosen auth provider account for future logins.
@@ -7263,7 +7283,7 @@ We are using Keycloak's API and its `/userinfo` endpoint to fetch the user's dat
   preferred_username: "test",
   given_name: "Test",
   family_name: "User",
-  email: "test@example.com"
+  email: "test@example.com",
 }
 ```
 
@@ -7282,8 +7302,11 @@ Wasp also lets you customize the configuration of the providers' settings using 
 Let's use this example to show both fields in action:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { getConfig, userSignupFields } from "./src/auth/keycloak" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  getConfig,
+  userSignupFields,
+} from "./src/auth/keycloak" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -7295,13 +7318,13 @@ export default app({
     methods: {
       keycloak: {
         configFn: getConfig,
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -7338,10 +7361,10 @@ To read more about how to set up the logout button and get access to the logged-
 When you receive the `user` object [on the client or the server](https://wasp.sh/docs/features/auth/overview#accessing-the-logged-in-user), you'll be able to access the user's Keycloak ID like this:
 
 ```ts
-const keycloakIdentity = user.identities.keycloak
+const keycloakIdentity = user.identities.keycloak;
 
 // Keycloak User ID for example "12345678-1234-1234-1234-123456789012"
-keycloakIdentity.id
+keycloakIdentity.id;
 ```
 
 Read more about accessing the user data in the [Accessing User Data](https://wasp.sh/docs/features/auth/entities#accessing-the-auth-fields) section of the docs.
@@ -7378,8 +7401,8 @@ Enabling Slack Authentication comes down to a series of steps:
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 // Configuring the social authentication
 export default app({
@@ -7394,7 +7417,7 @@ export default app({
     // Defining routes and pages
     route("LoginRoute", "/login", page(LoginPage)),
   ],
-})
+});
 ```
 
 #### 1. Enabling Slack authentication in the Wasp file
@@ -7402,7 +7425,7 @@ export default app({
 Now let's properly configure the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -7414,12 +7437,12 @@ export default app({
     userEntity: "User",
     methods: {
       // 2. Enable Slack Auth
-      slack: {}
+      slack: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 #### 2. Add the User Entity
@@ -7479,15 +7502,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.tsx` file below.
@@ -7567,7 +7588,7 @@ wasp dev --server-port 3001 --server-url https://<subdomain>.trycloudflare.com
 Add `slack: {}` to the `auth.methods` object to use it with default settings.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -7577,12 +7598,12 @@ export default app({
   auth: {
     userEntity: "User",
     methods: {
-      slack: {}
+      slack: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 When a user **signs in for the first time**, Wasp creates a new user account and links it to the chosen auth provider account for future logins.
@@ -7606,34 +7627,34 @@ The data we receive from Slack on the `/openid.connect.userInfo` endpoint looks 
 
 ```json
 {
-    "ok": true,
-    "sub": "U0R7JM",
-    "https://slack.com/user_id": "U0R7JM",
-    "https://slack.com/team_id": "T0R7GR",
-    "email": "krane@slack-corp.com",
-    "email_verified": true,
-    "date_email_verified": 1622128723,
-    "name": "krane",
-    "picture": "https://secure.gravatar.com/....png",
-    "given_name": "Bront",
-    "family_name": "Labradoodle",
-    "locale": "en-US",
-    "https://slack.com/team_name": "kraneflannel",
-    "https://slack.com/team_domain": "kraneflannel",
-    "https://slack.com/user_image_24": "...",
-    "https://slack.com/user_image_32": "...",
-    "https://slack.com/user_image_48": "...",
-    "https://slack.com/user_image_72": "...",
-    "https://slack.com/user_image_192": "...",
-    "https://slack.com/user_image_512": "...",
-    "https://slack.com/team_image_34": "...",
-    "https://slack.com/team_image_44": "...",
-    "https://slack.com/team_image_68": "...",
-    "https://slack.com/team_image_88": "...",
-    "https://slack.com/team_image_102": "...",
-    "https://slack.com/team_image_132": "...",
-    "https://slack.com/team_image_230": "...",
-    "https://slack.com/team_image_default": true
+  "ok": true,
+  "sub": "U0R7JM",
+  "https://slack.com/user_id": "U0R7JM",
+  "https://slack.com/team_id": "T0R7GR",
+  "email": "krane@slack-corp.com",
+  "email_verified": true,
+  "date_email_verified": 1622128723,
+  "name": "krane",
+  "picture": "https://secure.gravatar.com/....png",
+  "given_name": "Bront",
+  "family_name": "Labradoodle",
+  "locale": "en-US",
+  "https://slack.com/team_name": "kraneflannel",
+  "https://slack.com/team_domain": "kraneflannel",
+  "https://slack.com/user_image_24": "...",
+  "https://slack.com/user_image_32": "...",
+  "https://slack.com/user_image_48": "...",
+  "https://slack.com/user_image_72": "...",
+  "https://slack.com/user_image_192": "...",
+  "https://slack.com/user_image_512": "...",
+  "https://slack.com/team_image_34": "...",
+  "https://slack.com/team_image_44": "...",
+  "https://slack.com/team_image_68": "...",
+  "https://slack.com/team_image_88": "...",
+  "https://slack.com/team_image_102": "...",
+  "https://slack.com/team_image_132": "...",
+  "https://slack.com/team_image_230": "...",
+  "https://slack.com/team_image_default": true
 }
 ```
 
@@ -7652,8 +7673,11 @@ Wasp also lets you customize the configuration of the providers' settings using 
 Let's use this example to show both fields in action:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { config, userSignupFields } from "./src/auth/slack" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  config,
+  userSignupFields,
+} from "./src/auth/slack" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -7665,13 +7689,13 @@ export default app({
     methods: {
       slack: {
         configFn: config,
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -7709,10 +7733,10 @@ To read more about how to set up the logout button and get access to the logged-
 When you receive the `user` object [on the client or the server](https://wasp.sh/docs/features/auth/overview#accessing-the-logged-in-user), you'll be able to access the user's Slack ID like this:
 
 ```ts
-const slackIdentity = user.identities.slack
+const slackIdentity = user.identities.slack;
 
 // Slack User ID for example "U1234ABCD"
-slackIdentity.id
+slackIdentity.id;
 ```
 
 Read more about accessing the user data in the [Accessing User Data](https://wasp.sh/docs/features/auth/entities#accessing-the-auth-fields) section of the docs.
@@ -7749,8 +7773,8 @@ Enabling Discord Authentication comes down to a series of steps:
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 // Configuring the social authentication
 export default app({
@@ -7765,7 +7789,7 @@ export default app({
     // Defining routes and pages
     route("LoginRoute", "/login", page(LoginPage)),
   ],
-})
+});
 ```
 
 #### 1. Adding Discord Auth to Your Wasp File
@@ -7773,7 +7797,7 @@ export default app({
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -7785,12 +7809,12 @@ export default app({
     userEntity: "User",
     methods: {
       // 2. Enable Discord Auth
-      discord: {}
+      discord: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 #### 2. Add the User Entity
@@ -7841,15 +7865,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.tsx` file below.
@@ -7903,7 +7925,7 @@ Running `wasp db migrate-dev` and `wasp dev` should now give you a working app w
 Add `discord: {}` to the `auth.methods` object to use it with default settings.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -7913,12 +7935,12 @@ export default app({
   auth: {
     userEntity: "User",
     methods: {
-      discord: {}
+      discord: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 When a user **signs in for the first time**, Wasp creates a new user account and links it to the chosen auth provider account for future logins.
@@ -7974,8 +7996,11 @@ Wasp also lets you customize the configuration of the providers' settings using 
 Let's use this example to show both fields in action:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { getConfig, userSignupFields } from "./src/auth/discord" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  getConfig,
+  userSignupFields,
+} from "./src/auth/discord" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -7987,13 +8012,13 @@ export default app({
     methods: {
       discord: {
         configFn: getConfig,
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -8030,10 +8055,10 @@ To read more about how to set up the logout button and get access to the logged-
 When you receive the `user` object [on the client or the server](https://wasp.sh/docs/features/auth/overview#accessing-the-logged-in-user), you'll be able to access the user's Discord ID like this:
 
 ```ts
-const discordIdentity = user.identities.discord
+const discordIdentity = user.identities.discord;
 
 // Discord User ID for example "80351110224678912"
-discordIdentity.id
+discordIdentity.id;
 ```
 
 Read more about accessing the user data in the [Accessing User Data](https://wasp.sh/docs/features/auth/entities#accessing-the-auth-fields) section of the docs.
@@ -8085,8 +8110,8 @@ Enabling Microsoft Authentication comes down to a series of steps:
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 // Configuring the social authentication
 export default app({
@@ -8101,7 +8126,7 @@ export default app({
     // Defining routes and pages
     route("LoginRoute", "/login", page(LoginPage)),
   ],
-})
+});
 ```
 
 #### 1. Adding Microsoft Auth to Your Wasp File
@@ -8109,7 +8134,7 @@ export default app({
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -8121,12 +8146,12 @@ export default app({
     userEntity: "User",
     methods: {
       // 2. Enable Microsoft Auth
-      microsoft: {}
+      microsoft: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 `userEntity` is explained in [the social auth overview](https://wasp.sh/docs/features/auth/social-auth/overview#user-entity).
@@ -8204,15 +8229,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.tsx` file below.
@@ -8266,7 +8289,7 @@ Running `wasp db migrate-dev` and `wasp dev` should now give you a working app w
 Add `microsoft: {}` to the `auth.methods` object to use it with default settings:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -8276,12 +8299,12 @@ export default app({
   auth: {
     userEntity: "User",
     methods: {
-      microsoft: {}
+      microsoft: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 When a user **signs in for the first time**, Wasp creates a new user account and links it to the chosen auth provider account for future logins.
@@ -8329,8 +8352,11 @@ Wasp also lets you customize the configuration of the providers' settings using 
 Let's use this example to show both fields in action:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { getConfig, userSignupFields } from "./src/auth/microsoft" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  getConfig,
+  userSignupFields,
+} from "./src/auth/microsoft" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -8342,13 +8368,13 @@ export default app({
     methods: {
       microsoft: {
         configFn: getConfig,
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -8385,10 +8411,10 @@ To read more about how to set up the logout button and get access to the logged-
 When you receive the `user` object [on the client or the server](https://wasp.sh/docs/features/auth/overview#accessing-the-logged-in-user), you'll be able to access the user's Microsoft ID like this:
 
 ```ts
-const microsoftIdentity = user.identities.microsoft
+const microsoftIdentity = user.identities.microsoft;
 
 // Microsoft User ID for example "OLu859SGc2Sr9ZsqbkG-QbeLgJlb41KcdiPoLYNpSFA"
-microsoftIdentity.id
+microsoftIdentity.id;
 ```
 
 Read more about accessing the user data in the [Accessing User Data](https://wasp.sh/docs/features/auth/entities#accessing-the-auth-fields) section of the docs.
@@ -8479,7 +8505,7 @@ const user = {
       id: "1117XXXX1301972049448",
     },
   },
-}
+};
 ```
 
 **User Signed Up with Email**
@@ -8502,7 +8528,7 @@ const user = {
     },
     google: null,
   },
-}
+};
 ```
 
 In the examples above, you can see the `identities` object contains the `email` and `google` objects. The `email` object contains the email-related data and the `google` object contains the Google-related data.
@@ -8512,7 +8538,7 @@ Before accessing some auth method's data, you'll need to check if that data exis
 
 ```ts
 if (user.identities.google !== null) {
-  const userId = user.identities.google.id
+  const userId = user.identities.google.id;
   // ...
 }
 ```
@@ -8525,92 +8551,92 @@ Let's look at the data for each of the available auth methods:
 - [Username & password](https://wasp.sh/docs/features/auth/username-and-pass/overview) data
 
   ```ts
-  const usernameIdentity = user.identities.username
+  const usernameIdentity = user.identities.username;
 
   // Username that the user used to sign up, e.g. "fluffyllama"
-  usernameIdentity.id
+  usernameIdentity.id;
   ```
 
 - [Email](https://wasp.sh/docs/features/auth/email/overview) data
 
   ```ts
-  const emailIdentity = user.identities.email
+  const emailIdentity = user.identities.email;
 
   // Email address the user used to sign up, e.g. "fluffyllama@app.com".
-  emailIdentity.id
+  emailIdentity.id;
 
   // `true` if the user has verified their email address.
-  emailIdentity.isEmailVerified
+  emailIdentity.isEmailVerified;
 
   // Datetime when the email verification email was sent.
-  emailIdentity.emailVerificationSentAt
+  emailIdentity.emailVerificationSentAt;
 
   // Datetime when the last password reset email was sent.
-  emailIdentity.passwordResetSentAt
+  emailIdentity.passwordResetSentAt;
   ```
 
 - [Google](https://wasp.sh/docs/features/auth/social-auth/google) data
 
   ```ts
-  const googleIdentity = user.identities.google
+  const googleIdentity = user.identities.google;
 
   // Google User ID for example "123456789012345678901"
-  googleIdentity.id
+  googleIdentity.id;
   ```
 
 - [GitHub](https://wasp.sh/docs/features/auth/social-auth/github) data
 
   ```ts
-  const githubIdentity = user.identities.github
+  const githubIdentity = user.identities.github;
 
   // GitHub User ID for example "12345678"
-  githubIdentity.id
+  githubIdentity.id;
   ```
 
 - [Keycloak](https://wasp.sh/docs/features/auth/social-auth/keycloak) data
 
   ```ts
-  const keycloakIdentity = user.identities.keycloak
+  const keycloakIdentity = user.identities.keycloak;
 
   // Keycloak User ID for example "12345678-1234-1234-1234-123456789012"
-  keycloakIdentity.id
+  keycloakIdentity.id;
   ```
 
 - [Discord](https://wasp.sh/docs/features/auth/social-auth/discord) data
 
   ```ts
-  const discordIdentity = user.identities.discord
+  const discordIdentity = user.identities.discord;
 
   // Discord User ID for example "80351110224678912"
-  discordIdentity.id
+  discordIdentity.id;
   ```
 
 - [Slack](https://wasp.sh/docs/features/auth/social-auth/slack) data
 
   ```ts
-  const slackIdentity = user.identities.slack
+  const slackIdentity = user.identities.slack;
 
   // Slack User ID for example "U1234ABCD"
-  slackIdentity.id
+  slackIdentity.id;
   ```
 
 - [Microsoft](https://wasp.sh/docs/features/auth/social-auth/microsoft) data
 
   ```ts
-  const microsoftIdentity = user.identities.microsoft
+  const microsoftIdentity = user.identities.microsoft;
 
   // Microsoft User ID for example "OLu859SGc2Sr9ZsqbkG-QbeLgJlb41KcdiPoLYNpSFA"
-  microsoftIdentity.id
+  microsoftIdentity.id;
   ```
 
 If you support multiple auth methods, you'll need to find which identity exists for the user and then access its data:
 
 ```ts
 if (user.identities.email !== null) {
-  const email = user.identities.email.id
+  const email = user.identities.email.id;
   // ...
 } else if (user.identities.google !== null) {
-  const googleId = user.identities.google.id
+  const googleId = user.identities.google.id;
   // ...
 }
 ```
@@ -8622,19 +8648,19 @@ The `getFirstProviderUserId` method returns the first user ID that it finds for 
 This can be useful if you support multiple authentication methods and you need *any* ID that identifies the user in your app.
 
 ```tsx title="src/MainPage.tsx"
-import { type AuthUser } from "wasp/auth"
+import { type AuthUser } from "wasp/auth";
 
 const MainPage = ({ user }: { user: AuthUser }) => {
-  const userId = user.getFirstProviderUserId()
+  const userId = user.getFirstProviderUserId();
   // ...
-}
+};
 ```
 
 ```ts title="src/tasks.ts"
-export const createTask: CreateTask<...>  = async (args, context) => {
-  const userId = context.user.getFirstProviderUserId()
+export const createTask: CreateTask<...> = async (args, context) => {
+  const userId = context.user.getFirstProviderUserId();
   // ...
-}
+};
 ```
 
 \* Multiple identities per user will be possible in the future and then the `getFirstProviderUserId` method will return the ID of the first identity that it finds without any guarantees about which one it will be.
@@ -8674,8 +8700,8 @@ export const getAllTasks = (async (args, context) => {
         },
       },
     },
-  })
-}) satisfies GetAllTasks
+  });
+}) satisfies GetAllTasks;
 ```
 
 If you have some **piece of the auth data that you want to access frequently** (for example the `username`), it's best to store it at the top level of the `User` entity.
@@ -8697,7 +8723,7 @@ function MainPage() {
         </div>
       ))}
     </div>
-  )
+  );
 }
 ```
 
@@ -8708,7 +8734,7 @@ Wasp offers a few helper functions to access the user's auth data when you retri
 - `getFirstProviderUserId` returns the first user ID it finds for the user. For example, if the user signed up with email, it returns the email. If the user signed up with Google, it returns the Google ID.
 
 ```tsx title="src/MainPage.tsx"
-import { getUsername } from "wasp/auth"
+import { getUsername } from "wasp/auth";
 
 function MainPage() {
   // ...
@@ -8720,7 +8746,7 @@ function MainPage() {
         </div>
       ))}
     </div>
-  )
+  );
 }
 ```
 
@@ -8737,7 +8763,7 @@ When you want to add authentication to your app, you need to specify the `userEn
 For example, you might set it to `User`:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -8749,7 +8775,7 @@ export default app({
     // ...
   },
   // ...
-})
+});
 ```
 
 And define the `User` in the `schema.prisma` file:
@@ -8912,15 +8938,13 @@ In the Advanced section you can see an example for [Email](https://wasp.sh/docs/
 Below is a simplified version of a custom signup action which you probably wouldn't use in your app but it shows you how you can use the `Auth` and `AuthIdentity` entities to create a custom signup action.
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { customSignup } from "./src/auth/signup" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { customSignup } from "./src/auth/signup" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    action(customSignup, { entities: ["User"] }),
-  ],
-})
+  spec: [action(customSignup, { entities: ["User"] })],
+});
 ```
 
 ```ts title="src/auth/signup.ts"
@@ -8928,17 +8952,17 @@ import {
   createProviderId,
   sanitizeAndSerializeProviderData,
   createUser,
-} from "wasp/server/auth"
-import type { CustomSignup } from "wasp/server/operations"
+} from "wasp/server/auth";
+import type { CustomSignup } from "wasp/server/operations";
 
 type CustomSignupInput = {
-  username: string
-  password: string
-}
+  username: string;
+  password: string;
+};
 type CustomSignupOutput = {
-  success: boolean
-  message: string
-}
+  success: boolean;
+  message: string;
+};
 
 export const customSignup: CustomSignup<
   CustomSignupInput,
@@ -8947,18 +8971,18 @@ export const customSignup: CustomSignup<
   try {
     // Provider ID is a combination of the provider name and the provider user ID
     // And it is used to uniquely identify the user in your app
-    const providerId = createProviderId("username", args.username)
+    const providerId = createProviderId("username", args.username);
     // sanitizeAndSerializeProviderData hashes the password and returns a JSON string
     const providerData = await sanitizeAndSerializeProviderData<"username">({
       hashedPassword: args.password,
-    })
+    });
 
     await createUser(
       providerId,
       providerData,
       // Any additional data you want to store on the User entity
-      {}
-    )
+      {},
+    );
 
     // This is equivalent to:
     // await User.create({
@@ -8980,7 +9004,7 @@ export const customSignup: CustomSignup<
     return {
       success: false,
       message: e.message,
-    }
+    };
   }
 
   // Your custom code after sign-up.
@@ -8989,8 +9013,8 @@ export const customSignup: CustomSignup<
   return {
     success: true,
     message: "User created successfully",
-  }
-}
+  };
+};
 ```
 
 You can use whichever method suits your needs better: either the `createUser` function or Prisma's `User.create` method. The `createUser` function is a bit more convenient to use because it hides some of the complexity. On the other hand, the `User.create` method gives you more control over the data that is stored in the `Auth` and `AuthIdentity` entities.
@@ -9078,7 +9102,7 @@ OAuth Flow with Hooks
 To use auth hooks, you must first declare them in the Wasp file:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 import {
   onBeforeSignup,
   onAfterSignup,
@@ -9086,7 +9110,7 @@ import {
   onBeforeOAuthRedirect,
   onBeforeLogin,
   onAfterLogin,
-} from "./src/auth/hooks" with { type: "ref" }
+} from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -9106,7 +9130,7 @@ export default app({
     onAfterLogin,
   },
   // ...
-})
+});
 ```
 
 If the hooks are defined as async functions, Wasp *awaits* them. This means the auth process waits for the hooks to finish before continuing.
@@ -9124,8 +9148,8 @@ The `onBeforeSignup` hook can be useful if you want to reject a user based on so
 Works with [Email](https://wasp.sh/docs/features/auth/email/overview) [Username & Password](https://wasp.sh/docs/features/auth/username-and-pass/overview) [Slack](https://wasp.sh/docs/features/auth/social-auth/slack) [Discord](https://wasp.sh/docs/features/auth/social-auth/discord) [Github](https://wasp.sh/docs/features/auth/social-auth/github) [Google](https://wasp.sh/docs/features/auth/social-auth/google) [Keycloak](https://wasp.sh/docs/features/auth/social-auth/keycloak) [Microsoft](https://wasp.sh/docs/features/auth/social-auth/microsoft)
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   // ...
@@ -9134,34 +9158,34 @@ export default app({
     onBeforeSignup,
   },
   // ...
-})
+});
 ```
 
 ```ts title="src/auth/hooks.ts"
-import { HttpError } from "wasp/errors"
-import type { OnBeforeSignupHook } from "wasp/server/auth"
+import { HttpError } from "wasp/errors";
+import type { OnBeforeSignupHook } from "wasp/server/auth";
 
 export const onBeforeSignup: OnBeforeSignupHook = async ({
   providerId,
   prisma,
   req,
 }) => {
-  const count = await prisma.user.count()
-  console.log("number of users before", count)
-  console.log("provider name", providerId.providerName)
-  console.log("provider user ID", providerId.providerUserId)
+  const count = await prisma.user.count();
+  console.log("number of users before", count);
+  console.log("provider name", providerId.providerName);
+  console.log("provider user ID", providerId.providerUserId);
 
   if (count > 100) {
-    throw new HttpError(403, "Too many users")
+    throw new HttpError(403, "Too many users");
   }
 
   if (
     providerId.providerName === "email" &&
     providerId.providerUserId === "some@email.com"
   ) {
-    throw new HttpError(403, "This email is not allowed")
+    throw new HttpError(403, "This email is not allowed");
   }
-}
+};
 ```
 
 Read more about the data the `onBeforeSignup` hook receives in the [API Reference](#the-onbeforesignup-hook).
@@ -9177,8 +9201,8 @@ Since the `onAfterSignup` hook receives the OAuth tokens, you can use this hook 
 Works with [Email](https://wasp.sh/docs/features/auth/email/overview) [Username & Password](https://wasp.sh/docs/features/auth/username-and-pass/overview) [Slack](https://wasp.sh/docs/features/auth/social-auth/slack) [Discord](https://wasp.sh/docs/features/auth/social-auth/discord) [Github](https://wasp.sh/docs/features/auth/social-auth/github) [Google](https://wasp.sh/docs/features/auth/social-auth/google) [Keycloak](https://wasp.sh/docs/features/auth/social-auth/keycloak) [Microsoft](https://wasp.sh/docs/features/auth/social-auth/microsoft)
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { onAfterSignup } from "./src/auth/hooks" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { onAfterSignup } from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   // ...
@@ -9187,11 +9211,11 @@ export default app({
     onAfterSignup,
   },
   // ...
-})
+});
 ```
 
 ```ts title="src/auth/hooks.ts"
-import type { OnAfterSignupHook } from "wasp/server/auth"
+import type { OnAfterSignupHook } from "wasp/server/auth";
 
 export const onAfterSignup: OnAfterSignupHook = async ({
   providerId,
@@ -9200,23 +9224,23 @@ export const onAfterSignup: OnAfterSignupHook = async ({
   prisma,
   req,
 }) => {
-  const count = await prisma.user.count()
-  console.log("number of users after", count)
-  console.log("user object", user)
+  const count = await prisma.user.count();
+  console.log("number of users after", count);
+  console.log("user object", user);
 
   // If this is an OAuth signup, you have access to the OAuth tokens and the uniqueRequestId
   if (oauth) {
-    console.log("accessToken", oauth.tokens.accessToken)
-    console.log("uniqueRequestId", oauth.uniqueRequestId)
+    console.log("accessToken", oauth.tokens.accessToken);
+    console.log("uniqueRequestId", oauth.uniqueRequestId);
 
-    const id = oauth.uniqueRequestId
-    const data = someKindOfStore.get(id)
+    const id = oauth.uniqueRequestId;
+    const data = someKindOfStore.get(id);
     if (data) {
-      console.log("saved data for the ID", data)
+      console.log("saved data for the ID", data);
     }
-    someKindOfStore.delete(id)
+    someKindOfStore.delete(id);
   }
-}
+};
 ```
 
 Read more about the data the `onAfterSignup` hook receives in the [API Reference](#the-onaftersignup-hook).
@@ -9232,8 +9256,8 @@ The `onAfterEmailVerified` hook receives an `email` string and `user` object, th
 Works with [Email](https://wasp.sh/docs/features/auth/email/overview)
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { onAfterEmailVerified } from "./src/auth/hooks" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { onAfterEmailVerified } from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   // ...
@@ -9242,12 +9266,12 @@ export default app({
     onAfterEmailVerified,
   },
   // ...
-})
+});
 ```
 
 ```ts title="src/auth/hooks.ts"
-import type { OnAfterEmailVerifiedHook } from "wasp/server/auth"
-import { emailSender } from "wasp/server/email"
+import type { OnAfterEmailVerifiedHook } from "wasp/server/auth";
+import { emailSender } from "wasp/server/email";
 
 export const onAfterEmailVerified: OnAfterEmailVerifiedHook = async ({
   email,
@@ -9261,9 +9285,9 @@ export const onAfterEmailVerified: OnAfterEmailVerifiedHook = async ({
     subject: "Thank you for verifying your email!",
     text: `Your email ${email} has been successfully verified!`,
     html: `<p>Your email ${email} has been successfully verified!</p>`,
-  })
+  });
   // ...
-}
+};
 ```
 
 Read more about the data the `onAfterEmailVerified` hook receives in the [API Reference](#the-onafteremailverified-hook).
@@ -9277,8 +9301,8 @@ The `onBeforeOAuthRedirect` hook can be useful if you want to save some data (e.
 Works with [Slack](https://wasp.sh/docs/features/auth/social-auth/slack) [Discord](https://wasp.sh/docs/features/auth/social-auth/discord) [Github](https://wasp.sh/docs/features/auth/social-auth/github) [Google](https://wasp.sh/docs/features/auth/social-auth/google) [Keycloak](https://wasp.sh/docs/features/auth/social-auth/keycloak) [Microsoft](https://wasp.sh/docs/features/auth/social-auth/microsoft)
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { onBeforeOAuthRedirect } from "./src/auth/hooks" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { onBeforeOAuthRedirect } from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   // ...
@@ -9287,11 +9311,11 @@ export default app({
     onBeforeOAuthRedirect,
   },
   // ...
-})
+});
 ```
 
 ```ts title="src/auth/hooks.ts"
-import type { OnBeforeOAuthRedirectHook } from "wasp/server/auth"
+import type { OnBeforeOAuthRedirectHook } from "wasp/server/auth";
 
 export const onBeforeOAuthRedirect: OnBeforeOAuthRedirectHook = async ({
   url,
@@ -9299,14 +9323,14 @@ export const onBeforeOAuthRedirect: OnBeforeOAuthRedirectHook = async ({
   prisma,
   req,
 }) => {
-  console.log("query params before oAuth redirect", req.query)
+  console.log("query params before oAuth redirect", req.query);
 
   // Saving query params for later use in onAfterSignup or onAfterLogin hooks
-  const id = oauth.uniqueRequestId
-  someKindOfStore.set(id, req.query)
+  const id = oauth.uniqueRequestId;
+  someKindOfStore.set(id, req.query);
 
-  return { url }
-}
+  return { url };
+};
 ```
 
 This hook's return value must be an object that looks like this: `{ url: URL }`. Wasp uses the URL to redirect the user to the OAuth provider.
@@ -9322,8 +9346,8 @@ The `onBeforeLogin` hook can be useful if you want to reject a user based on som
 Works with [Email](https://wasp.sh/docs/features/auth/email/overview) [Username & Password](https://wasp.sh/docs/features/auth/username-and-pass/overview) [Slack](https://wasp.sh/docs/features/auth/social-auth/slack) [Discord](https://wasp.sh/docs/features/auth/social-auth/discord) [Github](https://wasp.sh/docs/features/auth/social-auth/github) [Google](https://wasp.sh/docs/features/auth/social-auth/google) [Keycloak](https://wasp.sh/docs/features/auth/social-auth/keycloak) [Microsoft](https://wasp.sh/docs/features/auth/social-auth/microsoft)
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { onBeforeLogin } from "./src/auth/hooks" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { onBeforeLogin } from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   // ...
@@ -9332,12 +9356,12 @@ export default app({
     onBeforeLogin,
   },
   // ...
-})
+});
 ```
 
 ```ts title="src/auth/hooks.ts"
-import { HttpError } from "wasp/errors"
-import type { OnBeforeLoginHook } from "wasp/server/auth"
+import { HttpError } from "wasp/errors";
+import type { OnBeforeLoginHook } from "wasp/server/auth";
 
 export const onBeforeLogin: OnBeforeLoginHook = async ({
   providerId,
@@ -9349,9 +9373,9 @@ export const onBeforeLogin: OnBeforeLoginHook = async ({
     providerId.providerName === "email" &&
     providerId.providerUserId === "some@email.com"
   ) {
-    throw new HttpError(403, "You cannot log in with this email")
+    throw new HttpError(403, "You cannot log in with this email");
   }
-}
+};
 ```
 
 Read more about the data the `onBeforeLogin` hook receives in the [API Reference](#the-onbeforelogin-hook).
@@ -9367,8 +9391,8 @@ Since the `onAfterLogin` hook receives the OAuth tokens, you can use it to updat
 Works with [Email](https://wasp.sh/docs/features/auth/email/overview) [Username & Password](https://wasp.sh/docs/features/auth/username-and-pass/overview) [Slack](https://wasp.sh/docs/features/auth/social-auth/slack) [Discord](https://wasp.sh/docs/features/auth/social-auth/discord) [Github](https://wasp.sh/docs/features/auth/social-auth/github) [Google](https://wasp.sh/docs/features/auth/social-auth/google) [Keycloak](https://wasp.sh/docs/features/auth/social-auth/keycloak) [Microsoft](https://wasp.sh/docs/features/auth/social-auth/microsoft)
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { onAfterLogin } from "./src/auth/hooks" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { onAfterLogin } from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   // ...
@@ -9377,11 +9401,11 @@ export default app({
     onAfterLogin,
   },
   // ...
-})
+});
 ```
 
 ```ts title="src/auth/hooks.ts"
-import type { OnAfterLoginHook } from "wasp/server/auth"
+import type { OnAfterLoginHook } from "wasp/server/auth";
 
 export const onAfterLogin: OnAfterLoginHook = async ({
   providerId,
@@ -9390,21 +9414,21 @@ export const onAfterLogin: OnAfterLoginHook = async ({
   prisma,
   req,
 }) => {
-  console.log("user object", user)
+  console.log("user object", user);
 
   // If this is an OAuth signup, you have access to the OAuth tokens and the uniqueRequestId
   if (oauth) {
-    console.log("accessToken", oauth.tokens.accessToken)
-    console.log("uniqueRequestId", oauth.uniqueRequestId)
+    console.log("accessToken", oauth.tokens.accessToken);
+    console.log("uniqueRequestId", oauth.uniqueRequestId);
 
-    const id = oauth.uniqueRequestId
-    const data = someKindOfStore.get(id)
+    const id = oauth.uniqueRequestId;
+    const data = someKindOfStore.get(id);
     if (data) {
-      console.log("saved data for the ID", data)
+      console.log("saved data for the ID", data);
     }
-    someKindOfStore.delete(id)
+    someKindOfStore.delete(id);
   }
-}
+};
 ```
 
 Read more about the data the `onAfterLogin` hook receives in the [API Reference](#the-onafterlogin-hook).
@@ -9420,17 +9444,21 @@ Import the provider object with the OAuth client from the `wasp/server/auth` mod
 Here's an example of how you can refresh the access token for Google OAuth:
 
 ```ts title="src/auth/hooks.ts"
-import type { OnAfterLoginHook } from "wasp/server/auth"
-import { google } from "wasp/server/auth"
+import type { OnAfterLoginHook } from "wasp/server/auth";
+import { google } from "wasp/server/auth";
 
 export const onAfterLogin: OnAfterLoginHook = async ({ oauth }) => {
-  if (oauth && oauth.providerName === "google" && oauth.tokens.refreshToken !== null) {
+  if (
+    oauth &&
+    oauth.providerName === "google" &&
+    oauth.tokens.refreshToken !== null
+  ) {
     const newTokens = await google.oAuthClient.refreshAccessToken(
-      oauth.tokens.refreshToken
-    )
-    console.log("new tokens", newTokens)
+      oauth.tokens.refreshToken,
+    );
+    console.log("new tokens", newTokens);
   }
-}
+};
 ```
 
 Google exposes the `accessTokenExpiresAt` field in the `oauth.tokens` object. You can use this field to determine when the access token expires.
@@ -9529,9 +9557,9 @@ Below you will find a starting point for creating your own actions. The given im
 #### Email
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" }
-import { customSignup } from "./src/auth/signup" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" };
+import { customSignup } from "./src/auth/signup" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -9542,10 +9570,8 @@ export default app({
     // ...
     onBeforeSignup,
   },
-  spec: [
-    action(customSignup),
-  ],
-})
+  spec: [action(customSignup)],
+});
 ```
 
 ```ts title="src/auth/hooks.ts"
@@ -9675,9 +9701,9 @@ export const customSignup: CustomSignup<
 #### Username and password
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" }
-import { customSignup } from "./src/auth/signup" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" };
+import { customSignup } from "./src/auth/signup" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -9687,10 +9713,8 @@ export default app({
     // ...
     onBeforeSignup,
   },
-  spec: [
-    action(customSignup),
-  ],
-})
+  spec: [action(customSignup)],
+});
 ```
 
 ```ts title="src/auth/hooks.ts"
@@ -9794,7 +9818,7 @@ We suggest using the built-in field validators for your authentication flow. You
 With Wasp's email-sending feature, you can easily integrate email functionality into your web application.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -9806,7 +9830,7 @@ export default app({
     },
   },
   // ...
-})
+});
 ```
 
 Choose from one of the providers:
@@ -9860,7 +9884,7 @@ To speed up development, Wasp offers a `Dummy` email sender that `console.log`s 
 Set the provider to `Dummy` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -9868,7 +9892,7 @@ export default app({
     provider: "Dummy",
   },
   // ...
-})
+});
 ```
 
 #### Using the SMTP Provider {#smtp}
@@ -9876,7 +9900,7 @@ export default app({
 First, set the provider to `SMTP` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -9884,7 +9908,7 @@ export default app({
     provider: "SMTP",
   },
   // ...
-})
+});
 ```
 
 Then, add the following env variables to your `.env.server` file.
@@ -9907,7 +9931,7 @@ Some hosting providers (for example, **Railway** on plans below Pro, or **Hetzne
 Set the provider to `Mailgun` in the `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -9915,7 +9939,7 @@ export default app({
     provider: "Mailgun",
   },
   // ...
-})
+});
 ```
 
 Then, get the Mailgun API key and domain and add them to your `.env.server` file.
@@ -9950,7 +9974,7 @@ As of May 27, 2025, SendGrid has [retired its free plans](https://www.twilio.com
 Set the provider field to `SendGrid` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -9958,7 +9982,7 @@ export default app({
     provider: "SendGrid",
   },
   // ...
-})
+});
 ```
 
 Then, get the SendGrid API key and add it to your `.env.server` file.
@@ -9980,7 +10004,7 @@ Then, get the SendGrid API key and add it to your `.env.server` file.
 Set the provider field to `Resend` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -9988,7 +10012,7 @@ export default app({
     provider: "Resend",
   },
   // ...
-})
+});
 ```
 
 Then, get the Resend API key and add it to your `.env.server` file.
@@ -10046,8 +10070,8 @@ Let's write an example Job that will print a message to the console and return a
 1. Start by creating a Job spec in your Wasp file:
 
    ```ts title="main.wasp.ts"
-   import { app, job } from "@wasp/spec"
-   import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
+   import { app, job } from "@wasp/spec";
+   import { mySpecialJob } from "./src/workers/bar" with { type: "ref" };
 
    export default app({
      // ...
@@ -10057,14 +10081,14 @@ Let's write an example Job that will print a message to the console and return a
          entities: ["Task"],
        }),
      ],
-   })
+   });
    ```
 
    :::note
    When `main.wasp.ts` needs to point to your code, it uses imports like this:
 
    ```ts
-   import { MainPage } from "./src/MainPage" with { type: "ref" }
+   import { MainPage } from "./src/MainPage" with { type: "ref" };
    ```
 
    Notice the `with { type: "ref" }` part at the end of the import statement. This tells Wasp to treat the import as a reference to your app's code, without running the imported code. For more details and examples, see [reference imports](https://wasp.sh/docs/features/spec#reference-imports).
@@ -10073,17 +10097,20 @@ Let's write an example Job that will print a message to the console and return a
 2. After declaring the Job, implement its worker function:
 
    ```ts title="src/workers/bar.ts"
-   import { type MySpecialJob } from "wasp/server/jobs"
-   import { type Task } from "wasp/entities"
+   import { type MySpecialJob } from "wasp/server/jobs";
+   import { type Task } from "wasp/entities";
 
-   type Input = { name: string; }
-   type Output = { tasks: Task[]; }
+   type Input = { name: string };
+   type Output = { tasks: Task[] };
 
-   export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
-     console.log(`Hello ${name}!`)
-     const tasks = await context.entities.Task.findMany({})
-     return { tasks }
-   }
+   export const mySpecialJob: MySpecialJob<Input, Output> = async (
+     { name },
+     context,
+   ) => {
+     console.log(`Hello ${name}!`);
+     const tasks = await context.entities.Task.findMany({});
+     return { tasks };
+   };
    ```
 
    :::info[The worker function]
@@ -10100,15 +10127,13 @@ Let's write an example Job that will print a message to the console and return a
 3. After successfully defining the job, you can submit work to be done in your [Operations](https://wasp.sh/docs/features/data/operations/overview) or [setupFn](https://wasp.sh/docs/advanced/server-customization/server-config#setup-function) (or any other NodeJS code):
 
    ```ts title="someAction.ts"
-   import { mySpecialJob } from "wasp/server/jobs"
+   import { mySpecialJob } from "wasp/server/jobs";
 
-   const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+   const submittedJob = await mySpecialJob.submit({ name: "Johnny" });
 
    // Or, if you'd prefer it to execute in the future, just add a .delay().
    // It takes a number of seconds, Date, or ISO date string.
-   await mySpecialJob
-     .delay(10)
-     .submit({ name: "Johnny" })
+   await mySpecialJob.delay(10).submit({ name: "Johnny" });
    ```
 
 And that's it. Your job will be executed by `PgBoss` as if you called `mySpecialJob({ name: "Johnny" })`.
@@ -10120,8 +10145,8 @@ In our example, `mySpecialJob` uses its argument, but your worker function doesn
 If you have work that needs to be done on some recurring basis, you can add a `schedule` to your job spec:
 
 ```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec"
-import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
+import { app, job } from "@wasp/spec";
+import { mySpecialJob } from "./src/workers/bar" with { type: "ref" };
 
 export default app({
   // ...
@@ -10134,7 +10159,7 @@ export default app({
       },
     }),
   ],
-})
+});
 ```
 
 In this example, you *don't* need to invoke anything in TypeScript. You can imagine `mySpecialJob({ name: "Johnny" })` getting automatically scheduled and invoked for you every hour.
@@ -10264,8 +10289,8 @@ Let's go through setting up WebSockets step by step, starting with enabling WebS
 We specify that we are using WebSockets by adding `webSocket` to our `app` and providing the required `fn`. You can optionally change the auto-connect behavior.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { webSocketFn } from "./src/webSocket" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { webSocketFn } from "./src/webSocket" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -10274,7 +10299,7 @@ export default app({
     autoConnect: true, // optional, default: true
   },
   // ...
-})
+});
 ```
 
 ### Defining the Events Handler
@@ -10294,22 +10319,25 @@ You can use this `io` object to register callbacks for all the regular [Socket.I
 This is how we can define our `webSocketFn` function:
 
 ```ts title="src/webSocket.ts"
-import { v4 as uuidv4 } from "uuid"
-import { type WebSocketDefinition, type WaspSocketData } from "wasp/server/webSocket"
+import { v4 as uuidv4 } from "uuid";
+import {
+  type WebSocketDefinition,
+  type WaspSocketData,
+} from "wasp/server/webSocket";
 
 export const webSocketFn: WebSocketFn = (io, context) => {
   io.on("connection", (socket) => {
-    const username = socket.data.user?.getFirstProviderUserId() ?? "Unknown"
-    console.log("a user connected: ", username)
+    const username = socket.data.user?.getFirstProviderUserId() ?? "Unknown";
+    console.log("a user connected: ", username);
 
     socket.on("chatMessage", async (msg) => {
-      console.log("message: ", msg)
-      io.emit("chatMessage", { id: uuidv4(), username, text: msg })
+      console.log("message: ", msg);
+      io.emit("chatMessage", { id: uuidv4(), username, text: msg });
       // You can also use your entities here:
       // await context.entities.SomeEntity.create({ someField: msg })
-    })
-  })
-}
+    });
+  });
+};
 
 // Typing our WebSocket function with the events and payloads
 // allows us to get type safety on the client as well
@@ -10319,10 +10347,10 @@ type WebSocketFn = WebSocketDefinition<
   ServerToClientEvents,
   InterServerEvents,
   SocketData
->
+>;
 
 interface ServerToClientEvents {
-  chatMessage: (msg: { id: string, username: string, text: string }) => void;
+  chatMessage: (msg: { id: string; username: string; text: string }) => void;
 }
 
 interface ClientToServerEvents {
@@ -10369,47 +10397,47 @@ Wasp's **full-stack type safety** kicks in here: all the event types and payload
 You can additionally use the `ClientToServerPayload` and `ServerToClientPayload` helper types to get the payload type for a specific event.
 
 ```tsx title="src/ChatPage.tsx"
-import React, { useState } from "react"
+import React, { useState } from "react";
 import {
   useSocket,
   useSocketListener,
   ClientToServerPayload,
   ServerToClientPayload,
-} from "wasp/client/webSocket"
+} from "wasp/client/webSocket";
 
 export const ChatPage = () => {
   const [messageText, setMessageText] = useState<
     // We are using a helper type to get the payload type for the "chatMessage" event.
     ClientToServerPayload<"chatMessage">
-  >("")
+  >("");
   const [messages, setMessages] = useState<
     ServerToClientPayload<"chatMessage">[]
-  >([])
+  >([]);
   // The "socket" instance is typed with the types you defined on the server.
-  const { socket, isConnected } = useSocket()
+  const { socket, isConnected } = useSocket();
 
   // This is a type-safe event handler: "chatMessage" event and its payload type
   // are defined on the server.
-  useSocketListener("chatMessage", logMessage)
+  useSocketListener("chatMessage", logMessage);
 
   function logMessage(msg: ServerToClientPayload<"chatMessage">) {
-    setMessages((priorMessages) => [msg, ...priorMessages])
+    setMessages((priorMessages) => [msg, ...priorMessages]);
   }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
+    e.preventDefault();
     // This is a type-safe event emitter: "chatMessage" event and its payload type
     // are defined on the server.
-    socket.emit("chatMessage", messageText)
-    setMessageText("")
+    socket.emit("chatMessage", messageText);
+    setMessageText("");
   }
 
   const messageList = messages.map((msg) => (
     <li key={msg.id}>
       <em>{msg.username}</em>: {msg.text}
     </li>
-  ))
-  const connectionIcon = isConnected ? "🟢" : "🔴"
+  ));
+  const connectionIcon = isConnected ? "🟢" : "🔴";
 
   return (
     <>
@@ -10432,8 +10460,8 @@ export const ChatPage = () => {
         <ul>{messageList}</ul>
       </div>
     </>
-  )
-}
+  );
+};
 ```
 
 ### API Reference
@@ -10477,22 +10505,20 @@ After completing these two steps, you'll be able to call the API from the client
 First, we need to declare the API in the Wasp file and you can easily do this with the `api` function:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
-import { fooBar } from "./src/apis" with { type: "ref" }
+import { api, app } from "@wasp/spec";
+import { fooBar } from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    api("GET", "/foo/bar", fooBar),
-  ],
-})
+  spec: [api("GET", "/foo/bar", fooBar)],
+});
 ```
 
 :::note
 When `main.wasp.ts` needs to point to your code, it uses imports like this:
 
 ```ts
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 ```
 
 Notice the `with { type: "ref" }` part at the end of the import statement. This tells Wasp to treat the import as a reference to your app's code, without running the imported code. For more details and examples, see [reference imports](https://wasp.sh/docs/features/spec#reference-imports).
@@ -10538,15 +10564,13 @@ Let's say you wanted to create some `GET` route that would take an email address
 Define the API in Wasp:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
-import { fooBar } from "./src/apis" with { type: "ref" }
+import { api, app } from "@wasp/spec";
+import { fooBar } from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    api("GET", "/foo/bar/:email", fooBar, { entities: ["Task"] }),
-  ],
-})
+  spec: [api("GET", "/foo/bar/:email", fooBar, { entities: ["Task"] })],
+});
 ```
 
 We can use the `FooBar` type to which we'll provide the generic **params** and **response** types, which then gives us full type safety in the implementation.
@@ -10608,15 +10632,13 @@ You can do this by defining custom middleware for your APIs in the Wasp file.
 For example, an `apiNamespace` is a simple spec used to apply some `middlewareConfigFn` to all APIs under some specific path:
 
 ```ts title="main.wasp.ts"
-import { apiNamespace, app } from "@wasp/spec"
-import { apiMiddleware } from "./src/apis" with { type: "ref" }
+import { apiNamespace, app } from "@wasp/spec";
+import { apiMiddleware } from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    apiNamespace("/foo", { middlewareConfigFn: apiMiddleware }),
-  ],
-})
+  spec: [apiNamespace("/foo", { middlewareConfigFn: apiMiddleware })],
+});
 ```
 
 And then in the implementation file (returning the default config):
@@ -10637,15 +10659,13 @@ For more information about middleware configuration, please see: [Middleware Con
 In many cases, resources used in APIs will be [Entities](https://wasp.sh/docs/features/data/entities). To use an Entity in your API, add it to the `api` spec in Wasp:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
-import { fooBar } from "./src/apis" with { type: "ref" }
+import { api, app } from "@wasp/spec";
+import { fooBar } from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    api("GET", "/foo/bar", fooBar, { entities: ["Task"] }),
-  ],
-})
+  spec: [api("GET", "/foo/bar", fooBar, { entities: ["Task"] })],
+});
 ```
 
 Wasp will inject the specified Entity into the API's `context` argument, giving you access to the Entity's Prisma API:
@@ -10673,15 +10693,13 @@ You can use streaming responses to send data to the client in chunks as it becom
 To create a streaming API, write a function that uses Express response methods like `res.write()` and `res.end()`:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
-import { getStreamingText } from "./src/streaming" with { type: "ref" }
+import { api, app } from "@wasp/spec";
+import { getStreamingText } from "./src/streaming" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    api("POST", "/api/streaming-example", getStreamingText),
-  ],
-})
+  spec: [api("POST", "/api/streaming-example", getStreamingText)],
+});
 ```
 
 Don't forget to set up the CORS middleware. See the [section explaining CORS](#making-sure-cors-works) for details.
@@ -11058,9 +11076,9 @@ Client env vars must be prefixed with `REACT_APP_`, for example: `REACT_APP_SOME
 You can read them from the client code like this:
 
 ```ts title="src/App.ts"
-import { env } from "wasp/client"
+import { env } from "wasp/client";
 
-console.log(env.REACT_APP_SOME_VAR_NAME)
+console.log(env.REACT_APP_SOME_VAR_NAME);
 ```
 
 The `env` object only contains the [Wasp-defined client env vars](#wasp-client-env-vars) and the ones in your [validation schema](#custom-env-var-validations). Any other env var is `undefined`, even if its name starts with `REACT_APP_`.
@@ -11086,9 +11104,9 @@ You can store secret values (e.g. secret API keys) in the server env variables s
 You can read the env vars from server code like this:
 
 ```ts
-import { env } from "wasp/server"
+import { env } from "wasp/server";
 
-console.log(env.SOME_VAR_NAME)
+console.log(env.SOME_VAR_NAME);
 ```
 
 The `env` object only contains the [Wasp-defined server env vars](#wasp-server-env-vars) and the ones in your [validation schema](#custom-env-var-validations). Any other env var is `undefined`.
@@ -11292,30 +11310,33 @@ If your code requires some environment variables, you usually want to ensure tha
 Take a look at an example of defining env vars validation:
 
 ```ts title="src/env.ts"
-import * as z from "zod"
+import * as z from "zod";
 
-import { defineEnvValidationSchema } from "wasp/env"
+import { defineEnvValidationSchema } from "wasp/env";
 
 export const serverEnvValidationSchema = defineEnvValidationSchema(
   z.object({
     STRIPE_API_KEY: z.string({
       error: "STRIPE_API_KEY is required.",
     }),
-  })
-)
+  }),
+);
 
 export const clientEnvValidationSchema = defineEnvValidationSchema(
   z.object({
     REACT_APP_NAME: z.string().default("TODO App"),
-  })
-)
+  }),
+);
 ```
 
 The `defineEnvValidationSchema` function ensures your Zod schema is type-checked.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { clientEnvValidationSchema, serverEnvValidationSchema } from "./src/env" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  clientEnvValidationSchema,
+  serverEnvValidationSchema,
+} from "./src/env" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -11326,7 +11347,7 @@ export default app({
     envValidationSchema: serverEnvValidationSchema,
   },
   // ...
-})
+});
 ```
 
 You defined schemas for both the client and the server env vars and told Wasp to use them. Wasp merges your env validation schemas with the built-in env vars validation schemas when it validates the `process.env` object on the server and the `import.meta.env` object on the client.
@@ -11334,9 +11355,9 @@ You defined schemas for both the client and the server env vars and told Wasp to
 This means you can use the `env` object to access **your env vars** like this:
 
 ```ts title="src/stripe.ts"
-import { env } from "wasp/server"
+import { env } from "wasp/server";
 
-const stripeApiKey = env.STRIPE_API_KEY
+const stripeApiKey = env.STRIPE_API_KEY;
 ```
 
 Read more about the env object in the [API Reference](#api-reference).
@@ -11695,9 +11716,9 @@ The server configuration object contains this field, among others:
 You can access it like this:
 
 ```js
-import { config } from 'wasp/server'
+import { config } from "wasp/server";
 
-console.log(config.frontendUrl)
+console.log(config.frontendUrl);
 ```
 
 ### Client configuration object
@@ -11713,9 +11734,9 @@ The client configuration object contains these fields:
 You can access it like this:
 
 ```js
-import { config } from 'wasp/client'
+import { config } from "wasp/client";
 
-console.log(config.apiUrl)
+console.log(config.apiUrl);
 ```
 
 ### API Reference
@@ -11757,9 +11778,9 @@ Once `prerender` is enabled, Wasp will know to render this route's HTML on `wasp
 For routes with no [dynamic segments](https://wasp.sh/docs/features/pages-and-routes#dynamic-segments), you can just set `prerender: true`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { AboutPage } from "./src/AboutPage" with { type: "ref" }
-import { LandingPage } from "./src/LandingPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { AboutPage } from "./src/AboutPage" with { type: "ref" };
+import { LandingPage } from "./src/LandingPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -11771,7 +11792,7 @@ export default app({
       prerender: true,
     }),
   ],
-})
+});
 ```
 
 #### Dynamic routes
@@ -11779,8 +11800,8 @@ export default app({
 If your route has [dynamic segments](https://wasp.sh/docs/features/pages-and-routes#dynamic-segments), you'll need to declare with which data you want to prerender them, by passing an array of concrete paths:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { CountryPage } from "./src/CountryPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { CountryPage } from "./src/CountryPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -11789,7 +11810,7 @@ export default app({
       prerender: ["/supported-countries/us", "/supported-countries/es"],
     }),
   ],
-})
+});
 ```
 
 The prerendered paths must match the route's pattern, with all dynamic segments replaced by concrete values. All paths not declared in the `prerender` array will still work, but they will be rendered on the client as normal, instead of being prerendered.
@@ -11799,22 +11820,24 @@ The prerendered paths must match the route's pattern, with all dynamic segments 
 If you have a lot of dynamic paths to prerender, you can generate the list of paths from your data or other sources. For example, if you want to prerender the routes for your Top 10 countries, you can fetch them from your analytics and generate the paths:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { CountryPage } from "./src/CountryPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { CountryPage } from "./src/CountryPage" with { type: "ref" };
 
 async function getTopCountries(): Promise<string[]> {
-  const response = await fetch("https://api.my-analytics.com/top-countries")
-  return await response.json()
+  const response = await fetch("https://api.my-analytics.com/top-countries");
+  return await response.json();
 }
 
 export default app({
   // ...
   spec: [
     route("CountryRoute", "/supported-countries/:country", page(CountryPage), {
-      prerender: (await getTopCountries()).map(country => `/supported-countries/${country}`),
+      prerender: (await getTopCountries()).map(
+        (country) => `/supported-countries/${country}`,
+      ),
     }),
   ],
-})
+});
 ```
 
 [Wasp Spec files](https://wasp.sh/docs/features/spec) run like regular Node.js scripts, so you can use any Node.js APIs (like `fs`, `path`, or `fetch`), or npm libraries, to generate the prerendered paths.
@@ -11857,21 +11880,18 @@ You can learn more in our SEO guide, which explains exactly how prerendering hel
 Routes pointing to pages with `authRequired: true` cannot be prerendered, since the page content depends on the logged-in user.
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { DashPage } from "./src/DashPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { DashPage } from "./src/DashPage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     // ❌ Won't compile (authRequired is true)
-    route(
-      "DashRoute",
-      "/dashboard",
-      page(DashPage, { authRequired: true }),
-      { prerender: true }
-    ),
+    route("DashRoute", "/dashboard", page(DashPage, { authRequired: true }), {
+      prerender: true,
+    }),
   ],
-})
+});
 ```
 
 Wasp reports an error at compile time if you try to prerender an auth-required page.
@@ -12049,7 +12069,10 @@ Add `expose.mcp` to the queries and actions an agent should be able to call:
 
 ```ts title="main.wasp.ts"
 import { action, app, query } from "@wasp/spec";
-import { createTask, getTasks } from "./src/tasks/operations" with { type: "ref" };
+import {
+  createTask,
+  getTasks,
+} from "./src/tasks/operations" with { type: "ref" };
 import {
   createTaskInput,
   getTasksInput,
@@ -12482,7 +12505,7 @@ While MCP support is experimental:
 Each Wasp project can have only one `app` spec. It is used to configure your app and its components.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "todoApp",
@@ -12493,7 +12516,7 @@ export default app({
     "<link rel='stylesheet' href='https://fonts.googleapis.com/css?family=Roboto:300,400,500&display=swap' />",
   ],
   // ...
-})
+});
 ```
 
 We'll go through some common customizations you might want to do to your app. For more details on each of the fields, check out the [API Reference](#api-reference).
@@ -12503,14 +12526,14 @@ We'll go through some common customizations you might want to do to your app. Fo
 You may want to change the title of your app, which appears in the browser tab, next to the favicon. You can change it by changing the `title` field of your `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
   wasp: { version: "^0.26" },
   title: "BookFace",
   // ...
-})
+});
 ```
 
 #### Adding Additional Lines to the Head
@@ -12520,20 +12543,21 @@ If you are looking to add additional style sheets or scripts to your app, you ca
 An example of adding extra style sheets and scripts:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
   wasp: { version: "^0.26" },
   title: "My App",
-  head: [ // optional
+  head: [
+    // optional
     "<link rel='icon' href='/favicon.ico' />",
     "<link rel='stylesheet' href='https://fonts.googleapis.com/css?family=Roboto:300,400,500&display=swap' />",
     "<script src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.3/Chart.min.js'></script>",
     "<meta name='viewport' content='minimum-scale=1, initial-scale=1, width=device-width' />",
   ],
   // ...
-})
+});
 ```
 
 ### API Reference
@@ -12550,9 +12574,9 @@ export default app({
 You can configure the client using the `client` field inside the `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import Root from "./src/Root" with { type: "ref" }
-import mySetupFunction from "./src/myClientSetupCode" with { type: "ref" }
+import { app } from "@wasp/spec";
+import Root from "./src/Root" with { type: "ref" };
+import mySetupFunction from "./src/myClientSetupCode" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -12561,7 +12585,7 @@ export default app({
     setupFn: mySetupFunction,
   },
   // ...
-})
+});
 ```
 
 ### Root Component
@@ -12578,8 +12602,8 @@ It can be used for a variety of purposes, but the most common ones are:
 Let's define a common layout for your application:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import Root from "./src/Root" with { type: "ref" }
+import { app } from "@wasp/spec";
+import Root from "./src/Root" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -12587,11 +12611,11 @@ export default app({
     rootComponent: Root,
   },
   // ...
-})
+});
 ```
 
 ```tsx title="src/Root.tsx"
-import { Outlet } from "react-router"
+import { Outlet } from "react-router";
 
 export default function Root() {
   return (
@@ -12604,7 +12628,7 @@ export default function Root() {
         <p>My App footer</p>
       </footer>
     </div>
-  )
+  );
 }
 ```
 
@@ -12615,8 +12639,8 @@ Put React Router's [`Outlet`](https://reactrouter.com/8.5.3/api/components/Outle
 This is how to set up various providers that your application needs:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import Root from "./src/Root" with { type: "ref" }
+import { app } from "@wasp/spec";
+import Root from "./src/Root" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -12624,20 +12648,20 @@ export default app({
     rootComponent: Root,
   },
   // ...
-})
+});
 ```
 
 ```tsx title="src/Root.tsx"
-import { Outlet } from "react-router"
-import store from "./store"
-import { Provider } from "react-redux"
+import { Outlet } from "react-router";
+import store from "./store";
+import { Provider } from "react-redux";
 
 export default function Root() {
   return (
     <Provider store={store}>
       <Outlet />
     </Provider>
-  )
+  );
 }
 ```
 
@@ -12661,11 +12685,11 @@ For example, here's a setup function that logs a message every hour:
 
 ```ts title="src/myClientSetupCode.ts"
 export default async function mySetupFunction(): Promise<void> {
-  let count = 1
+  let count = 1;
   setInterval(
     () => console.log(`You have been online for ${count++} hours.`),
-    1000 * 60 * 60
-  )
+    1000 * 60 * 60,
+  );
 }
 ```
 
@@ -12699,7 +12723,7 @@ If you do need to change the global defaults, you can do so inside the client se
 Wasp exposes a `configureQueryClient` hook that lets you configure *react-query*'s `QueryClient` object:
 
 ```ts title="src/myClientSetupCode.ts"
-import { configureQueryClient } from "wasp/client/operations"
+import { configureQueryClient } from "wasp/client/operations";
 
 export default async function mySetupFunction(): Promise<void> {
   // ... some setup
@@ -12709,7 +12733,7 @@ export default async function mySetupFunction(): Promise<void> {
         staleTime: Infinity,
       },
     },
-  })
+  });
   // ... some more setup
 }
 ```
@@ -12756,7 +12780,7 @@ For the full description of the `onError` field, check the [`Client` API Referen
 If you need to serve the client from a subdirectory, you can use the `baseDir` option:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "MyApp",
@@ -12764,7 +12788,7 @@ export default app({
     baseDir: "/my-app",
   },
   // ...
-})
+});
 ```
 
 This means that if you serve your app from `https://example.com/my-app`, the router will work correctly, and all the assets will be served from `https://example.com/my-app`.
@@ -12803,10 +12827,10 @@ For example, if you are serving your app from `https://example.com/my-app`, the 
 Importing a static asset (e.g. an image) will return its URL. For example:
 
 ```jsx title="src/App.tsx"
-import imgUrl from './img.png'
+import imgUrl from "./img.png";
 
 function App() {
-  return <img src={imgUrl} alt="img" />
+  return <img src={imgUrl} alt="img" />;
 }
 ```
 
@@ -12862,12 +12886,12 @@ You have **full control** over your `vite.config.ts` file. Wasp doesn't manage t
 Here's the minimal required configuration:
 
 ```ts title="vite.config.ts"
-import { wasp } from 'wasp/client/vite'
-import { defineConfig } from 'vite'
+import { wasp } from "wasp/client/vite";
+import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [wasp()],
-})
+});
 ```
 
 :::warning[Plugin order]
@@ -12986,8 +13010,11 @@ The latest version of `vite-plugin-devtools-json` includes Windows, WSL and Dock
 You can configure the behavior of the server via the `server` field of the `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { myMiddlewareConfigFn, mySetupFunction } from "./src/myServerSetupCode" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  myMiddlewareConfigFn,
+  mySetupFunction,
+} from "./src/myServerSetupCode" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -12996,7 +13023,7 @@ export default app({
     middlewareConfigFn: myMiddlewareConfigFn,
   },
   // ...
-})
+});
 ```
 
 ### Setup Function
@@ -13008,17 +13035,17 @@ export default app({
 As an example, adding a custom route would look something like:
 
 ```ts title="src/myServerSetupCode.ts"
-import { ServerSetupFn } from "wasp/server"
-import { Application } from "express"
+import { ServerSetupFn } from "wasp/server";
+import { Application } from "express";
 
 export const mySetupFunction: ServerSetupFn = async ({ app }) => {
-  addCustomRoute(app)
-}
+  addCustomRoute(app);
+};
 
 function addCustomRoute(app: Application) {
   app.get("/customRoute", (_req, res) => {
-    res.send("I am a custom route")
-  })
+    res.send("I am a custom route");
+  });
 }
 ```
 
@@ -13035,30 +13062,30 @@ In case you want to store some values for later use, or to be accessed by the [O
 Dummy example of such a function and its usage:
 
 ```ts title="src/myServerSetupCode.ts"
-import { type ServerSetupFn } from "wasp/server"
+import { type ServerSetupFn } from "wasp/server";
 
-let someResource: SomeResource | undefined
+let someResource: SomeResource | undefined;
 
 export const mySetupFunction: ServerSetupFn = async () => {
   // Let's pretend functions setUpSomeResource and startSomeCronJob
   // are implemented below or imported from another file.
-  someResource = await setUpSomeResource()
-  startSomeCronJob()
-}
+  someResource = await setUpSomeResource();
+  startSomeCronJob();
+};
 
-export const getSomeResource = () => someResource
+export const getSomeResource = () => someResource;
 ```
 
 ```ts title="src/queries.ts"
-import { type SomeQuery } from "wasp/server/operations"
-import { getSomeResource } from "./myServerSetupCode.js"
+import { type SomeQuery } from "wasp/server/operations";
+import { getSomeResource } from "./myServerSetupCode.js";
 
-...
+// ...
 
 export const someQuery: SomeQuery<...> = async (args, context) => {
-  const someResource = getSomeResource()
-  return queryDataFromSomeResource(args, someResource)
-}
+  const someResource = getSomeResource();
+  return queryDataFromSomeResource(args, someResource);
+};
 ```
 
 :::note
@@ -13213,10 +13240,12 @@ You have three places where you can customize middleware:
 Below are the actual definitions of default middleware which you can override.
 
 ```ts
-type MiddlewareConfig = Map<string, express.RequestHandler>
+type MiddlewareConfig = Map<string, express.RequestHandler>;
 
 // Used in the examples below 👇
-export type MiddlewareConfigFn = (middlewareConfig: MiddlewareConfig) => MiddlewareConfig
+export type MiddlewareConfigFn = (
+  middlewareConfig: MiddlewareConfig,
+) => MiddlewareConfig;
 
 const defaultGlobalMiddleware: MiddlewareConfig = new Map([
   ["helmet", helmet()],
@@ -13224,8 +13253,8 @@ const defaultGlobalMiddleware: MiddlewareConfig = new Map([
   ["logger", logger("dev")],
   ["express.json", express.json()],
   ["express.urlencoded", express.urlencoded()],
-  ["cookieParser", cookieParser()]
-])
+  ["cookieParser", cookieParser()],
+]);
 ```
 
 ### 1. Customize Global Middleware
@@ -13233,8 +13262,8 @@ const defaultGlobalMiddleware: MiddlewareConfig = new Map([
 If you would like to modify the middleware for *all* operations and APIs, you can do something like:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { serverMiddlewareFn } from "./src/serverSetup" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { serverMiddlewareFn } from "./src/serverSetup" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -13242,18 +13271,27 @@ export default app({
     middlewareConfigFn: serverMiddlewareFn,
   },
   // ...
-})
+});
 ```
 
 ```ts title="src/serverSetup.ts"
-import cors from "cors"
-import { config, type MiddlewareConfigFn } from "wasp/server"
+import cors from "cors";
+import { config, type MiddlewareConfigFn } from "wasp/server";
 
 export const serverMiddlewareFn: MiddlewareConfigFn = (middlewareConfig) => {
   // Example of adding extra domains to CORS.
-  middlewareConfig.set("cors", cors({ origin: [...config.allowedCORSOrigins, "https://example1.com", "https://example2.com"] }))
-  return middlewareConfig
-}
+  middlewareConfig.set(
+    "cors",
+    cors({
+      origin: [
+        ...config.allowedCORSOrigins,
+        "https://example1.com",
+        "https://example2.com",
+      ],
+    }),
+  );
+  return middlewareConfig;
+};
 ```
 
 ### 2. Customize `api`-specific Middleware
@@ -13261,8 +13299,11 @@ export const serverMiddlewareFn: MiddlewareConfigFn = (middlewareConfig) => {
 If you would like to modify the middleware for a single API, you can do something like:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
-import { webhookCallback, webhookCallbackMiddlewareFn } from "./src/apis" with { type: "ref" }
+import { api, app } from "@wasp/spec";
+import {
+  webhookCallback,
+  webhookCallbackMiddlewareFn,
+} from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
@@ -13272,33 +13313,35 @@ export default app({
       auth: false,
     }),
   ],
-})
+});
 ```
 
 ```ts title="src/apis.ts"
-import express from "express"
-import { type WebhookCallback } from "wasp/server/api"
-import { type MiddlewareConfigFn } from "wasp/server"
+import express from "express";
+import { type WebhookCallback } from "wasp/server/api";
+import { type MiddlewareConfigFn } from "wasp/server";
 
 export const webhookCallback: WebhookCallback = (req, res, _context) => {
-  res.json({ msg: req.body.length })
-}
+  res.json({ msg: req.body.length });
+};
 
-export const webhookCallbackMiddlewareFn: MiddlewareConfigFn = (middlewareConfig) => {
-  console.log("webhookCallbackMiddlewareFn: Swap express.json for express.raw")
+export const webhookCallbackMiddlewareFn: MiddlewareConfigFn = (
+  middlewareConfig,
+) => {
+  console.log("webhookCallbackMiddlewareFn: Swap express.json for express.raw");
 
-  middlewareConfig.delete("express.json")
-  middlewareConfig.set("express.raw", express.raw({ type: "*/*" }))
+  middlewareConfig.delete("express.json");
+  middlewareConfig.set("express.raw", express.raw({ type: "*/*" }));
 
-  return middlewareConfig
-}
+  return middlewareConfig;
+};
 ```
 
 :::note
 This gets installed on a per-method basis. Behind the scenes, this results in code like:
 
 ```js
-router.post("/webhook/callback", webhookCallbackMiddleware, ...)
+router.post("/webhook/callback", webhookCallbackMiddleware, ...);
 ```
 :::
 
@@ -13307,8 +13350,8 @@ router.post("/webhook/callback", webhookCallbackMiddleware, ...)
 If you would like to modify the middleware for all API routes under some common path, you can define a `middlewareConfigFn` on an `apiNamespace`:
 
 ```ts title="main.wasp.ts"
-import { apiNamespace, app } from "@wasp/spec"
-import { fooBarNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" }
+import { apiNamespace, app } from "@wasp/spec";
+import { fooBarNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
@@ -13317,30 +13360,32 @@ export default app({
       middlewareConfigFn: fooBarNamespaceMiddlewareFn,
     }),
   ],
-})
+});
 ```
 
 ```ts title="src/apis.ts"
-import express from "express"
-import { type MiddlewareConfigFn } from "wasp/server"
+import express from "express";
+import { type MiddlewareConfigFn } from "wasp/server";
 
-export const fooBarNamespaceMiddlewareFn: MiddlewareConfigFn = (middlewareConfig) => {
+export const fooBarNamespaceMiddlewareFn: MiddlewareConfigFn = (
+  middlewareConfig,
+) => {
   const customMiddleware: express.RequestHandler = (_req, _res, next) => {
-    console.log("fooBarNamespaceMiddlewareFn: custom middleware")
-    next()
-  }
+    console.log("fooBarNamespaceMiddlewareFn: custom middleware");
+    next();
+  };
 
-  middlewareConfig.set("custom.middleware", customMiddleware)
+  middlewareConfig.set("custom.middleware", customMiddleware);
 
-  return middlewareConfig
-}
+  return middlewareConfig;
+};
 ```
 
 :::note
 This gets installed at the router level for the path. Behind the scenes, this results in something like:
 
 ```js
-router.use("/foo/bar", fooBarNamespaceMiddleware)
+router.use("/foo/bar", fooBarNamespaceMiddleware);
 ```
 :::
 
@@ -14046,7 +14091,7 @@ export default app({
   server: {
     traceDeps: ["swagger-ui-dist*"],
   },
-})
+});
 ```
 
 Each entry is a package name with an optional prefix or suffix, the same syntax as Nitro's [`traceDeps`](https://nitro.build/config#tracedeps):
@@ -15175,23 +15220,23 @@ We'll show you how to run end-to-end tests in CI using [Github Actions](https://
    Example e2e test
 
    ```ts
-   import { expect, test } from '@playwright/test'
-   import { generateRandomUser, logUserIn } from './utils'
+   import { expect, test } from "@playwright/test";
+   import { generateRandomUser, logUserIn } from "./utils";
 
-   const user = generateRandomUser()
+   const user = generateRandomUser();
 
-   test.describe('basic user flow test', () => {
-     test('log in and add task', async ({ page }) => {
-       await logUserIn({ page, user })
-       await expect(page).toHaveURL('/')
-       await expect(page.locator('body')).toContainText('No tasks yet.')
+   test.describe("basic user flow test", () => {
+     test("log in and add task", async ({ page }) => {
+       await logUserIn({ page, user });
+       await expect(page).toHaveURL("/");
+       await expect(page.locator("body")).toContainText("No tasks yet.");
 
        // Add a task
-       await page.fill('input[name="description"]', 'First task')
-       await page.click('input:has-text("Create task")')
-       await expect(page.locator('body')).toContainText('First task')
-     })
-   })
+       await page.fill('input[name="description"]', "First task");
+       await page.click('input:has-text("Create task")');
+       await expect(page.locator("body")).toContainText("First task");
+     });
+   });
    ```
 
 2. To run the tests in the Github Actions CI, you'll need to create a workflow file in your repository.
@@ -15661,7 +15706,7 @@ export default app({
   server: {
     traceDeps: ["swagger-ui-dist*"],
   },
-})
+});
 ```
 
 #### 10. Install the system dependencies your app needs
@@ -15693,13 +15738,13 @@ The server and the client now use the same `HttpError` class, so it moved from `
 **Before**
 
 ```ts title="src/queries.ts"
-import { HttpError } from "wasp/server"
+import { HttpError } from "wasp/server";
 ```
 
 **After**
 
 ```ts title="src/queries.ts"
-import { HttpError } from "wasp/errors"
+import { HttpError } from "wasp/errors";
 ```
 
 #### 13. Update how you read errors on the client
@@ -15713,10 +15758,10 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
 
 ```ts title="src/SignupPage.tsx"
 try {
-  await signup({ username, password })
+  await signup({ username, password });
 } catch (error: any) {
   if (error.statusCode === 422) {
-    setErrorMessage(error.data.data.message)
+    setErrorMessage(error.data.data.message);
   }
 }
 ```
@@ -15724,13 +15769,13 @@ try {
 **After**
 
 ```ts title="src/SignupPage.tsx"
-import { HttpError } from "wasp/errors"
+import { HttpError } from "wasp/errors";
 
 try {
-  await signup({ username, password })
+  await signup({ username, password });
 } catch (error: unknown) {
   if (error instanceof HttpError && error.status === 422) {
-    setErrorMessage(String(error.data?.message))
+    setErrorMessage(String(error.data?.message));
   }
 }
 ```
@@ -15742,7 +15787,7 @@ try {
 **Before**
 
 ```ts title="src/queries.ts"
-throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" })
+throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" });
 ```
 
 **After**
@@ -15750,7 +15795,7 @@ throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" })
 ```ts title="src/queries.ts"
 throw new HttpError(403, "Not allowed", {
   data: { reason: "NOT_OWNER" },
-})
+});
 ```
 
 Its status code is also available as `status` now. `statusCode` still works, but it is deprecated.
@@ -20642,10 +20687,10 @@ By default, Wasp configures CORS in production to allow requests only from your 
 Add the server middleware configuration:
 
 ```ts title="main.wasp.ts"
-import { app, page, query, route } from "@wasp/spec"
-import { getSomeData } from "./src/data" with { type: "ref" }
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { getGlobalMiddleware } from "./src/middleware" with { type: "ref" }
+import { app, page, query, route } from "@wasp/spec";
+import { getSomeData } from "./src/data" with { type: "ref" };
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { getGlobalMiddleware } from "./src/middleware" with { type: "ref" };
 
 export default app({
   name: "CorsTest",
@@ -20655,11 +20700,8 @@ export default app({
   server: {
     middlewareConfigFn: getGlobalMiddleware,
   },
-  spec: [
-    route("RootRoute", "/", page(MainPage)),
-    query(getSomeData),
-  ],
-})
+  spec: [route("RootRoute", "/", page(MainPage)), query(getSomeData)],
+});
 ```
 
 #### 2. Create the middleware configuration
@@ -23135,9 +23177,12 @@ This guide shows you how to implement a custom OAuth provider in your Wasp appli
 Set up the auth configuration and API routes:
 
 ```ts title="main.wasp.ts"
-import { api, app, page, route } from "@wasp/spec"
-import { authWithSpotify, authWithSpotifyCallback } from "./src/auth" with { type: "ref" }
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { api, app, page, route } from "@wasp/spec";
+import {
+  authWithSpotify,
+  authWithSpotifyCallback,
+} from "./src/auth" with { type: "ref" };
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 
 export default app({
   name: "SpotifyOauth",
@@ -23157,7 +23202,7 @@ export default app({
     api("GET", "/auth/spotify", authWithSpotify),
     api("GET", "/auth/spotify/callback", authWithSpotifyCallback),
   ],
-})
+});
 ```
 
 :::note
@@ -23399,18 +23444,23 @@ npm install --save-dev @types/multer
 Create an API namespace with middleware configuration and the upload endpoint:
 
 ```ts title="main.wasp.ts"
-import { api, apiNamespace, app, page, route } from "@wasp/spec"
-import { configureFileUploadMiddleware, uploadFile } from "./src/apis" with { type: "ref" }
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { api, apiNamespace, app, page, route } from "@wasp/spec";
+import {
+  configureFileUploadMiddleware,
+  uploadFile,
+} from "./src/apis" with { type: "ref" };
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     route("RootRoute", "/", page(MainPage)),
-    apiNamespace("/api/upload", { middlewareConfigFn: configureFileUploadMiddleware }),
+    apiNamespace("/api/upload", {
+      middlewareConfigFn: configureFileUploadMiddleware,
+    }),
     api("POST", "/api/upload", uploadFile),
   ],
-})
+});
 ```
 
 #### 3. Create the API handlers
@@ -23797,9 +23847,9 @@ npm install --save-dev @types/swagger-jsdoc @types/swagger-ui-express
 Add an API namespace for the Swagger UI endpoint. Swagger UI serves its assets from the `swagger-ui-dist` package's folder, so also list that package in [`server.traceDeps`](https://wasp.sh/docs/deployment/methods/overview#missing-files-in-the-docker-image). Otherwise the production Docker image leaves the assets out, and the UI stays blank:
 
 ```ts title="main.wasp.ts"
-import { api, apiNamespace, app } from "@wasp/spec"
-import { getStatus } from "./src/apis" with { type: "ref" }
-import { swaggerMiddleware } from "./src/swagger-ui" with { type: "ref" }
+import { api, apiNamespace, app } from "@wasp/spec";
+import { getStatus } from "./src/apis" with { type: "ref" };
+import { swaggerMiddleware } from "./src/swagger-ui" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -23814,7 +23864,7 @@ export default app({
     apiNamespace("/api-docs", { middlewareConfigFn: swaggerMiddleware }),
     api("GET", "/status", getStatus, { auth: false }),
   ],
-})
+});
 ```
 
 #### 3. Create the spec generator script
@@ -24117,9 +24167,9 @@ When using namespaces, you bypass Wasp's built-in client hooks (`useSocket`, `us
 Enable WebSocket in your Wasp Spec with `autoConnect: false` since you'll manage connections manually:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import Main from "./src/MainPage" with { type: "ref" }
-import { webSocketFn } from "./src/websocketSetup" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import Main from "./src/MainPage" with { type: "ref" };
+import { webSocketFn } from "./src/websocketSetup" with { type: "ref" };
 
 export default app({
   name: "WebsocketTest",
@@ -24130,10 +24180,8 @@ export default app({
     fn: webSocketFn,
     autoConnect: false,
   },
-  spec: [
-    route("RootRoute", "/", page(Main)),
-  ],
-})
+  spec: [route("RootRoute", "/", page(Main))],
+});
 ```
 
 #### 2. Create the server-side WebSocket handler
@@ -24823,9 +24871,7 @@ export default app({
   name: "todoApp",
   title: "ToDo App",
   wasp: { version: "^0.24.0" },
-  spec: [
-    route("MainRoute", "/", page(MainPage, { authRequired: true })),
-  ],
+  spec: [route("MainRoute", "/", page(MainPage, { authRequired: true }))],
 });
 ```
 
@@ -24887,7 +24933,10 @@ api barBaz {
 
 ```ts title="main.wasp.ts"
 import { api, apiNamespace, app } from "@wasp/spec";
-import { barBaz, barNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
+import {
+  barBaz,
+  barNamespaceMiddlewareFn,
+} from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
@@ -25140,10 +25189,7 @@ import { getTasks } from "./src/queries" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("MainRoute", "/", page(MainPage)),
-    query(getTasks),
-  ],
+  spec: [route("MainRoute", "/", page(MainPage)), query(getTasks)],
 });
 ```
 
@@ -25250,7 +25296,10 @@ app.api("barBaz", {
 
 ```ts title="main.wasp.ts"
 import { api, apiNamespace, app } from "@wasp/spec";
-import { barBaz, barNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
+import {
+  barBaz,
+  barNamespaceMiddlewareFn,
+} from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
@@ -25455,7 +25504,7 @@ Wasp validates the Wasp Spec support files during migration, including the requi
      head: ["<link rel='icon' href='/favicon.ico' />"],
      spec: [
        // ...
-     ]
+     ],
    });
    ```
 
@@ -25497,8 +25546,8 @@ npm install @radix-ui/themes
 Due to how Radix works, we'll need to have a single component that wraps all the pages in our app. In Wasp, this is done through the `rootComponent` configuration:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { Layout } from "./src/Layout" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { Layout } from "./src/Layout" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -25509,7 +25558,7 @@ export default app({
     rootComponent: Layout,
   },
   // ...
-})
+});
 ```
 
 If you already have a root component in your Wasp app, open that file and skip to the next step. If you don't have one, create a new file with an empty component that will serve as the root:
@@ -25668,13 +25717,13 @@ Adjust the `aliases` in `components.json` to be:
   "$schema": "https://ui.shadcn.com/schema.json",
   // ...
   "aliases": {
-     "components": "src/components",
-     "utils": "src/lib/utils",
-     "ui": "src/components/ui",
-     "lib": "src/lib",
-     "hooks": "src/hooks"
-   },
- }
+    "components": "src/components",
+    "utils": "src/lib/utils",
+    "ui": "src/components/ui",
+    "lib": "src/lib",
+    "hooks": "src/hooks"
+  }
+}
 ```
 
 ### Adding a component
@@ -25743,16 +25792,16 @@ Wasp works great with [Tailwind CSS](https://tailwindcss.com/), a utility-first 
 2. Add the Tailwind CSS Vite plugin to your `vite.config.ts` file:
 
    ```ts title="vite.config.ts"
-   import { wasp } from 'wasp/client/vite'
-   import tailwindcss from '@tailwindcss/vite'
-   import { defineConfig } from 'vite'
+   import { wasp } from "wasp/client/vite";
+   import tailwindcss from "@tailwindcss/vite";
+   import { defineConfig } from "vite";
 
    export default defineConfig({
      plugins: [
        wasp(),
-       tailwindcss()
+       tailwindcss(),
      ],
-   })
+   });
    ```
 
 3. Import Tailwind into your base CSS file. For example, in a project created with `wasp new` you might import Tailwind into `Main.css`.
@@ -25811,7 +25860,7 @@ This guide shows you how to set up meta tags for your Wasp application to improv
 You can add meta tags to your application using the `head` property in your `app` spec. These tags will be included in the `<head>` section of your HTML.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "MyApp",
@@ -25838,7 +25887,7 @@ export default app({
     "<meta name='twitter:card' content='summary_large_image' />",
   ],
   // ...
-})
+});
 ```
 
 #### Setting metadata for a specific page
@@ -26017,7 +26066,7 @@ Search engines and social platforms read `<meta>` tags from your HTML to decide 
 You can set tags for your whole app through the `head` field of your `app` declaration:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   // ...
@@ -26029,7 +26078,7 @@ export default app({
     "<meta property='og:image' content='https://your-app.com/banner.webp' />",
   ],
   // ...
-})
+});
 ```
 
 For tags that change from page to page, or depend on dynamic data, you can render `<meta>` tags directly inside a page component using [React's support for `<meta>` tags](https://react.dev/reference/react-dom/components/meta):
@@ -26082,33 +26131,33 @@ Most search engines (like Google) can also execute JavaScript when indexing a pa
 However, Wasp can **prerender** chosen routes to static HTML at build time, so the content is readable in the initial file even without JavaScript. Browsers will still download and execute the rest of the app, and present the same experience as with a pure SPA, so you get the best of both worlds. You can opt in per route:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LandingPage } from "./src/LandingPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LandingPage } from "./src/LandingPage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     route("LandingRoute", "/", page(LandingPage), {
-      prerender: true
+      prerender: true,
     }),
   ],
-})
+});
 ```
 
 For routes with dynamic segments, pass an array of the concrete paths you want to prerender instead of `true`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { BlogPostPage } from "./src/BlogPostPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { BlogPostPage } from "./src/BlogPostPage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     route("BlogPostRoute", "/blog/:slug", page(BlogPostPage), {
-      prerender: ["/blog/hello-world", "/blog/launch-week"]
+      prerender: ["/blog/hello-world", "/blog/launch-week"],
     }),
   ],
-})
+});
 ```
 
 For further information, what it does, and some limitations, check out the prerendering documentation:

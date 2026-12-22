@@ -11,7 +11,7 @@ import { CardLink } from '@site/src/components/CardLink'
 With Wasp's email-sending feature, you can easily integrate email functionality into your web application.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -23,7 +23,7 @@ export default app({
     },
   },
   // ...
-})
+});
 ```
 
 Choose from one of the providers:
@@ -78,7 +78,7 @@ To speed up development, Wasp offers a `Dummy` email sender that `console.log`s 
 Set the provider to `Dummy` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -86,7 +86,7 @@ export default app({
     provider: "Dummy",
   },
   // ...
-})
+});
 ```
 
 ### Using the SMTP Provider {#smtp}
@@ -94,7 +94,7 @@ export default app({
 First, set the provider to `SMTP` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -102,7 +102,7 @@ export default app({
     provider: "SMTP",
   },
   // ...
-})
+});
 ```
 
 Then, add the following env variables to your `.env.server` file.
@@ -126,7 +126,7 @@ If you run into issues, check their documentation for a solution, or consider us
 Set the provider to `Mailgun` in the `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -134,7 +134,7 @@ export default app({
     provider: "Mailgun",
   },
   // ...
-})
+});
 ```
 
 Then, get the Mailgun API key and domain and add them to your `.env.server` file.
@@ -169,7 +169,7 @@ As of May 27, 2025, SendGrid has [retired its free plans](https://www.twilio.com
 Set the provider field to `SendGrid` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -177,7 +177,7 @@ export default app({
     provider: "SendGrid",
   },
   // ...
-})
+});
 ```
 
 Then, get the SendGrid API key and add it to your `.env.server` file.
@@ -196,7 +196,7 @@ Then, get the SendGrid API key and add it to your `.env.server` file.
 Set the provider field to `Resend` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -204,7 +204,7 @@ export default app({
     provider: "Resend",
   },
   // ...
-})
+});
 ```
 
 Then, get the Resend API key and add it to your `.env.server` file.

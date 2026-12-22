@@ -58,17 +58,19 @@ Below are the actual definitions of default middleware which you can override.
       ["logger", logger("dev")],
       ["express.json", express.json()],
       ["express.urlencoded", express.urlencoded()],
-      ["cookieParser", cookieParser()]
-    ])
+      ["cookieParser", cookieParser()],
+    ]);
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts
-    type MiddlewareConfig = Map<string, express.RequestHandler>
+    type MiddlewareConfig = Map<string, express.RequestHandler>;
 
     // Used in the examples below 👇
-    export type MiddlewareConfigFn = (middlewareConfig: MiddlewareConfig) => MiddlewareConfig
+    export type MiddlewareConfigFn = (
+      middlewareConfig: MiddlewareConfig,
+    ) => MiddlewareConfig;
 
     const defaultGlobalMiddleware: MiddlewareConfig = new Map([
       ["helmet", helmet()],
@@ -76,8 +78,8 @@ Below are the actual definitions of default middleware which you can override.
       ["logger", logger("dev")],
       ["express.json", express.json()],
       ["express.urlencoded", express.urlencoded()],
-      ["cookieParser", cookieParser()]
-    ])
+      ["cookieParser", cookieParser()],
+    ]);
     ```
   </TabItem>
 </Tabs>
@@ -87,8 +89,8 @@ Below are the actual definitions of default middleware which you can override.
 If you would like to modify the middleware for _all_ operations and APIs, you can do something like:
 
 ```ts {7} title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { serverMiddlewareFn } from "./src/serverSetup" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { serverMiddlewareFn } from "./src/serverSetup" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -96,33 +98,51 @@ export default app({
     middlewareConfigFn: serverMiddlewareFn,
   },
   // ...
-})
+});
 ```
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/serverSetup.js"
-    import cors from "cors"
-    import { config } from "wasp/server"
+    import cors from "cors";
+    import { config } from "wasp/server";
 
     export const serverMiddlewareFn = (middlewareConfig) => {
       // Example of adding extra domains to CORS.
-      middlewareConfig.set("cors", cors({ origin: [...config.allowedCORSOrigins, "https://example1.com", "https://example2.com"] }))
-      return middlewareConfig
-    }
+      middlewareConfig.set(
+        "cors",
+        cors({
+          origin: [
+            ...config.allowedCORSOrigins,
+            "https://example1.com",
+            "https://example2.com",
+          ],
+        }),
+      );
+      return middlewareConfig;
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/serverSetup.ts"
-    import cors from "cors"
-    import { config, type MiddlewareConfigFn } from "wasp/server"
+    import cors from "cors";
+    import { config, type MiddlewareConfigFn } from "wasp/server";
 
     export const serverMiddlewareFn: MiddlewareConfigFn = (middlewareConfig) => {
       // Example of adding extra domains to CORS.
-      middlewareConfig.set("cors", cors({ origin: [...config.allowedCORSOrigins, "https://example1.com", "https://example2.com"] }))
-      return middlewareConfig
-    }
+      middlewareConfig.set(
+        "cors",
+        cors({
+          origin: [
+            ...config.allowedCORSOrigins,
+            "https://example1.com",
+            "https://example2.com",
+          ],
+        }),
+      );
+      return middlewareConfig;
+    };
     ```
   </TabItem>
 </Tabs>
@@ -132,8 +152,11 @@ export default app({
 If you would like to modify the middleware for a single API, you can do something like:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
-import { webhookCallback, webhookCallbackMiddlewareFn } from "./src/apis" with { type: "ref" }
+import { api, app } from "@wasp/spec";
+import {
+  webhookCallback,
+  webhookCallbackMiddlewareFn,
+} from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
@@ -143,49 +166,49 @@ export default app({
       auth: false,
     }),
   ],
-})
+});
 ```
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/apis.js"
-    import express from "express"
+    import express from "express";
 
     export const webhookCallback = (req, res, _context) => {
-      res.json({ msg: req.body.length })
-    }
+      res.json({ msg: req.body.length });
+    };
 
     export const webhookCallbackMiddlewareFn = (middlewareConfig) => {
-      console.log("webhookCallbackMiddlewareFn: Swap express.json for express.raw")
+      console.log("webhookCallbackMiddlewareFn: Swap express.json for express.raw");
 
-      middlewareConfig.delete("express.json")
-      middlewareConfig.set("express.raw", express.raw({ type: "*/*" }))
+      middlewareConfig.delete("express.json");
+      middlewareConfig.set("express.raw", express.raw({ type: "*/*" }));
 
-      return middlewareConfig
-    }
-
+      return middlewareConfig;
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/apis.ts"
-    import express from "express"
-    import { type WebhookCallback } from "wasp/server/api"
-    import { type MiddlewareConfigFn } from "wasp/server"
+    import express from "express";
+    import { type WebhookCallback } from "wasp/server/api";
+    import { type MiddlewareConfigFn } from "wasp/server";
 
     export const webhookCallback: WebhookCallback = (req, res, _context) => {
-      res.json({ msg: req.body.length })
-    }
+      res.json({ msg: req.body.length });
+    };
 
-    export const webhookCallbackMiddlewareFn: MiddlewareConfigFn = (middlewareConfig) => {
-      console.log("webhookCallbackMiddlewareFn: Swap express.json for express.raw")
+    export const webhookCallbackMiddlewareFn: MiddlewareConfigFn = (
+      middlewareConfig,
+    ) => {
+      console.log("webhookCallbackMiddlewareFn: Swap express.json for express.raw");
 
-      middlewareConfig.delete("express.json")
-      middlewareConfig.set("express.raw", express.raw({ type: "*/*" }))
+      middlewareConfig.delete("express.json");
+      middlewareConfig.set("express.raw", express.raw({ type: "*/*" }));
 
-      return middlewareConfig
-    }
-
+      return middlewareConfig;
+    };
     ```
   </TabItem>
 </Tabs>
@@ -194,7 +217,7 @@ export default app({
 This gets installed on a per-method basis. Behind the scenes, this results in code like:
 
 ```js
-router.post("/webhook/callback", webhookCallbackMiddleware, ...)
+router.post("/webhook/callback", webhookCallbackMiddleware, ...);
 ```
 
 :::
@@ -204,8 +227,8 @@ router.post("/webhook/callback", webhookCallbackMiddleware, ...)
 If you would like to modify the middleware for all API routes under some common path, you can define a `middlewareConfigFn` on an `apiNamespace`:
 
 ```ts title="main.wasp.ts"
-import { apiNamespace, app } from "@wasp/spec"
-import { fooBarNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" }
+import { apiNamespace, app } from "@wasp/spec";
+import { fooBarNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
@@ -214,7 +237,7 @@ export default app({
       middlewareConfigFn: fooBarNamespaceMiddlewareFn,
     }),
   ],
-})
+});
 ```
 
 <Tabs groupId="js-ts">
@@ -222,32 +245,34 @@ export default app({
     ```js title="src/apis.js"
     export const fooBarNamespaceMiddlewareFn = (middlewareConfig) => {
       const customMiddleware = (_req, _res, next) => {
-        console.log("fooBarNamespaceMiddlewareFn: custom middleware")
-        next()
-      }
+        console.log("fooBarNamespaceMiddlewareFn: custom middleware");
+        next();
+      };
 
-      middlewareConfig.set("custom.middleware", customMiddleware)
+      middlewareConfig.set("custom.middleware", customMiddleware);
 
-      return middlewareConfig
-    }
+      return middlewareConfig;
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/apis.ts"
-    import express from "express"
-    import { type MiddlewareConfigFn } from "wasp/server"
+    import express from "express";
+    import { type MiddlewareConfigFn } from "wasp/server";
 
-    export const fooBarNamespaceMiddlewareFn: MiddlewareConfigFn = (middlewareConfig) => {
+    export const fooBarNamespaceMiddlewareFn: MiddlewareConfigFn = (
+      middlewareConfig,
+    ) => {
       const customMiddleware: express.RequestHandler = (_req, _res, next) => {
-        console.log("fooBarNamespaceMiddlewareFn: custom middleware")
-        next()
-      }
+        console.log("fooBarNamespaceMiddlewareFn: custom middleware");
+        next();
+      };
 
-      middlewareConfig.set("custom.middleware", customMiddleware)
+      middlewareConfig.set("custom.middleware", customMiddleware);
 
-      return middlewareConfig
-    }
+      return middlewareConfig;
+    };
     ```
   </TabItem>
 </Tabs>
@@ -256,7 +281,7 @@ export default app({
 This gets installed at the router level for the path. Behind the scenes, this results in something like:
 
 ```js
-router.use("/foo/bar", fooBarNamespaceMiddleware)
+router.use("/foo/bar", fooBarNamespaceMiddleware);
 ```
 
 :::

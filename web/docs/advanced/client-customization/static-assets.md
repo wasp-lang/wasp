@@ -15,20 +15,20 @@ Importing a static asset (e.g. an image) will return its URL. For example:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```jsx title="src/App.jsx"
-    import imgUrl from './img.png'
+    import imgUrl from "./img.png";
 
     function App() {
-      return <img src={imgUrl} alt="img" />
+      return <img src={imgUrl} alt="img" />;
     }
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```jsx title="src/App.tsx"
-    import imgUrl from './img.png'
+    import imgUrl from "./img.png";
 
     function App() {
-      return <img src={imgUrl} alt="img" />
+      return <img src={imgUrl} alt="img" />;
     }
     ```
   </TabItem>

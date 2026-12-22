@@ -24,18 +24,18 @@ Wasp works great with [Tailwind CSS](https://tailwindcss.com/), a utility-first 
 1. Add the Tailwind CSS Vite plugin to your `vite.config.ts` file:
 
     ```ts title="vite.config.ts"
-    import { wasp } from 'wasp/client/vite'
+    import { wasp } from "wasp/client/vite";
     // highlight-next-line
-    import tailwindcss from '@tailwindcss/vite'
-    import { defineConfig } from 'vite'
+    import tailwindcss from "@tailwindcss/vite";
+    import { defineConfig } from "vite";
 
     export default defineConfig({
       plugins: [
         wasp(),
         // highlight-next-line
-        tailwindcss()
+        tailwindcss(),
       ],
-    })
+    });
     ```
 
 1. Import Tailwind into your base CSS file. For example, in a project created with `wasp new` you might import Tailwind into `Main.css`.
@@ -51,9 +51,7 @@ Wasp works great with [Tailwind CSS](https://tailwindcss.com/), a utility-first 
     ```tsx title="src/MainPage.tsx" auto-js
     // ...
 
-    <h1 className="text-3xl font-bold underline">
-      Hello world!
-    </h1>
+    <h1 className="text-3xl font-bold underline">Hello world!</h1>;
 
     // ...
     ```

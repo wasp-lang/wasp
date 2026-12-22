@@ -72,10 +72,10 @@ The `generator` block defines how to generate the Prisma Client code that you ca
 Finally, Prisma models become Wasp Entities which can be then used in the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { api, app, job, query } from "@wasp/spec"
-import { fooBar } from "./src/apis" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
-import { foo } from "./src/workers/bar" with { type: "ref" }
+import { api, app, job, query } from "@wasp/spec";
+import { fooBar } from "./src/apis" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
+import { foo } from "./src/workers/bar" with { type: "ref" };
 
 export default app({
   // ...
@@ -93,7 +93,7 @@ export default app({
       entities: ["Task"],
     }),
   ],
-})
+});
 ```
 
 In the implementation of the `getTasks` query, `Task` is a Wasp Entity that corresponds to the `Task` model defined in the `schema.prisma` file.

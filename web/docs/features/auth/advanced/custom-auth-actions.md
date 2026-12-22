@@ -28,9 +28,9 @@ Below you will find a starting point for creating your own actions. The given im
 ### Email
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" }
-import { customSignup } from "./src/auth/signup" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" };
+import { customSignup } from "./src/auth/signup" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -41,19 +41,17 @@ export default app({
     // ...
     onBeforeSignup,
   },
-  spec: [
-    action(customSignup),
-  ],
-})
+  spec: [action(customSignup)],
+});
 ```
 
 ```ts title="src/auth/hooks.ts" auto-js
-import { HttpError } from "wasp/errors"
+import { HttpError } from "wasp/errors";
 
 // This disables Wasp's default sign-up action
 export const onBeforeSignup = async () => {
-  throw new HttpError(403, "This sign-up method is disabled")
-}
+  throw new HttpError(403, "This sign-up method is disabled");
+};
 ```
 
 ```ts title="src/auth/signup.ts" auto-js
@@ -174,9 +172,9 @@ export const customSignup: CustomSignup<
 ### Username and password
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" }
-import { customSignup } from "./src/auth/signup" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" };
+import { customSignup } from "./src/auth/signup" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -186,19 +184,17 @@ export default app({
     // ...
     onBeforeSignup,
   },
-  spec: [
-    action(customSignup),
-  ],
-})
+  spec: [action(customSignup)],
+});
 ```
 
 ```ts title="src/auth/hooks.ts" auto-js
-import { HttpError } from "wasp/errors"
+import { HttpError } from "wasp/errors";
 
 // This disables Wasp's default sign-up action
 export const onBeforeSignup = async () => {
-  throw new HttpError(403, "This sign-up method is disabled")
-}
+  throw new HttpError(403, "This sign-up method is disabled");
+};
 ```
 
 ```ts title="src/auth/signup.ts" auto-js
