@@ -16443,14 +16443,6 @@ Do these steps one after the other, without a long wait between them. If the old
    rm fly-client.toml
    ```
 
-   Add this line to `fly-app.toml`, next to `primary_region` at the top. It gives your app time to finish the requests and Jobs in progress when it stops:
-
-   ```toml title="fly-app.toml"
-   app = '<name>-server'
-   primary_region = 'iad'
-   kill_timeout = '30s'
-   ```
-
    **Railway**
 
    `--skip-deploys` saves the new values without restarting the old server:
@@ -16461,9 +16453,32 @@ Do these steps one after the other, without a long wait between them. If the old
      WASP_SERVER_URL=https://myapp.com
    ```
 
-   Then, in the **Settings** tab of `<name>-server`, add a health check with the path `/up`, and set the draining time to 30 seconds. They keep your app running during later deploys. `wasp deploy railway setup` sets them for new apps, but it doesn't change a service that already exists. If you use `client.baseDir`, add it to the start of the path, like `/my-app/up`.
+2. **Give your server a stop time, and on Railway, a health check.** The stop time lets your app finish the requests and Jobs in progress before it stops. The health check makes Railway keep the old version of your app running until the new one works. `wasp deploy` only sets them when it creates a service, so your existing server's service doesn't have them yet.
 
-2. **Deploy the new version.** Your app is down from here. If you use [client env vars](https://wasp.sh/docs/deployment/env-vars#client-env-vars), set them in the command like before, but without `REACT_APP_API_URL`:
+   **Fly.io**
+
+   Add this line to `fly-app.toml`, next to `primary_region` at the top:
+
+   ```toml title="fly-app.toml"
+   app = '<name>-server'
+   primary_region = 'iad'
+   kill_timeout = '30s'
+   ```
+
+   **Railway**
+
+   Set the draining time to 30 seconds, without restarting the old server:
+
+   ```shell
+   railway variable set --skip-deploys --service <name>-server \
+     RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30
+   ```
+
+   Then, in the **Settings** tab of `<name>-server`, add an HTTP health check with the path `/up`. If you use `client.baseDir`, add it to the start of the path, like `/my-app/up`. Don't redeploy the old server after this: it doesn't answer on `/up`, so its new deployment would never become healthy.
+
+   If you remove them later, each deploy can take your app down for a moment, or stop it in the middle of a request or a Job.
+
+3. **Deploy the new version.** Your app is down from here. If you use [client env vars](https://wasp.sh/docs/deployment/env-vars#client-env-vars), set them in the command like before, but without `REACT_APP_API_URL`:
 
    **Fly.io**
 
@@ -16477,9 +16492,9 @@ Do these steps one after the other, without a long wait between them. If the old
    REACT_APP_SOME_VAR_NAME=somevalue wasp deploy railway deploy <name>
    ```
 
-3. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. If you have a custom domain, social login only works once it points to the new version. `/up` should answer with JSON, not with a page. `wasp deploy` can report success even if your app doesn't start, so if `/up` doesn't answer, look at the logs, with `fly logs --app <name>-server` or `railway logs --service <name>-server`. A common cause is a required env var that your server doesn't have yet.
+4. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. If you have a custom domain, social login only works once it points to the new version. `/up` should answer with JSON, not with a page. `wasp deploy` can report success even if your app doesn't start, so if `/up` doesn't answer, look at the logs, with `fly logs --app <name>-server` or `railway logs --service <name>-server`. A common cause is a required env var that your server doesn't have yet.
 
-4. **Move your domain from the client's service to the server's.** If you don't have a custom domain, skip this step, since your app is already on its final address.
+5. **Move your domain from the client's service to the server's.** If you don't have a custom domain, skip this step, since your app is already on its final address.
 
    **Fly.io**
 
@@ -16495,7 +16510,7 @@ Do these steps one after the other, without a long wait between them. If the old
 
    Your app is back once the DNS records and the certificate work.
 
-5. **Check social login and the links in the emails you send**, and turn your CI on again. If you use Fly, commit `fly-app.toml` and the deletion of the old files first.
+6. **Check social login and the links in the emails you send**, and turn your CI on again. If you use Fly, commit `fly-app.toml` and the deletion of the old files first.
 
 #### Stop and delete the client's service
 
@@ -16524,6 +16539,8 @@ There are two ways to put the old server back:
 
 - **Use the image your provider kept.** It's faster, but it might be gone. On Railway, roll back in the dashboard. How long it keeps old images [depends on your plan](https://docs.railway.com/deployments/deployment-actions?utm_medium=integration\&utm_source=docs\&utm_campaign=wasp#rollback). On Fly, `fly releases --app <name>-server --image` lists them, and you deploy one with `fly deploy --app <name>-server --image <image>`.
 - **Deploy the old commit again** with Wasp 0.26. It's slower, but it doesn't depend on what your provider kept.
+
+On Railway, remove the `/up` health check from `<name>-server` first, because the old server doesn't answer on it, and Railway wouldn't switch to it.
 
 
 ## Migration guides / From 0.25 to 0.26
