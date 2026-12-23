@@ -165,7 +165,7 @@ spec_AppSpecValid = do
         it "returns an error if there is a page with authRequired and app.auth is not set" $ do
           ASV.validateAppSpec (makeSpec Nothing (Just True))
             `shouldBe` [ Valid.GenericValidationError
-                           "Expected app.auth to be defined since there are Pages with authRequired set to true."
+                           ("Expected " ++ styleCode "app.auth" ++ " to be defined since there are Pages with " ++ styleCode "authRequired" ++ " set to " ++ styleCode "true" ++ ".")
                        ]
         it "contains expected fields" $ do
           ASV.doesUserEntityContainField (makeSpec Nothing Nothing) "id" `shouldBe` Nothing
@@ -273,7 +273,7 @@ spec_AppSpecValid = do
                 )
                 validUserEntity
             )
-            `shouldContain` [Valid.GenericValidationError "Expected app.auth to use either email or username and password authentication, but not both."]
+            `shouldContain` [Valid.GenericValidationError $ "Expected " ++ styleCode "app.auth" ++ " to use either email or username and password authentication, but not both."]
 
       describe "should validate that when app.auth is using UsernameAndPassword, user entity is of valid shape." $ do
         let makeSpec appAuth userEntity =
