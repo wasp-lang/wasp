@@ -148,6 +148,7 @@ If your `package.json` lists any of these packages, update them too:
         // highlight-start
         "@prisma/client": "5.19.1",
         "cookie-parser": "~1.4.6",
+        "express": "~5.1.0",
         "socket.io": "^4.6.1",
         "zod": "^4.3.6"
         // highlight-end
@@ -166,6 +167,7 @@ If your `package.json` lists any of these packages, update them too:
         // highlight-start
         "@prisma/client": "6.19.3",
         "cookie-parser": "~1.4.7",
+        "express": "~5.3.0",
         "socket.io": "^4.8.4",
         "zod": "^4.6.7"
         // highlight-end
