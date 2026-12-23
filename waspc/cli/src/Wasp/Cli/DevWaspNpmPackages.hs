@@ -6,20 +6,25 @@ module Wasp.Cli.DevWaspNpmPackages
     pointProjectAtDevWaspNpmPackages,
     syncDevWaspNpmPackagesIntoProject,
     prepareDevWaspNpmPackagesForDockerBuild,
+    doesLockfileHaveOldTarball, -- Exported for testing.
   )
 where
 
 import Control.Lens ((%~), (&))
 import Control.Monad (filterM, forM_, unless, when, (>=>))
 import Control.Monad.Except (ExceptT (ExceptT), runExceptT, throwError)
+import Control.Monad.Extra (anyM)
 import Control.Monad.IO.Class (liftIO)
+import Crypto.Hash (SHA512 (SHA512), hashWith)
 import Data.Aeson (Value (String), (.:))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Lens (key, _Object)
+import Data.ByteArray.Encoding (Base (Base64), convertToBase)
 import Data.ByteString qualified as BS
-import Data.List (isPrefixOf)
+import Data.ByteString.UTF8 qualified as BSU
+import Data.List (intercalate, isPrefixOf)
 import Data.Map qualified as M
 import Data.Maybe (isJust)
 import Data.Text qualified as T
@@ -29,6 +34,7 @@ import System.Directory qualified as SD
 import System.Environment (lookupEnv)
 import Wasp.ExternalConfig.Npm.PackageJson qualified as PJ
 import Wasp.Generator.Common (GeneratedAppDir)
+import Wasp.Node.PackageManager (PackageManager (..))
 import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
@@ -131,17 +137,58 @@ syncDevWaspNpmPackagesIntoProject projectDir =
 -- doesn't depend on the dev packages (see 'dependsOnDevWaspNpmPackages').
 -- A project of the repo's pnpm workspace names the packages through
 -- `workspace:`, so the build's package.json gets pointed at the tarballs.
+--
+-- Fails when the lockfile in the build dir is of older dev tarballs, since the
+-- Docker build would then fail, or install the old ones from a cache.
 prepareDevWaspNpmPackagesForDockerBuild ::
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir GeneratedAppDir) ->
   Path' Abs (File packageJson) ->
+  PackageManager ->
   IO (Either String ())
-prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir packageJsonInBuildDir = runExceptT $ do
+prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir packageJsonInBuildDir packageManager = runExceptT $ do
   packageJson <- either throwError return =<< liftIO (readProjectPackageJson waspProjectDir)
   when (dependsOnDevWaspNpmPackages packageJson) $ do
     devPackages <- liftIO findDevWaspNpmPackages
     _ <- liftIO $ copyDevTarballsInto devPackages buildDir
     ExceptT $ pointPackageJsonAtDevTarballs devPackages packageJsonInBuildDir
+    oldLockfiles <- liftIO $ filterM (hasOldDevTarballs devPackages) packageManager.lockfiles
+    unless (null oldLockfiles)
+      $ throwError
+      $ "The "
+        ++ intercalate ", " (SP.fromRelFile <$> oldLockfiles)
+        ++ " has the old dev Wasp packages. To install the new ones, see packages/README.md in the Wasp repo."
+  where
+    hasOldDevTarballs devPackages lockfile = do
+      let lockfileInBuildDir = buildDir </> SP.castRel lockfile
+      doesLockfileExist <- IOUtil.doesFileExist lockfileInBuildDir
+      if doesLockfileExist
+        then do
+          lockfileContent <- BS.readFile $ fromAbsFile lockfileInBuildDir
+          anyM (isOldInLockfile devPackages lockfileContent) $ M.elems devPackages.tarballFileNames
+        else return False
+
+    isOldInLockfile devPackages lockfileContent tarball =
+      doesLockfileHaveOldTarball lockfileContent (SP.fromRelFile tarball)
+        <$> BS.readFile (fromAbsFile $ devPackages.dir </> tarball)
+
+-- | Whether the lockfile installs the tarball, but with other content.
+-- Lockfiles have the SHA-512 checksum of each tarball they install.
+doesLockfileHaveOldTarball :: BS.ByteString -> FilePath -> BS.ByteString -> Bool
+doesLockfileHaveOldTarball lockfileContent tarballFileName tarballContent =
+  isInstalled && not (tarballChecksum `BS.isInfixOf` lockfileContent)
+  where
+    -- A lockfile names a package it installs in the package that depends on it
+    -- and in the package's own entry. An optional peer dependency that isn't
+    -- installed only has the former.
+    isInstalled = countOccurrences (BSU.fromString tarballFileName) lockfileContent > 1
+
+    countOccurrences needle haystack = case BS.breakSubstring needle haystack of
+      (_, rest)
+        | BS.null rest -> 0 :: Int
+        | otherwise -> 1 + countOccurrences needle (BS.drop (BS.length needle) rest)
+
+    tarballChecksum = convertToBase Base64 $ hashWith SHA512 tarballContent
 
 readProjectPackageJson :: Path' Abs (Dir WaspProjectDir) -> IO (Either String PJ.PackageJson)
 readProjectPackageJson projectDir =

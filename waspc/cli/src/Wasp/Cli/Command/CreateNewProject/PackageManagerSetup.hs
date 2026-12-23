@@ -4,16 +4,20 @@ module Wasp.Cli.Command.CreateNewProject.PackageManagerSetup
 where
 
 import Control.Monad (forM_, unless, when)
-import StrongPath (Abs, Dir, File', Path', relfile, (</>))
+import Data.Text qualified as T
+import StrongPath (Abs, Dir, File, File', Path', relfile, (</>))
 import Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion
-  ( getAllowScriptsPackageNames,
+  ( addDevEnginesVersion,
+    getAllowScriptsPackageNames,
     makePnpmWorkspaceFileContent,
     removeAllowScriptsField,
     useCommandsOfPackageManager,
   )
 import Wasp.Node.PackageManager (PackageManager, npmPackageManager, pnpmPackageManager)
+import Wasp.Node.Version (getUserPackageManagerVersion)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
+import Wasp.SemanticVersion qualified as SV
 import Wasp.Util.IO qualified as IOUtil
 
 -- | The starter templates are set up for npm. This turns what is specific to
@@ -27,8 +31,17 @@ setUpProjectForPackageManager packageManager projectDir =
     when (packageManager == pnpmPackageManager)
       $ IOUtil.writeFile pnpmWorkspaceFile
       $ makePnpmWorkspaceFileContent packagesAllowedToRunScripts
+    pinMajorVersionOfPackageManager
     useCommandsOfPackageManagerInDocs
   where
+    -- A new major version could break the project's installs, e.g. in Docker.
+    pinMajorVersionOfPackageManager :: IO ()
+    pinMajorVersionOfPackageManager =
+      getUserPackageManagerVersion packageManager >>= \case
+        Left _unknownVersion -> return ()
+        Right version ->
+          findUserPackageJsonFile projectDir >>= mapM_ (updateFile $ addDevEnginesVersion packageManager $ SV.backwardsCompatibleWith version)
+
     -- Returns the names of the packages that npm was allowed to run install
     -- scripts of.
     removeNpmSettings :: IO [String]
@@ -44,8 +57,10 @@ setUpProjectForPackageManager packageManager projectDir =
     useCommandsOfPackageManagerInDocs =
       forM_ docFiles $ \docFile -> do
         doesDocFileExist <- IOUtil.doesFileExist docFile
-        when doesDocFileExist $
-          IOUtil.readFileStrict docFile >>= IOUtil.writeFileFromText docFile . useCommandsOfPackageManager packageManager
+        when doesDocFileExist $ updateFile (useCommandsOfPackageManager packageManager) docFile
+
+    updateFile :: (T.Text -> T.Text) -> Path' Abs (File f) -> IO ()
+    updateFile updateText file = IOUtil.readFileStrict file >>= IOUtil.writeFileFromText file . updateText
 
     npmSettingsFile :: Path' Abs File'
     npmSettingsFile = projectDir </> [relfile|.npmrc|]

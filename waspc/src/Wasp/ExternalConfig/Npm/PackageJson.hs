@@ -62,7 +62,7 @@ instance FromJSON Workspaces where
     Aeson.Object v -> WorkspacesObject <$> v .:? "packages" .!= []
     value -> WorkspacesArray <$> Aeson.parseJSON value
 
--- | E.g. @"devEngines": { "packageManager": { "name": "pnpm" } }@.
+-- | E.g. @"devEngines": { "packageManager": { "name": "pnpm", "version": "^12.0.0" } }@.
 -- The spec also allows a list of alternatives, in order of preference.
 newtype DevEngines = DevEngines
   { packageManager :: [DevEnginePackageManager]
@@ -73,14 +73,17 @@ instance FromJSON DevEngines where
   parseJSON = Aeson.withObject "DevEngines" $ \v ->
     DevEngines . fromMaybe [] <$> explicitParseFieldMaybe parseOneOrMany v "packageManager"
 
-newtype DevEnginePackageManager = DevEnginePackageManager
-  { name :: String
+data DevEnginePackageManager = DevEnginePackageManager
+  { name :: !String,
+    versionRange :: !(Maybe String)
   }
   deriving (Show, Eq)
 
 instance FromJSON DevEnginePackageManager where
   parseJSON = Aeson.withObject "DevEnginePackageManager" $ \v ->
-    DevEnginePackageManager <$> v .: "name"
+    DevEnginePackageManager
+      <$> v .: "name"
+      <*> v .:? "version"
 
 -- | Reads a field that holds either one value or a list of them.
 -- E.g. both @{ "name": "pnpm" }@ and @[{ "name": "pnpm" }, { "name": "npm" }]@ parse into a list.

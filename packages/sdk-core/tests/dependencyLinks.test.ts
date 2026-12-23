@@ -34,8 +34,16 @@ describe("linkWaspDependencies", () => {
     writePackage(serverPackageDir(), {
       name: "@wasp/server",
       dependencies: { "@wasp/auth": "1.0.0" },
-      peerDependencies: { express: "^5.0.0", prisma: "6.0.0" },
+      peerDependencies: {
+        arctic: "^1.0.0",
+        express: "^5.0.0",
+        prisma: "6.0.0",
+      },
+      peerDependenciesMeta: { arctic: { optional: true } },
     });
+    for (const packageName of ["@wasp/auth", "express", "prisma"]) {
+      writePackage(storeDirOf("server", packageName), { name: packageName });
+    }
   });
 
   afterEach(() => {
@@ -75,9 +83,6 @@ describe("linkWaspDependencies", () => {
   });
 
   it("links the packages of a required peer dependency from next to it", () => {
-    writePackage(storeDirOf("server", "@wasp/auth"), { name: "@wasp/auth" });
-    writePackage(storeDirOf("server", "express"), { name: "express" });
-
     link();
 
     expect(resolveLink("@wasp/auth")).toBe(storeDirOf("server", "@wasp/auth"));
@@ -87,10 +92,10 @@ describe("linkWaspDependencies", () => {
   it("doesn't link the other packages of the Wasp package", () => {
     link();
 
-    expect(linkNames()).toEqual(["@wasp"]);
+    expect(linkNames()).toEqual(["@wasp", "express", "prisma"]);
     expect(
       fs.readdirSync(path.join(generatedAppDir, "node_modules/@wasp")),
-    ).toEqual(["server"]);
+    ).toEqual(["auth", "server"]);
   });
 
   it("fails when a required peer dependency of the Wasp package is missing", () => {
@@ -99,10 +104,22 @@ describe("linkWaspDependencies", () => {
     expect(link).toThrow("@wasp/server");
   });
 
-  it("skips a package that isn't installed", () => {
-    link();
+  it.each(["@wasp/auth", "express"])(
+    "fails when the required package %s is missing",
+    (packageName) => {
+      fs.rmSync(storeDirOf("server", packageName), { recursive: true });
 
-    expect(linkNames()).not.toContain("express");
+      expect(link).toThrow(packageName);
+    },
+  );
+
+  it("links an optional peer dependency only when it's installed", () => {
+    link();
+    expect(linkNames()).not.toContain("arctic");
+
+    writePackage(storeDirOf("server", "arctic"), { name: "arctic" });
+    link();
+    expect(resolveLink("arctic")).toBe(storeDirOf("server", "arctic"));
   });
 
   it("links the executables of a package", () => {
@@ -119,13 +136,13 @@ describe("linkWaspDependencies", () => {
   });
 
   it("removes the link of a package that is gone", () => {
-    writePackage(storeDirOf("server", "express"), { name: "express" });
+    writePackage(storeDirOf("server", "arctic"), { name: "arctic" });
     link();
-    fs.rmSync(storeDirOf("server", "express"), { recursive: true });
+    fs.rmSync(storeDirOf("server", "arctic"), { recursive: true });
 
     link();
 
-    expect(linkNames()).not.toContain("express");
+    expect(linkNames()).not.toContain("arctic");
   });
 
   it("leaves an up-to-date link alone", () => {

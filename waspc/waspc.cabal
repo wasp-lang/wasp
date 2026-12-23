@@ -409,6 +409,7 @@ library cli-lib
     lens ^>=5.3.6,
     lens-aeson ^>=1.2.3,
     lukko ^>=0.1.2,
+    memory ^>=0.18.0,
     mtl,
     neat-interpolation,
     network,
@@ -582,6 +583,7 @@ test-suite waspc-tests
     Generator.AuthInjectionTest
     Generator.CommonTest
     Generator.DbGeneratorTest
+    Generator.DockerGeneratorTest
     Generator.FileDraft.CopyAndModifyTextFileDraftTest
     Generator.FileDraft.CopyFileDraftTest
     Generator.FileDraft.TemplateFileDraftTest
@@ -684,6 +686,7 @@ test-suite wasp-cli-tests
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
+    Wasp.Cli.DevWaspNpmPackagesTest
     Wasp.Cli.PnpmWorkspaceFileTest
     Wasp.Cli.PortTest
     Wasp.Cli.ShellTest

@@ -1,6 +1,7 @@
 module Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion
   ( getAllowScriptsPackageNames,
     removeAllowScriptsField,
+    addDevEnginesVersion,
     makePnpmWorkspaceFileContent,
     useCommandsOfPackageManager,
   )
@@ -12,6 +13,7 @@ import Data.Aeson.KeyMap qualified as KM
 import Data.Maybe (fromMaybe)
 import Data.Text qualified as T
 import Wasp.Node.PackageManager (PackageManager (..), npmPackageManager)
+import Wasp.SemanticVersion qualified as SV
 
 -- The starter templates are written for npm. These turn their npm-specific
 -- texts into what another package manager uses.
@@ -59,6 +61,17 @@ removeAllowScriptsField packageJsonText =
     isValidJsonWithoutField text = case Aeson.decodeStrictText text of
       Just (Aeson.Object json) -> not $ KM.member (Key.fromString allowScriptsFieldName) json
       _ -> False
+
+-- | Adds the version range of the package manager to the text of a
+-- package.json whose `devEngines.packageManager` only names it.
+--
+-- It expects the name on its own line, indented like in the starter templates.
+-- Otherwise it changes nothing.
+addDevEnginesVersion :: PackageManager -> SV.Range -> T.Text -> T.Text
+addDevEnginesVersion packageManager versionRange = T.replace (nameLine <> "\n") (nameLine <> ",\n" <> versionLine <> "\n")
+  where
+    nameLine = "      \"name\": " <> T.pack (show packageManager.executableName)
+    versionLine = "      \"version\": " <> T.pack (show $ show versionRange)
 
 -- | What `.npmrc` and the `allowScripts` of package.json say in the starter
 -- templates, in pnpm's settings.
