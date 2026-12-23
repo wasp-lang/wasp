@@ -32,6 +32,7 @@ import Wasp.Util.IO
     doesFileExist,
   )
 import Wasp.Util.InstallMethod (uninstallationCommand)
+import Wasp.Util.TextStyle (styleCode)
 
 -- | Removes Wasp from the system.
 uninstall :: Arguments -> Command ()
@@ -77,7 +78,7 @@ dockerVolumeMsg =
   Msg.Info $
     "If you have used Wasp to run dev database for you, you might want to make sure you also"
       <> " deleted all the docker volumes it might have created."
-      <> (" You can easily list them by doing `docker volume ls | grep " <> waspDevDbDockerVolumePrefix <> "`.")
+      <> (" You can easily list them by doing " <> styleCode ("docker volume ls | grep " <> waspDevDbDockerVolumePrefix) <> ".")
 
 type PathsToRemove = ([Path' Abs Dir'], [Path' Abs File'])
 

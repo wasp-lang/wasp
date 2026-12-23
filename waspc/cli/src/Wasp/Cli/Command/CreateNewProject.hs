@@ -57,7 +57,7 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
 
   runTaskC ("Creating your project from the \"" ++ show newProjectDescription.template ++ "\" template") $
     createProjectOnDisk newProjectDescription
-  cliSendMessageC $ Msg.Info ("Created a new Wasp app in `./" ++ getProjectDirName newProjectDescription ++ "`.")
+  cliSendMessageC $ Msg.Info ("Created a new Wasp app in " ++ styleLiteral ("./" ++ getProjectDirName newProjectDescription) ++ ".")
   -- TODO consider removing if we start doing `wasp install` automatically
   console <- getConsole
   areDepsInstalled <- liftIO $ installDepsForNewProject console absWaspProjectDir
