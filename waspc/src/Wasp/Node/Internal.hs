@@ -6,7 +6,7 @@ where
 import Text.Parsec qualified as P
 import Wasp.SemanticVersion qualified as SV
 import Wasp.Util (trim)
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleCode)
 
 type ErrorMessage = String
 
@@ -22,6 +22,6 @@ parseVersionFromCommandOutput commandOutput =
 
     makeFailedToParseVersionErrorMessage parseError =
       unlines
-        [ "Wasp failed to parse version from string " ++ styleLiteral (trim commandOutput) ++ ".",
+        [ "Wasp failed to parse version from string " ++ styleCode (trim commandOutput) ++ ".",
           show parseError
         ]
