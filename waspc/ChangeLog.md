@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 🎉 New Features
+
+- Added `wasp show status` (with `--json`) to inspect the running `wasp dev` session, including its URLs, compilation state, server status, and database migration status. ([#5635](https://github.com/wasp-lang/wasp/pull/5635), [#5638](https://github.com/wasp-lang/wasp/pull/5638), [#5658](https://github.com/wasp-lang/wasp/pull/5658))
+
 ## 0.27.0
 
 ### ⚠️ Breaking Changes
@@ -58,7 +64,6 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
 - `wasp start` is now `wasp dev`. The old command still works, but is deprecated. ([#5604](https://github.com/wasp-lang/wasp/pull/5604))
 - Wasp Studio and Prisma Studio are exposed as panels in the [Vite DevTools](https://devtools.vite.dev/), so you can open them inside your app. See the [docs](https://wasp.sh/docs/advanced/client-customization/custom-vite-config#vite-devtools) to enable them in an existing project. ([#5324](https://github.com/wasp-lang/wasp/pull/5324))
-- Added `wasp show status` (with `--json`) to inspect the running `wasp dev` session, including its URLs, compilation state, server status, and database migration status. ([#5635](https://github.com/wasp-lang/wasp/pull/5635), [#5638](https://github.com/wasp-lang/wasp/pull/5638), [#5658](https://github.com/wasp-lang/wasp/pull/5658))
 
 ### 🐞 Bug fixes
 
