@@ -17,6 +17,7 @@ module Wasp.Cli.DevStatus.Internal
     makeDevUrls,
     isServerUpToDate,
     -- Exported for tests
+    applyEvent,
     devStatusFileInWaspProjectDir,
     writeDevStatusFile,
     readDevStatusFile,
@@ -107,12 +108,12 @@ withDevStatusReportingInDir projectLock waspProjectDir pid action =
           { recordEvent = \event ->
               -- Holding the 'MVar' while writing the file keeps concurrent updates from
               -- overwriting each other's changes, in the value and in the file.
-              modifyMVar_ devStatusMVar $ \state -> do
-                let updatedState = applyEvent event state
-                    updatedDevStatus = latest updatedState
-                when (updatedDevStatus /= latest state) $
+              modifyMVar_ devStatusMVar $ \claimableDevStatus -> do
+                let updatedClaimableDevStatus = applyEvent event claimableDevStatus
+                    updatedDevStatus = latest updatedClaimableDevStatus
+                when (updatedDevStatus /= latest claimableDevStatus) $
                   writeDevStatusFile waspProjectDir updatedDevStatus
-                return updatedState,
+                return updatedClaimableDevStatus,
             claimDevStatus = modifyMVar devStatusMVar (return . claim)
           }
   where
@@ -161,27 +162,27 @@ isServerUpToDate devStatus = case (devStatus.generatedApp, devStatus.server) of
 applyEvent :: DevStatusEvent -> Claimable DevStatus -> Claimable DevStatus
 applyEvent = \case
   DevUrlsUpdated devUrls ->
-    updateInPlace $ \devStatus -> devStatus {urls = Just devUrls}
+    keepClaimState $ \devStatus -> devStatus {urls = Just devUrls}
   DbMigrationChecked dbStatus ->
-    updateInPlace $ \devStatus -> devStatus {database = Just dbStatus}
+    keepClaimState $ \devStatus -> devStatus {database = Just dbStatus}
   CompileStarted ->
-    updateInPlace $ \devStatus -> devStatus {generatedApp = Compiling}
+    keepClaimState $ \devStatus -> devStatus {generatedApp = Compiling}
   InitialCompileSucceeded warnings ->
-    updateAsUnclaimed $ \devStatus -> devStatus {generatedApp = UpToDate InitialCompile warnings}
+    markUnclaimed $ \devStatus -> devStatus {generatedApp = UpToDate InitialCompile warnings}
   RecompileSucceeded compileStartTime warnings dbStatus ->
-    updateAsUnclaimed $ \devStatus ->
+    markUnclaimed $ \devStatus ->
       devStatus
         { generatedApp = UpToDate (RecompiledAt compileStartTime) warnings,
           database = Just dbStatus
         }
   CompileFailed warnings errors ->
-    updateAsUnclaimed $ \devStatus -> devStatus {generatedApp = CompilationFailed warnings errors}
+    markUnclaimed $ \devStatus -> devStatus {generatedApp = CompilationFailed warnings errors}
   ServerStatusChanged serverStatus ->
-    updateInPlace $ \DevStatus {pid, urls, generatedApp, database} ->
+    keepClaimState $ \DevStatus {pid, urls, generatedApp, database} ->
       DevStatus {pid, urls, generatedApp, server = serverStatus, database}
   where
-    updateInPlace = fmap
-    updateAsUnclaimed f = Unclaimed . f . latest
+    keepClaimState = fmap
+    markUnclaimed f = Unclaimed . f . latest
 
 -- | Mirrors the 'DevStatus' of the running `wasp dev` session, for other
 -- processes to read. It only exists while `wasp dev` runs.
