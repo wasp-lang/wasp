@@ -139,8 +139,8 @@ instance Show ValidationError where
         contextLine = "In " ++ intercalate " → " context ++ ":"
         context = catMaybes [fileNamePart, fieldPathPart]
 
-        fileNamePart = show <$> fileName
+        fileNamePart = styleLiteral <$> fileName
 
         fieldPathPart
           | null fieldPath = Nothing
-          | otherwise = Just $ show $ intercalate "." fieldPath
+          | otherwise = Just $ styleLiteral $ intercalate "." fieldPath
