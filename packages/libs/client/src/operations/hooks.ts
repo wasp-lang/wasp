@@ -285,13 +285,18 @@ function makeRqOptimisticUpdateOptions<ActionInput, CachedData>(
       ),
     );
 
+    // Snapshot the currently cached values to restore in case of an error. We
+    // do it before applying any update because several updates can target the
+    // same query, and a later snapshot would include the earlier updates.
     // We're using a Map to correctly serialize query keys that contain objects.
-    const previousData: Map<QueryKey, CachedData | undefined> = new Map();
-    specificOptimisticUpdateDefinitions.forEach(({ queryKey, updateQuery }) => {
-      // Snapshot the currently cached value.
-      const previousDataForQuery: CachedData | undefined =
-        queryClient.getQueryData(queryKey);
+    const previousData: Map<QueryKey, CachedData | undefined> = new Map(
+      specificOptimisticUpdateDefinitions.map(({ queryKey }) => [
+        queryKey,
+        queryClient.getQueryData<CachedData>(queryKey),
+      ]),
+    );
 
+    specificOptimisticUpdateDefinitions.forEach(({ queryKey, updateQuery }) => {
       // Attempt to optimistically update the cache using the new value.
       try {
         queryClient.setQueryData(queryKey, updateQuery);
@@ -299,9 +304,6 @@ function makeRqOptimisticUpdateOptions<ActionInput, CachedData>(
         // We skip the optimistic update when `updateQuery` throws.
         reportClientError(error, { source: "optimisticUpdate" });
       }
-
-      // Remember the snapshotted value to restore in case of an error.
-      previousData.set(queryKey, previousDataForQuery);
     });
 
     return { previousData };
