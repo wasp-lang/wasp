@@ -321,12 +321,12 @@ spec_AppSpecValid = do
         it "returns an error if app.auth is set and user entity without an ID field" $ do
           ASV.validateAppSpec (makeSpec (Just validAppAuth) invalidUserEntityWithoutIdField)
             `shouldBe` [ Valid.GenericValidationError
-                           ("Entity " ++ styleLiteral "User" ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute)")
+                           ("Entity " ++ styleCode "User" ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute)")
                        ]
         it "returns an error if app.auth is set and user entity with an ID field that is missing the default attr" $ do
           ASV.validateAppSpec (makeSpec (Just validAppAuth) invalidUserEntityWithoutDefaultAttr)
             `shouldBe` [ Valid.GenericValidationError
-                           ("Entity " ++ styleLiteral "User" ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute) with a default value")
+                           ("Entity " ++ styleCode "User" ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute) with a default value")
                        ]
 
       describe "should validate email sender setup." $ do
@@ -442,14 +442,14 @@ spec_AppSpecValid = do
             ASV.validateAppSpec (basicAppSpec {AS.decls = decls ++ [basicRouteDecl]})
               `shouldBe` [Valid.GenericValidationError expectedErrorMessage]
 
-      testDuplicateDecls [basicAppDecl, pageDecl, pageDecl] "page" "There are duplicate page declarations with name 'testPage'."
-      testDuplicateDecls [basicAppDecl, routeDecl, routeDecl] "route" "There are duplicate route declarations with name 'testRoute'."
-      testDuplicateDecls [basicAppDecl, actionDecl, actionDecl] "action" "There are duplicate action declarations with name 'testAction'."
-      testDuplicateDecls [basicAppDecl, queryDecl, queryDecl] "query" "There are duplicate query declarations with name 'testQuery'."
-      testDuplicateDecls [basicAppDecl, apiDecl1, apiDecl2] "api" "There are duplicate api declarations with name 'testApi'."
-      testDuplicateDecls [basicAppDecl, apiNamespaceDecl1, apiNamespaceDecl2] "apiNamespace" "There are duplicate apiNamespace declarations with name 'testApiNamespace'."
-      testDuplicateDecls [basicAppDecl, entityDecl, entityDecl] "entity" "There are duplicate entity declarations with name 'TestEntity'."
-      testDuplicateDecls [basicAppDecl, jobDecl, jobDecl] "job" "There are duplicate job declarations with name 'testJob'."
+      testDuplicateDecls [basicAppDecl, pageDecl, pageDecl] "page" ("There are duplicate page declarations with name " ++ styleCode "testPage" ++ ".")
+      testDuplicateDecls [basicAppDecl, routeDecl, routeDecl] "route" ("There are duplicate route declarations with name " ++ styleCode "testRoute" ++ ".")
+      testDuplicateDecls [basicAppDecl, actionDecl, actionDecl] "action" ("There are duplicate action declarations with name " ++ styleCode "testAction" ++ ".")
+      testDuplicateDecls [basicAppDecl, queryDecl, queryDecl] "query" ("There are duplicate query declarations with name " ++ styleCode "testQuery" ++ ".")
+      testDuplicateDecls [basicAppDecl, apiDecl1, apiDecl2] "api" ("There are duplicate api declarations with name " ++ styleCode "testApi" ++ ".")
+      testDuplicateDecls [basicAppDecl, apiNamespaceDecl1, apiNamespaceDecl2] "apiNamespace" ("There are duplicate apiNamespace declarations with name " ++ styleCode "testApiNamespace" ++ ".")
+      testDuplicateDecls [basicAppDecl, entityDecl, entityDecl] "entity" ("There are duplicate entity declarations with name " ++ styleCode "TestEntity" ++ ".")
+      testDuplicateDecls [basicAppDecl, jobDecl, jobDecl] "job" ("There are duplicate job declarations with name " ++ styleCode "testJob" ++ ".")
 
     describe "operation entities uniqueness validation" $ do
       let makeActionDeclWithEntities name entityNames =
@@ -482,12 +482,12 @@ spec_AppSpecValid = do
       it "returns an error when an action lists the same entity more than once" $ do
         ASV.validateAppSpec (makeSpecWithDecls [makeActionDeclWithEntities "myAction" ["Task", "User", "Task"]])
           `shouldBe` [ Valid.GenericValidationError
-                         ("The action " ++ styleLiteral "myAction" ++ " lists the same entity more than once in its " ++ styleCode "entities" ++ " list: " ++ styleLiteral "Task" ++ ". Please remove the duplicate entity references.")
+                         ("The action " ++ styleCode "myAction" ++ " lists the same entity more than once in its " ++ styleCode "entities" ++ " list: " ++ styleCode "Task" ++ ". Please remove the duplicate entity references.")
                      ]
       it "returns an error when a query lists the same entity more than once" $ do
         ASV.validateAppSpec (makeSpecWithDecls [makeQueryDeclWithEntities "myQuery" ["Task", "Task"]])
           `shouldBe` [ Valid.GenericValidationError
-                         ("The query " ++ styleLiteral "myQuery" ++ " lists the same entity more than once in its " ++ styleCode "entities" ++ " list: " ++ styleLiteral "Task" ++ ". Please remove the duplicate entity references.")
+                         ("The query " ++ styleCode "myQuery" ++ " lists the same entity more than once in its " ++ styleCode "entities" ++ " list: " ++ styleCode "Task" ++ ". Please remove the duplicate entity references.")
                      ]
 
     describe "should validate that api routes are unique" $ do
@@ -499,7 +499,7 @@ spec_AppSpecValid = do
                       ++ [makeBasicApiDecl ("api" ++ show index) route | (index, route) <- zip [1 :: Int ..] routes]
                 }
       let duplicatesError duplicates =
-            [Valid.GenericValidationError $ styleLiteral "api" ++ " routes must be unique. Duplicates: " ++ duplicates]
+            [Valid.GenericValidationError $ styleCode "api" ++ " routes must be unique. Duplicates: " ++ duplicates]
 
       it "returns no error when every route is declared once" $ do
         validateApis [(AS.Api.GET, "/foo"), (AS.Api.POST, "/foo"), (AS.Api.GET, "/bar")] `shouldBe` []

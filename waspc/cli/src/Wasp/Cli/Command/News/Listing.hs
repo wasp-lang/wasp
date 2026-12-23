@@ -36,7 +36,7 @@ import Wasp.Cli.Command.News.LocalNewsState
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Prompter qualified as Prompter
 import Wasp.Util.IO.Process (OutputStream (Stdout))
-import Wasp.Util.TextStyle (styleCode, styleLiteral)
+import Wasp.Util.TextStyle (styleCode)
 
 shouldWaspListMustSeeNews :: LocalNewsState -> IO Bool
 shouldWaspListMustSeeNews = wasLastListingMoreThanNHoursAgo 24
@@ -97,7 +97,7 @@ listNews console localState listing = do
         Just prompter ->
           Prompter.tryGettingConfirmationWithTimeout
             prompter
-            ("\nThere are critical announcements above. Please confirm you've read them by typing " ++ styleLiteral "y")
+            ("\nThere are critical announcements above. Please confirm you've read them by typing " ++ styleCode "y")
             "y"
             10
             <&> either (const False) (const True)
