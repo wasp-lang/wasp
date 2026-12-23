@@ -14,11 +14,11 @@ import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.Valid (isMcpEnabled)
 import Wasp.Cli.Command (Command, getConsole, reportCommandError, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, makeCompileError, reportWarningsIfAny, reportWarningsThenErrors)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, describeWarningsCount, makeCompileError, reportWarningsIfAny, reportWarningsThenErrors)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (cliSendMessageC, describeFailureProblemCounts)
 import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
@@ -40,7 +40,7 @@ import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndError
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.Env qualified as Env
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
-import Wasp.Reporter (runTaskWithStatusReport)
+import Wasp.Reporter (TaskEnd (..), runTaskWithEndDescription)
 import Wasp.Util.IO.Process (OutputStream (Stdout))
 import Wasp.Util.Network.URI (showUri)
 
@@ -153,7 +153,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
     recompileAndNotifyServer compileStartTime changedProjectFiles
   where
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
-      recompileResult <- runExceptT $ runTaskWithStatusReport console.reporter "Recompiling on file change" $ do
+      recompileResult <- runTaskWithEndDescription console.reporter "Recompiling on file change" describeRecompileEnd $ runExceptT $ do
         compileResult <- liftIO $ compileIO console waspProjectDir outDir
         let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
         case compileResult.compileOutcome of
@@ -188,6 +188,10 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
             errors
             CompilationFailed
             ServerGenerator.Start.FailedCompile
+
+    describeRecompileEnd = \case
+      Right (_, warnings, _) -> TaskSucceeded $ describeWarningsCount warnings
+      Left (warnings, errors) -> TaskFailed $ describeFailureProblemCounts (length errors) (length warnings)
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
 updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors) =
