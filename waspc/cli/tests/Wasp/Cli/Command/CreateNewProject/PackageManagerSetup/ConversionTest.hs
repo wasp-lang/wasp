@@ -3,12 +3,14 @@ module Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.ConversionTest wher
 import Data.Text qualified as T
 import Test.Hspec
 import Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion
-  ( getAllowScriptsPackageNames,
+  ( addDevEnginesVersion,
+    getAllowScriptsPackageNames,
     makePnpmWorkspaceFileContent,
     removeAllowScriptsField,
     useCommandsOfPackageManager,
   )
 import Wasp.Node.PackageManager (bunPackageManager, pnpmPackageManager)
+import Wasp.SemanticVersion qualified as SV
 
 spec_getAllowScriptsPackageNames :: Spec
 spec_getAllowScriptsPackageNames = do
@@ -18,6 +20,41 @@ spec_getAllowScriptsPackageNames = do
 
   it "gives nothing without the field" $ do
     getAllowScriptsPackageNames "{\"name\": \"app\"}" `shouldBe` []
+
+spec_addDevEnginesVersion :: Spec
+spec_addDevEnginesVersion = do
+  let versionRange = SV.backwardsCompatibleWith $ SV.releaseVersion 12 24 0
+
+  it "adds the version range next to the package manager's name" $ do
+    addDevEnginesVersion
+      pnpmPackageManager
+      versionRange
+      ( T.unlines
+          [ "{",
+            "  \"name\": \"pnpm\",",
+            "  \"devEngines\": {",
+            "    \"packageManager\": {",
+            "      \"name\": \"pnpm\"",
+            "    }",
+            "  }",
+            "}"
+          ]
+      )
+      `shouldBe` T.unlines
+        [ "{",
+          "  \"name\": \"pnpm\",",
+          "  \"devEngines\": {",
+          "    \"packageManager\": {",
+          "      \"name\": \"pnpm\",",
+          "      \"version\": \"^12.24.0\"",
+          "    }",
+          "  }",
+          "}"
+        ]
+
+  it "changes nothing when the package.json doesn't name the package manager" $ do
+    let packageJsonText = "{\n  \"name\": \"app\"\n}\n"
+    addDevEnginesVersion pnpmPackageManager versionRange packageJsonText `shouldBe` packageJsonText
 
 spec_removeAllowScriptsField :: Spec
 spec_removeAllowScriptsField = do

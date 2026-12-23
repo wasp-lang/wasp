@@ -24,7 +24,7 @@ You will notice that `package.json` already lists some packages, like `@wasp/was
 
 Wasp works with npm, pnpm, and Bun. It doesn't work with Yarn.
 
-When you create a project, <InlineWaspCommand command="wasp new" /> sets it up for the package manager that ran it. For example, `pnpm dlx @wasp/cli@latest new my-app` creates a pnpm project. To choose another one, pass `--package-manager` with `npm`, `pnpm`, or `bun`. The new project names its package manager in the `devEngines.packageManager` field of `package.json`.
+When you create a project, <InlineWaspCommand command="wasp new" /> sets it up for the package manager that ran it. For example, `pnpm dlx @wasp/cli@latest new my-app` creates a pnpm project. To choose another one, pass `--package-manager` with `npm`, `pnpm`, or `bun`. The new project names its package manager in the `devEngines.packageManager` field of `package.json`. For pnpm and Bun, the field also has the major version you use, so a new major version can't break your installs.
 
 In an existing project, Wasp looks for the package manager in this order:
 
@@ -37,12 +37,12 @@ If none of them say anything, Wasp uses npm. If they name a package manager that
 
 Wasp uses your package manager in the commands it tells you to run and in the Dockerfile it generates. Wasp only installs packages when it creates a new project, so you run the install command after you change `package.json` or pull your teammates' changes.
 
-When you build your app, <InlineWaspCommand command="wasp build" /> copies your lockfile into the build, and with pnpm also the settings from your `pnpm-workspace.yaml`. The Dockerfile that Wasp generates installs pnpm or Bun with npm, in the version from the `packageManager` field of your `package.json` if you set one.
+When you build your app, <InlineWaspCommand command="wasp build" /> copies your lockfile into the build, and with pnpm also the settings from your `pnpm-workspace.yaml`. The Dockerfile that Wasp generates installs pnpm or Bun with npm, in the version from the `packageManager` or `devEngines.packageManager` field of your `package.json` if you set one.
 
 To move an existing project to another package manager:
 
 1. Delete `node_modules` and the old lockfile.
-2. If your `package.json` has a `packageManager` or `devEngines.packageManager` field, change it to the new package manager. Wasp reads these fields first.
+2. If your `package.json` has a `packageManager` or `devEngines.packageManager` field, change it to the new package manager and its version. Wasp reads these fields first.
 3. Move the settings of the old package manager. New npm projects come with an `.npmrc` file and an `allowScripts` field in `package.json`. In pnpm, both go into `pnpm-workspace.yaml`:
 
    ```yaml title="pnpm-workspace.yaml"

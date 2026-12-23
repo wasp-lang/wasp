@@ -582,6 +582,7 @@ test-suite waspc-tests
     Generator.AuthInjectionTest
     Generator.CommonTest
     Generator.DbGeneratorTest
+    Generator.DockerGeneratorTest
     Generator.FileDraft.CopyAndModifyTextFileDraftTest
     Generator.FileDraft.CopyFileDraftTest
     Generator.FileDraft.TemplateFileDraftTest

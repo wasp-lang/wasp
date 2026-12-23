@@ -2,11 +2,13 @@ module Wasp.Generator.DockerGenerator
   ( genDockerFiles,
     genDockerfile,
     compileAndRenderDockerfile,
+    makeInstallPackageManagerCommand, -- Exported for testing.
   )
 where
 
+import Control.Applicative ((<|>))
 import Data.Aeson (object, (.=))
-import Data.List (intercalate)
+import Data.List (find, intercalate)
 import Data.List.NonEmpty (NonEmpty)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
@@ -89,13 +91,24 @@ genDockerfile spec = do
         ++ "; fi"
 
 -- | The Node.js image only comes with npm. Installs the version that the
--- project's package.json pins in its `packageManager` field, if it does.
+-- project's package.json asks for in its `packageManager` or
+-- `devEngines.packageManager` field, or else the latest one.
 makeInstallPackageManagerCommand :: PackageManager -> PJ.PackageJson -> Maybe String
 makeInstallPackageManagerCommand packageManager packageJson
   | packageManager == npmPackageManager = Nothing
-  | otherwise = Just $ unwords [showPackageManagerCommand (makeInstallCommand npmPackageManager), "--global", packageManager.executableName ++ maybe "" ("@" ++) pinnedVersion]
+  | otherwise = Just $ unwords [showPackageManagerCommand (makeInstallCommand npmPackageManager), "--global", packageSpecifier]
   where
+    packageSpecifier = case pinnedVersion <|> devEnginesVersionRange of
+      -- A range can have characters that mean something else to the shell.
+      Just version -> "'" ++ packageManager.executableName ++ "@" ++ version ++ "'"
+      Nothing -> packageManager.executableName
+
     pinnedVersion = packageJson.packageManager >>= getVersionPinnedFor
+
+    devEnginesVersionRange = do
+      devEngines <- packageJson.devEngines
+      devEnginePackageManager <- find ((== packageManager.executableName) . (.name)) devEngines.packageManager
+      devEnginePackageManager.versionRange
 
     -- The field looks like "pnpm@10.0.0+sha512.abc". The hash of the package
     -- manager's files is optional.
