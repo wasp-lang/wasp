@@ -23,11 +23,15 @@ makeLiveLineReporter terminal = Reporter {send = sendMessage}
   where
     sendMessage :: Msg.Message -> IO ()
     sendMessage = \case
+      Msg.Task taskMessage -> reportTask taskMessage
+      message -> writeMessage message
+
+    reportTask :: Msg.TaskMessage -> IO ()
+    reportTask = \case
       Msg.TaskStarted taskText -> Shell.showLiveLine terminal taskText
       Msg.TaskInterrupted -> Shell.hideLiveLine terminal
-      message@(Msg.TaskSucceeded _) -> Shell.hideLiveLine terminal >> writeMessage message
-      message@(Msg.TaskFailed _) -> Shell.hideLiveLine terminal >> writeMessage message
-      message -> writeMessage message
+      taskMessage@(Msg.TaskSucceeded _) -> Shell.hideLiveLine terminal >> writeMessage (Msg.Task taskMessage)
+      taskMessage@(Msg.TaskFailed _) -> Shell.hideLiveLine terminal >> writeMessage (Msg.Task taskMessage)
 
     writeMessage = Shell.writeLineAboveLiveLine terminal . renderMessage
 
@@ -39,11 +43,7 @@ makeLineByLineReporter shell messageStream = Reporter {send = Shell.writeLine sh
 renderMessage :: Msg.Message -> String
 renderMessage = \case
   Msg.Info text -> text
-  Msg.TaskStarted text -> "▶ " ++ text
-  Msg.TaskSucceeded text -> TextStyle.styleSuccess "✔ DONE" ++ " " ++ text
-  Msg.TaskFailed text -> TextStyle.styleError "✖ FAILED" ++ " " ++ text
-  -- An interrupted task leaves no line.
-  Msg.TaskInterrupted -> ""
+  Msg.Task taskMessage -> renderTaskMessage taskMessage
   Msg.Failure headline details maybeToolOutput ->
     renderLabeledMessage errorLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleError) maybeToolOutput
   Msg.Warning headline details maybeToolOutput ->
@@ -58,6 +58,14 @@ renderMessage = \case
     followedBy "" text = text
     followedBy text "" = text
     followedBy text moreText = text ++ "\n" ++ moreText
+
+renderTaskMessage :: Msg.TaskMessage -> String
+renderTaskMessage = \case
+  Msg.TaskStarted text -> "▶ " ++ text
+  Msg.TaskSucceeded text -> TextStyle.styleSuccess "✔ DONE" ++ " " ++ text
+  Msg.TaskFailed text -> TextStyle.styleError "✖ FAILED" ++ " " ++ text
+  -- An interrupted task leaves no line.
+  Msg.TaskInterrupted -> ""
 
 renderLabeledMessage :: String -> String -> String -> String
 renderLabeledMessage label headline details =

@@ -31,19 +31,19 @@ runTaskWithEndDescription :: forall m a. (MonadIO m, MonadMask m) => Reporter ->
 runTaskWithEndDescription reporter taskText describeTaskEnd task =
   fst
     <$> generalBracket
-      (liftIO $ reporter.send $ Msg.TaskStarted taskText)
+      (liftIO $ reporter.send $ Msg.Task $ Msg.TaskStarted taskText)
       (\_ taskExitCase -> liftIO $ reportTaskEnd taskExitCase)
       (const task)
   where
     reportTaskEnd :: ExitCase a -> IO ()
     reportTaskEnd = \case
       ExitCaseSuccess taskResult -> case describeTaskEnd taskResult of
-        TaskSucceeded details -> reporter.send $ Msg.TaskSucceeded $ taskText `withDetails` details
-        TaskFailed details -> reporter.send $ Msg.TaskFailed $ taskText `withDetails` details
+        TaskSucceeded details -> reporter.send $ Msg.Task $ Msg.TaskSucceeded $ taskText `withDetails` details
+        TaskFailed details -> reporter.send $ Msg.Task $ Msg.TaskFailed $ taskText `withDetails` details
       ExitCaseException exception
         -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
-        | isJust (fromException exception :: Maybe SomeAsyncException) -> reporter.send Msg.TaskInterrupted
-      _failed -> reporter.send $ Msg.TaskFailed taskText
+        | isJust (fromException exception :: Maybe SomeAsyncException) -> reporter.send $ Msg.Task Msg.TaskInterrupted
+      _failed -> reporter.send $ Msg.Task $ Msg.TaskFailed taskText
 
 -- | How a task ended, with the details to show for it. They can be empty.
 data TaskEnd = TaskSucceeded String | TaskFailed String
