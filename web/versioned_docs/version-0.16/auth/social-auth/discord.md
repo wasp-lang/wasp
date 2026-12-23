@@ -305,7 +305,7 @@ Add `discord: {}` to the `auth.methods` dictionary to use it with default settin
 
 We are using Discord's API and its `/users/@me` endpoint to get the user data.
 
-The data we receive from Discord on the `/users/@me` endpoint looks something like this:
+Discord returns the `avatar` as a hash, and Wasp turns it into a full URL. The data you receive looks something like this:
 
 ```json
 {

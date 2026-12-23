@@ -261,7 +261,7 @@ You can see some tests in a Wasp project [here](https://github.com/wasp-lang/was
       useEffect(() => {
         api
           .get("/tasks")
-          .then((res) => res.json())
+          .then((res) => res.data)
           .then((tasks) => setTasks(tasks))
           .catch((err) => window.alert(err));
       });
@@ -323,7 +323,7 @@ You can see some tests in a Wasp project [here](https://github.com/wasp-lang/was
       useEffect(() => {
         api
           .get("/tasks")
-          .then((res) => res.json() as Task[])
+          .then((res) => res.data as Task[])
           .then((tasks) => setTasks(tasks))
           .catch((err) => window.alert(err));
       });
