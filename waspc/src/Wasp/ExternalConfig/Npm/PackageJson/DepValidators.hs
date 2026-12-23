@@ -9,6 +9,7 @@ where
 
 import Data.Map qualified as M
 import Wasp.ExternalConfig.Npm.PackageJson qualified as P
+import Wasp.Util.TextStyle (styleLiteral)
 import Wasp.Validator qualified as V
 
 data DependencyType = Runtime | Development deriving (Show)
@@ -45,17 +46,17 @@ makeRequiredDepValidator depType (pkgName, expectedPkgVersion) =
     wrongDepTypeError =
       V.failure $
         "Wasp requires package "
-          ++ show pkgName
+          ++ styleLiteral pkgName
           ++ " to be in "
-          ++ show (fst $ fieldForDepType depType)
+          ++ styleLiteral (fst $ fieldForDepType depType)
           ++ "."
 
     incorrectPackageVersionError =
       V.failure $
         "Wasp requires package "
-          ++ show pkgName
+          ++ styleLiteral pkgName
           ++ " with version "
-          ++ show expectedPkgVersion
+          ++ styleLiteral expectedPkgVersion
           ++ "."
 
 -- | Validates that an optional dependency is either not present, or present
@@ -74,9 +75,9 @@ makeOptionalDepValidator depType (pkgName, expectedPkgVersion) =
     incorrectVersionError =
       V.failure $
         "Wasp requires package "
-          ++ show pkgName
+          ++ styleLiteral pkgName
           ++ " to be version "
-          ++ show expectedPkgVersion
+          ++ styleLiteral expectedPkgVersion
           ++ " if present."
 
 makeForbiddenDepValidator :: DependencyType -> P.PackageName -> V.Validator P.PackageJson
@@ -90,9 +91,9 @@ makeForbiddenDepValidator depType pkgName =
     forbiddenError =
       V.failure $
         "Wasp doesn't allow a package named "
-          ++ show pkgName
+          ++ styleLiteral pkgName
           ++ " to be present in "
-          ++ show (fst $ fieldForDepType depType)
+          ++ styleLiteral (fst $ fieldForDepType depType)
           ++ "."
 
 withOverride :: P.PackageName -> (Bool -> V.Validator P.PackageJson) -> V.Validator P.PackageJson
