@@ -41,8 +41,7 @@ newConsoleViaShell shell messageStream =
       writeRawOutput = Shell.write shell,
       prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell messageStream,
       isMessageOutputATerminal = Shell.isTerminal shell messageStream,
-      handOverTerminal =
-        bracket_
-          (liftIO $ Shell.suspendLiveLine shell)
-          (liftIO $ Shell.resumeLiveLine shell)
+      handOverTerminal = case Shell.getLiveTerminal shell messageStream of
+        Just terminal -> bracket_ (liftIO $ Shell.suspendLiveLine terminal) (liftIO $ Shell.resumeLiveLine terminal)
+        Nothing -> id
     }
