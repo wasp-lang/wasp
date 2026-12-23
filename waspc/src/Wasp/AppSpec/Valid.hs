@@ -48,7 +48,7 @@ import Wasp.SemanticVersion qualified as SV
 import Wasp.SemanticVersion.VersionBound qualified as SVB
 import Wasp.Util (findDuplicateElems, indent, isCapitalized)
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 import Wasp.Util.WebRouterPath (doesConcretePathMatchRoutePattern, pathHasDynamicSegments)
 import Wasp.Valid (ValidationError (..))
 import Wasp.Version qualified as WV
@@ -82,12 +82,12 @@ validateAppSpec spec =
 validateExactlyOneAppExists :: AppSpec -> Maybe ValidationError
 validateExactlyOneAppExists spec =
   case AS.takeDecls @App spec.decls of
-    [] -> Just $ GenericValidationError "You are missing an 'app' declaration in your Wasp app."
+    [] -> Just $ GenericValidationError $ "You are missing an " ++ styleCode "app" ++ " declaration in your Wasp app."
     [_] -> Nothing
     apps ->
       Just
         $ GenericValidationError
-        $ "You have more than one 'app' declaration in your Wasp app. You have " ++ show (length apps) ++ "."
+        $ "You have more than one " ++ styleCode "app" ++ " declaration in your Wasp app. You have " ++ show (length apps) ++ "."
 
 validateWasp :: AppSpec -> [ValidationError]
 validateWasp = validateWaspVersion . Wasp.version . App.wasp . getApp
@@ -119,10 +119,10 @@ validateWaspVersion specWaspVersionStr = eitherUnitToErrorList $ do
       GenericValidationError $
         unlines
           [ "Your Wasp version does not match the app's requirements.",
-            "You are running Wasp " ++ show actualVersion ++ ".",
-            "This app requires Wasp " ++ show expectedVersionRange ++ ".",
+            "You are running Wasp " ++ styleLiteral (show actualVersion) ++ ".",
+            "This app requires Wasp " ++ styleLiteral (show expectedVersionRange) ++ ".",
             "To install a specific version of Wasp, do:",
-            indent 2 $ getInstallationCommand $ Just "x.y.z",
+            indent 2 $ styleLiteral $ getInstallationCommand $ Just "x.y.z",
             "where x.y.z is your desired version.",
             legacyVersionsNote,
             "Check " ++ styleLiteral "https://github.com/wasp-lang/wasp/releases" ++ " for the list of valid versions."
@@ -147,8 +147,8 @@ validateUserEntity spec =
         userEntity = AS.resolveRef spec auth.userEntity
         userEntityName = Entity.getName userEntity
 
-        userEntityMissingIdFieldError = GenericValidationError $ "Entity '" ++ userEntityName ++ "' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute)"
-        userEntityIdFieldMissingDefaultAttrError = GenericValidationError $ "Entity '" ++ userEntityName ++ "' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute) with a default value"
+        userEntityMissingIdFieldError = GenericValidationError $ "Entity " ++ styleLiteral userEntityName ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute)"
+        userEntityIdFieldMissingDefaultAttrError = GenericValidationError $ "Entity " ++ styleLiteral userEntityName ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute) with a default value"
 
 validateAppAuthIsSetIfAnyPageRequiresAuth :: AppSpec -> [ValidationError]
 validateAppAuthIsSetIfAnyPageRequiresAuth spec =
@@ -201,10 +201,12 @@ validateApiRoutesAreUnique :: AppSpec -> [ValidationError]
 validateApiRoutesAreUnique spec =
   if null groupsOfConflictingRoutes
     then []
-    else [GenericValidationError $ styleLiteral "api" ++ " routes must be unique. Duplicates: " ++ intercalate ", " (show <$> groupsOfConflictingRoutes)]
+    else [GenericValidationError $ styleLiteral "api" ++ " routes must be unique. Duplicates: " ++ intercalate ", " (describeRoutes <$> groupsOfConflictingRoutes)]
   where
     apiRoutes = AS.Api.httpRoute <$> AS.getApis spec
     groupsOfConflictingRoutes = filter ((> 1) . length) (groupBy routesHaveConflictingDefinitions $ sortBy routeComparator apiRoutes)
+
+    describeRoutes = intercalate " and " . map (\(method, path) -> styleLiteral $ show method ++ " " ++ path)
 
     routeComparator :: (AS.Api.HttpMethod, String) -> (AS.Api.HttpMethod, String) -> Ordering
     routeComparator l r | routesHaveConflictingDefinitions l r = EQ
@@ -221,7 +223,7 @@ validateApiNamespacePathsAreUnique :: AppSpec -> [ValidationError]
 validateApiNamespacePathsAreUnique spec =
   if null duplicatePaths
     then []
-    else [GenericValidationError $ styleLiteral "apiNamespace" ++ " paths must be unique. Duplicates: " ++ intercalate ", " duplicatePaths]
+    else [GenericValidationError $ styleLiteral "apiNamespace" ++ " paths must be unique. Duplicates: " ++ intercalate ", " (map styleLiteral duplicatePaths)]
   where
     namespacePaths = AS.ApiNamespace.path <$> AS.getApiNamespaces spec
     duplicatePaths = findDuplicateElems namespacePaths
@@ -237,16 +239,18 @@ validateOperationEntitiesAreUnique spec =
         [ GenericValidationError $
             "The "
               ++ describeOperation operation
-              ++ " lists the same entity more than once in its 'entities' list: "
-              ++ intercalate ", " (map show duplicateEntityNames)
+              ++ " lists the same entity more than once in its "
+              ++ styleCode "entities"
+              ++ " list: "
+              ++ intercalate ", " (map styleLiteral duplicateEntityNames)
               ++ ". Please remove the duplicate entity references."
         ]
       where
         entityNames = maybe [] (map AS.refName) (AS.Operation.getEntities operation)
 
     describeOperation :: AS.Operation.Operation -> String
-    describeOperation (AS.Operation.QueryOp query) = "query '" ++ query.name ++ "'"
-    describeOperation (AS.Operation.ActionOp action) = "action '" ++ action.name ++ "'"
+    describeOperation (AS.Operation.QueryOp query) = "query " ++ styleLiteral query.name
+    describeOperation (AS.Operation.ActionOp action) = "action " ++ styleLiteral action.name
 
 {- ORMOLU_DISABLE -}
 -- *** MAKE SURE TO UPDATE: Unit tests in `AppSpec.ValidTest` module named "duplicate declarations validation"
@@ -353,7 +357,7 @@ validateWebAppBaseDir :: AppSpec -> [ValidationError]
 validateWebAppBaseDir spec = case maybeBaseDir of
   Just baseDir
     | not (startsWithSlash baseDir) ->
-        [GenericValidationError "The app.client.baseDir should start with a slash e.g. \"/test\""]
+        [GenericValidationError $ "The " ++ styleCode "app.client.baseDir" ++ " should start with a slash e.g. " ++ styleLiteral "/test"]
   _anyOtherCase -> []
   where
     maybeBaseDir = Client.baseDir =<< (getApp spec).client
@@ -377,12 +381,12 @@ validateUserNodeVersionRange spec =
         then
           [ GenericValidationError $
               "Your app's Node version range ("
-                <> show userRange
+                <> styleLiteral (show userRange)
                 <> ") allows versions lower than "
-                <> show oldestWaspSupportedNodeVersion
+                <> styleLiteral (show oldestWaspSupportedNodeVersion)
                 <> "."
-                <> " Wasp only works with Node >= "
-                <> show oldestWaspSupportedNodeVersion
+                <> " Wasp only works with Node "
+                <> styleLiteral (">= " <> show oldestWaspSupportedNodeVersion)
                 <> "."
           ]
         else []
@@ -393,7 +397,7 @@ validateUserNodeVersionRange spec =
         then
           [ GenericValidationWarning $
               "Your app's Node version range ("
-                <> show userRange
+                <> styleLiteral (show userRange)
                 <> ") allows breaking changes."
                 <> "To ensure consistency between development and production environments,"
                 <> " we recommend you narrow down your Node version range to not allow breaking changes."
@@ -404,8 +408,8 @@ validateAtLeastOneRoute :: AppSpec -> [ValidationError]
 validateAtLeastOneRoute spec =
   if null routes
     then
-      [ GenericValidationError
-          "You must have at least one route in your app. You can add it using the 'route' declaration."
+      [ GenericValidationError $
+          "You must have at least one route in your app. You can add it using the " ++ styleCode "route" ++ " declaration."
       ]
     else []
   where

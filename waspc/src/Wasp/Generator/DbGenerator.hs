@@ -57,7 +57,7 @@ import Wasp.Psl.Generator.Schema qualified as Psl.Generator.Schema
 import Wasp.Psl.Generator.WithCtx (generateWithCtx)
 import Wasp.Util (checksumFromFilePath, hexToString, ifM, (<:>))
 import Wasp.Util.IO qualified as IOUtil
-import Wasp.Util.TextStyle (styleCode)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 genDb :: AppSpec -> Generator [FileDraft]
 genDb spec =
@@ -72,7 +72,7 @@ genPrismaSchema spec = do
     AS.Db.PostgreSQL -> return Pls.Db.dbProviderPostgresqlStringLiteral
     AS.Db.SQLite ->
       if AS.isProduction spec
-        then logAndThrowGeneratorError $ GenericGeneratorError "SQLite (a default database) is not supported in production. To build your Wasp app for production, switch to a different database. Switching to PostgreSQL: https://wasp.sh/docs/features/data/databases#migrating-from-sqlite-to-postgresql ."
+        then logAndThrowGeneratorError $ GenericGeneratorError $ "SQLite (a default database) is not supported in production. To build your Wasp app for production, switch to a different database. Switching to PostgreSQL: " ++ styleLiteral "https://wasp.sh/docs/features/data/databases#migrating-from-sqlite-to-postgresql" ++ " ."
         else return Pls.Db.dbProviderSqliteStringLiteral
 
   entities <- getEntitiesForPrismaSchema spec
