@@ -8,7 +8,7 @@ where
 import Control.Monad.Catch (MonadMask, bracket_)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
-import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
+import Wasp.Cli.Console.Internal.TerminalReporter (makeLineByLineReporter, makeLiveLineReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
 import Wasp.Cli.Shell qualified as Shell
@@ -37,7 +37,10 @@ data Console = Console
 newConsoleViaShell :: Shell -> OutputStream -> Console
 newConsoleViaShell shell messageStream =
   Console
-    { reporter = makeTerminalReporter shell messageStream,
+    { reporter =
+        if Shell.canShowLiveLine shell messageStream
+          then makeLiveLineReporter shell messageStream
+          else makeLineByLineReporter shell messageStream,
       writeRawOutput = Shell.write shell,
       prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell messageStream,
       isMessageOutputATerminal = Shell.isTerminal shell messageStream,
