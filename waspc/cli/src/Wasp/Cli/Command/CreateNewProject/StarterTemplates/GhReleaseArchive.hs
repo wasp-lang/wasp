@@ -9,9 +9,8 @@ import Data.List (intercalate)
 import StrongPath (Dir', Path', Rel')
 import Wasp.Cli.Command (Command)
 import Wasp.Cli.Command.CreateNewProject.Common (throwProjectCreationError)
-import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectDescription (..), getAbsWaspProjectDir)
-import Wasp.Cli.Command.CreateNewProject.StarterTemplates.PackageManagerTemplate (addPackageManagerTemplateToProject)
-import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Templating (replaceTemplatePlaceholdersInTemplateFiles)
+import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectDescription (..))
+import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Templating (fillInTemplate)
 import Wasp.Cli.GithubRepo
   ( GithubReleaseArchiveName,
     GithubRepoRef (repoName, repoOwner),
@@ -33,14 +32,10 @@ createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef 
   unless releaseExists throwOutdatedTagError
 
   fetchTemplateFromGhToTemplateOutputDir
-    >>= either throwProjectCreationError (const fillInTemplate)
+    >>= either throwProjectCreationError (const $ liftIO $ fillInTemplate newProjectDescription)
   where
     fetchTemplateFromGhToTemplateOutputDir =
       liftIO $ fetchFolderFromGithubReleaseArchiveToDisk ghRepoRef assetName templatePathInRepo newProjectDescription.absTemplateOutputDir
-
-    fillInTemplate = liftIO $ do
-      addPackageManagerTemplateToProject newProjectDescription.packageManager absWaspProjectDir
-      replaceTemplatePlaceholdersInTemplateFiles newProjectDescription.appName newProjectDescription.projectName newProjectDescription.packageManager absWaspProjectDir
 
     throwOutdatedTagError =
       throwProjectCreationError $
@@ -61,4 +56,3 @@ createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef 
     releasesUrl = intercalate "/" ["https://github.com", ghRepoRef.repoOwner, ghRepoRef.repoName, "releases"]
 
     templateName = show newProjectDescription.template
-    absWaspProjectDir = getAbsWaspProjectDir newProjectDescription

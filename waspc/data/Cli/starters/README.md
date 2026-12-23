@@ -17,10 +17,10 @@ The `basic` starter builds on top of `minimal`: `basic/src/Main.css` is a copy o
 
 ## Package managers
 
-The skeleton and the starters work with every package manager. What differs between package managers is in `package-managers/<name>`:
+The skeleton and the starters work with every package manager. A starter can have several packages, like the `app`, `blog` and `e2e-tests` of Open SaaS. Wasp sets up each dir that has a `package.json`. What differs between package managers is in `package-managers/<name>`:
 
-- The fields of `package.json` there are added to the end of the project's `package.json`. If the starter's own `package.json` already has any of them, it stays as it is.
-- Every other file is copied into the project, unless the starter already has it.
+- The fields of `package.json` there are added to the end of the package's `package.json`. If the starter's own `package.json` already has any of them, it stays as it is.
+- Every other file is copied into the package, unless the starter already has it.
 
 `README.md` and `AGENTS.md` name commands through placeholders:
 
@@ -28,6 +28,7 @@ The skeleton and the starters work with every package manager. What differs betw
 | ------------------------- | ------------------ | --------------- |
 | `__waspInstallCommand__`  | `npm install`      | `pnpm install`  |
 | `__waspDevCommand__`      | `npm run dev`      | `pnpm run dev`  |
+| `__waspRunScriptCommand__` | `npm run`         | `pnpm run`      |
 | `__waspCommand__`         | `npm run wasp --`  | `pnpm run wasp` |
 
 ## Development Workflow

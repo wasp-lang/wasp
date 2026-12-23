@@ -33,8 +33,7 @@ spec_bunTemplate :: Spec
 spec_bunTemplate =
   it "exempts all Wasp packages from the minimum release age" $ do
     bunfig <- readFile "data/Cli/starters/package-managers/bun/bunfig.toml"
-    -- Projects don't install the app runner.
-    packageDirNames <- filter (/= "wasp-app-runner") <$> listPackageDirNames
+    packageDirNames <- listPackageDirNames
     filter (\name -> not $ show ("@wasp/" ++ name) `isInfixOf` bunfig) packageDirNames `shouldBe` []
   where
     listPackageDirNames = listDirectory "../packages" >>= filterM (\name -> doesFileExist $ "../packages/" ++ name ++ "/package.json")

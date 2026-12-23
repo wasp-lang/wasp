@@ -10,16 +10,14 @@ import System.Directory (renameFile)
 import System.FilePath qualified as FP
 import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectDescription (..), getAbsWaspProjectDir)
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (restoreLeadingDot)
-import Wasp.Cli.Command.CreateNewProject.StarterTemplates.PackageManagerTemplate (addPackageManagerTemplateToProject)
-import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Templating (replaceTemplatePlaceholdersInTemplateFiles)
+import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Templating (fillInTemplate)
 import Wasp.Data qualified as Data
 
 createProjectOnDiskFromBundledTemplate ::
   NewProjectDescription -> Path' Rel' Dir' -> IO ()
 createProjectOnDiskFromBundledTemplate newProjectDescription templatePath = do
   copyBundledTemplateToNewProjectDir templatePath
-  addPackageManagerTemplateToProject newProjectDescription.packageManager absWaspProjectDir
-  replaceTemplatePlaceholdersInTemplateFiles newProjectDescription.appName newProjectDescription.projectName newProjectDescription.packageManager absWaspProjectDir
+  fillInTemplate newProjectDescription
   where
     copyBundledTemplateToNewProjectDir :: Path' Rel' Dir' -> IO ()
     copyBundledTemplateToNewProjectDir templateDir = do
