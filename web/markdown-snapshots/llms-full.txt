@@ -13546,7 +13546,7 @@ To set it up in Zsh:
    complete -o default -o nospace -C 'wasp completion:list' wasp
    ```
 
-   Frameworks like Oh My Zsh initialize Zsh completion and enable Bash completion compatibility by default. If you use one, skip the `autoload` lines.
+   Frameworks like Oh My Zsh initialize Zsh completion and enable Bash completion compatibility by default. If you use one, skip the `autoload` lines. If your `.zshrc` already runs `compinit`, for example because another tool set up Zsh completion, you can skip the `compinit` line on its own.
 
 2. Save the file and restart your terminal.
 
