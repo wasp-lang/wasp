@@ -547,11 +547,15 @@ Here's an example of how you can refresh the access token for Google OAuth:
     import { google } from "wasp/server/auth"
 
     export const onAfterLogin = async ({ oauth }) => {
-      if (oauth.provider === "google" && oauth.tokens.refreshToken !== null) {
+      if (
+        oauth &&
+        oauth.providerName === "google" &&
+        oauth.tokens.refreshToken !== null
+      ) {
         const newTokens = await google.oAuthClient.refreshAccessToken(
           oauth.tokens.refreshToken
         )
-        log("new tokens", newTokens)
+        console.log("new tokens", newTokens)
       }
     }
     ```
@@ -563,11 +567,15 @@ Here's an example of how you can refresh the access token for Google OAuth:
     import { google } from "wasp/server/auth"
 
     export const onAfterLogin: OnAfterLoginHook = async ({ oauth }) => {
-      if (oauth.provider === "google" && oauth.tokens.refreshToken !== null) {
+      if (
+        oauth &&
+        oauth.providerName === "google" &&
+        oauth.tokens.refreshToken !== null
+      ) {
         const newTokens = await google.oAuthClient.refreshAccessToken(
           oauth.tokens.refreshToken
         )
-        log("new tokens", newTokens)
+        console.log("new tokens", newTokens)
       }
     }
     ```
@@ -622,7 +630,7 @@ The following properties are available in all auth hooks:
 
 - `req: Request`
 
-  The [Express request object](https://expressjs.com/en/api.html#req) from which you can access the request headers, cookies, etc.
+  The [Express request object](https://expressjs.com/en/5x/api/request/) from which you can access the request headers, cookies, etc.
 
 ### The `onBeforeSignup` hook
 

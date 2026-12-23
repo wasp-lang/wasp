@@ -113,7 +113,7 @@ Let's define a common layout for your application:
   </TabItem>
 </Tabs>
 
-You need to import the [`Outlet`](https://reactrouter.com/en/main/components/outlet#outlet) component from `react-router-dom` and put it where you want the current page to be rendered.
+You need to import the [`Outlet`](https://reactrouter.com/en/6.26.1/components/outlet#outlet) component from `react-router-dom` and put it where you want the current page to be rendered.
 
 ### Setting up a Provider
 

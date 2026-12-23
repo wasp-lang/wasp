@@ -138,6 +138,14 @@ type ServerEnv = {
    */
   JWT_SECRET?: string;
   /**
+   * A random string of at least 32 characters, used to sign and encrypt MCP
+   * OAuth codes and tokens. Only present if your app has an
+   * [MCP server](https://wasp.sh/docs/advanced/mcp).
+   *
+   * Has a default value in development.
+   */
+  MCP_SECRET?: string;
+  /**
    * The port the server listens on for requests.
    *
    * Wasp sets this in development, but your deployed app requires it.
@@ -212,7 +220,7 @@ type ServerEnv = {
 };
 
 /**
- * The [Prisma Client](https://www.prisma.io/docs/orm/prisma-client) instance
+ * The [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/introduction) instance
  * Wasp uses to access the database, e.g. for the `entities` in your Operations'
  * `context`.
  *
@@ -244,7 +252,7 @@ export declare const prisma: PrismaClient;
  *
  * Since it depends on your app's schema, this page only shows the minimal
  * structure every Prisma Client has. See the
- * [Prisma Client API reference](https://www.prisma.io/docs/orm/reference/prisma-client-reference)
+ * [Prisma Client API reference](https://www.prisma.io/docs/orm/v6/reference/prisma-client-reference)
  * for the rest.
  *
  * If your schema has no models, Prisma doesn't generate a client, and this

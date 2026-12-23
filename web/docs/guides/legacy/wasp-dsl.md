@@ -74,9 +74,7 @@ In the DSL, a `route` points to a `page` by name. In the Wasp Spec, `route` take
       name: "todoApp",
       title: "ToDo App",
       wasp: { version: "^0.24.0" },
-      spec: [
-        route("MainRoute", "/", page(MainPage, { authRequired: true })),
-      ],
+      spec: [route("MainRoute", "/", page(MainPage, { authRequired: true }))],
     });
     ```
 
@@ -144,7 +142,10 @@ The DSL's `httpRoute: (GET, "/path")` becomes the first two arguments of `api`.
   <TabItem value="after" label="Wasp Spec">
     ```ts title="main.wasp.ts"
     import { api, apiNamespace, app } from "@wasp/spec";
-    import { barBaz, barNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
+    import {
+      barBaz,
+      barNamespaceMiddlewareFn,
+    } from "./src/apis" with { type: "ref" };
 
     export default app({
       // ...
