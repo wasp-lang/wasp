@@ -50,6 +50,7 @@ export const testingAction: TestingAction = async (_args, context) => {
 };
 
 type TestCases = [
+  Expect<Equal<Parameters<TestingAction>[1]["user"], AuthUser | null>>,
   Expect<
     Equal<
       typeof taskToTaskUnspecified,

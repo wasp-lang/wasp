@@ -79,7 +79,7 @@ getTelemetryContext console = do
         -- NOTE(martin): We are not 100% sure how correctly does `hIsTerminalDevice` detect
         --   if shell is non-interactive or not, so let's use this info with regard to that and
         --   revise this in the future once we have more data.
-        return $ case fromMaybe True console.isOutputAttended of True -> ""; False -> "NON_INTERACTIVE_SHELL"
+        return $ case fromMaybe True console.isMessageOutputATerminal of True -> ""; False -> "NON_INTERACTIVE_SHELL"
       ]
 
 -- * Project hash.

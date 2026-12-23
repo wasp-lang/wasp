@@ -4,6 +4,7 @@ module Wasp.Util.WebRouterPath
     ParamSegment (RequiredParamSegment, OptionalParamSegment),
     getRouteSegments,
     doesConcretePathMatchRoutePattern,
+    pathHasDynamicSegments,
   )
 where
 
@@ -83,3 +84,6 @@ doesConcretePathMatchRoutePattern routePattern concretePath =
       isMatch concreteSegment && matchSegments segments rest
 
     dropOptionalMarker = init -- strips the trailing '?' kept by getRouteSegments
+
+pathHasDynamicSegments :: String -> Bool
+pathHasDynamicSegments path = any (`elem` path) [':', '*', '?']

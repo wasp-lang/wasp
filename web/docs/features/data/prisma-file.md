@@ -67,15 +67,15 @@ The `datasource` block defines which database you want to use (PostgreSQL in thi
 
 The `generator` block defines how to generate the Prisma Client code that you can use in your application to interact with the database.
 
-<ImgWithCaption alt="Relationship between Wasp file and Prisma file" source="img/docs/features/data/prisma-file/prisma_in_wasp.png" caption="Relationship between Wasp file and Prisma file" />
+<ImgWithCaption alt="Relationship between Wasp file and Prisma file" source="img/docs/features/data/prisma-file/prisma_in_wasp_spec.png" caption="Relationship between Wasp file and Prisma file" width="500px" />
 
 Finally, Prisma models become Wasp Entities which can be then used in the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { api, app, job, query } from "@wasp/spec"
-import { fooBar } from "./src/apis" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
-import { foo } from "./src/workers/bar" with { type: "ref" }
+import { api, app, job, query } from "@wasp/spec";
+import { fooBar } from "./src/apis" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
+import { foo } from "./src/workers/bar" with { type: "ref" };
 
 export default app({
   // ...
@@ -93,12 +93,12 @@ export default app({
       entities: ["Task"],
     }),
   ],
-})
+});
 ```
 
 In the implementation of the `getTasks` query, `Task` is a Wasp Entity that corresponds to the `Task` model defined in the `schema.prisma` file.
 
-The same goes for the `myJob` job and `fooBar` API, where `Task` is used as an Entity.
+The same goes for the `foo` job and `fooBar` API, where `Task` is used as an Entity.
 
 To learn more about the relationship between Wasp Entities and Prisma models, check out the [Entities](./entities.md) page.
 
@@ -180,13 +180,12 @@ If you need to access your `enum` cases and their values from your server, you c
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/queries.js"
-    import { TaskState } from "@prisma/client";
-    import { Task } from "wasp/entities";
+    import { TaskStatus } from "@prisma/client";
 
     export const getTasks = async (args, context) => {
       return context.entities.Task.findMany({
         orderBy: { id: "asc" },
-        where: { NOT: { state: TaskState.Done } },
+        where: { NOT: { state: TaskStatus.Done } },
       });
     };
     ```
@@ -194,14 +193,14 @@ If you need to access your `enum` cases and their values from your server, you c
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/queries.ts"
-    import { TaskState } from "@prisma/client";
-    import { Task } from "wasp/entities";
+    import { TaskStatus } from "@prisma/client";
+    import { type Task } from "wasp/entities";
     import { type GetTasks } from "wasp/server/operations";
 
     export const getTasks: GetTasks<void, Task[]> = async (args, context) => {
       return context.entities.Task.findMany({
         orderBy: { id: "asc" },
-        where: { NOT: { state: TaskState.Done } },
+        where: { NOT: { state: TaskStatus.Done } },
       });
     };
     ```
@@ -213,7 +212,7 @@ You can also access them from your client code:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/views/TaskList.jsx"
-    import { TaskState } from "@prisma/client";
+    import { TaskStatus } from "@prisma/client";
 
     const TaskRow = ({ task }) => {
       return (
@@ -221,7 +220,7 @@ You can also access them from your client code:
           <input
             type="checkbox"
             id={String(task.id)}
-            checked={task.state === TaskState.Done}
+            checked={task.state === TaskStatus.Done}
           />
           {task.description}
         </div>
@@ -232,8 +231,8 @@ You can also access them from your client code:
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/views/TaskList.tsx"
-    import { TaskState } from "@prisma/client";
-    import { Task } from "wasp/entities";
+    import { TaskStatus } from "@prisma/client";
+    import { type Task } from "wasp/entities";
 
     const TaskRow = ({ task }: { task: Task }) => {
       return (
@@ -241,7 +240,7 @@ You can also access them from your client code:
           <input
             type="checkbox"
             id={String(task.id)}
-            checked={task.state === TaskState.Done}
+            checked={task.state === TaskStatus.Done}
           />
           {task.description}
         </div>
@@ -278,21 +277,41 @@ We are aware of this issue and are tracking it at [#3041](https://github.com/was
 
 Prisma is still in active development and some of its features are not yet stable. To enable various preview features in Prisma, you need to add the `previewFeatures` field to the `generator` block in the `schema.prisma` file.
 
-For example, one useful Prisma preview feature is PostgreSQL extensions support, which allows you to use PostgreSQL extensions like `pg_vector` or `pg_trgm` in your database schema:
+For example, this is how you enable the `relationJoins` preview feature, which lets Prisma load relations with database joins:
 
 ```prisma title="schema.prisma"
-datasource db {
-  provider   = "postgresql"
-  url        = env("DATABASE_URL")
-  extensions = [pgvector(map: "vector")]
-}
-
 generator client {
   provider        = "prisma-client-js"
-  previewFeatures = ["postgresqlExtensions"]
+  previewFeatures = ["relationJoins"]
 }
 
 // ...
 ```
 
-Read more about [Prisma preview features](https://www.prisma.io/docs/orm/v6/reference/preview-features/client-preview-features) or about [using PostgreSQL extensions in Prisma](https://www.prisma.io/docs/orm/v6/prisma-schema/postgresql-extensions).
+Read more about [Prisma preview features](https://www.prisma.io/docs/orm/v6/reference/preview-features/client-preview-features).
+
+## PostgreSQL extensions
+
+To use a PostgreSQL extension like `pgvector` or `pg_trgm`, install it with a custom migration:
+
+1. Create an empty migration:
+
+   ```bash
+   wasp db migrate-dev --create-only --name add-pgvector
+   ```
+
+2. Add the SQL that installs the extension to the new `migration.sql` file:
+
+   ```sql title="migrations/<timestamp>_add_pgvector/migration.sql"
+   CREATE EXTENSION IF NOT EXISTS vector;
+   ```
+
+3. Apply the migration:
+
+   ```bash
+   wasp db migrate-dev
+   ```
+
+Your database server must have the extension available. In development, you can [use a custom Docker image](./databases.md#custom-database) that includes it.
+
+Read more about [using PostgreSQL extensions in Prisma](https://www.prisma.io/docs/orm/v6/prisma-schema/postgresql-extensions).
