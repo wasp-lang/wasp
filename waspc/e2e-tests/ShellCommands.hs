@@ -39,6 +39,7 @@ module ShellCommands
     waspCliShowBuildJson,
     waspCliDeploy,
     installDependencies,
+    useStrictInstallLayout,
     addDevelopmentPackages,
     executePackageBinary,
     runWaspScriptCommandText,
@@ -80,10 +81,9 @@ import Data.Map qualified as M
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import FileSystem (GitRootDir, SnapshotDir, TestCaseDir, gitRootFromSnapshotDir, seedsDirInWaspProjectDir, seedsFileInSeedsDir)
-import StrongPath (Abs, Dir, File, File', Path', Rel, fromAbsDir, fromAbsFile, fromRelDir, fromRelFile, parent, relfile, (</>))
+import StrongPath (Abs, Dir, File, File', Path', Rel, fromAbsDir, fromAbsFile, fromRelDir, fromRelFile, parent, (</>))
 import System.FilePath (joinPath)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion (makePnpmWorkspaceFileContent)
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Cli.DevWaspNpmPackages (devWaspNpmPackagesDirEnvVarName, devWaspNpmPackagesManifestFile)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
@@ -326,6 +326,16 @@ waspCliStudio = return "$WASP_CLI_CMD studio"
 installDependencies :: ShellCommandBuilder WaspProjectContext ShellCommand
 installDependencies = asks $ showPackageManagerCommand . makeInstallCommand . (.packageManager)
 
+-- | Makes the package manager install packages so that each one only finds the
+-- packages it lists itself. pnpm does so by default.
+useStrictInstallLayout :: ShellCommandBuilder WaspProjectContext ShellCommand
+useStrictInstallLayout =
+  asks (.packageManager) >>= \case
+    packageManager
+      | packageManager == npmPackageManager -> appendToFile ".npmrc" "install-strategy=linked"
+      | packageManager == bunPackageManager -> appendToFile "bunfig.toml" "linker = \"isolated\""
+      | otherwise -> return "true"
+
 addDevelopmentPackages :: [String] -> ShellCommandBuilder WaspProjectContext ShellCommand
 addDevelopmentPackages packageNames =
   asks $ \context -> showPackageManagerCommand $ makeAddPackagesCommand context.packageManager DevelopmentDependency packageNames
@@ -354,18 +364,14 @@ updatePackageJson jqArgs jqFilter =
 
 -- | A project copied out of the repo, e.g. an example, has no package manager
 -- files of its own. Under pnpm it would join the repo's workspace, since the
--- test dir is inside the repo, so it gets its own workspace file, like the
--- one `wasp new` writes.
+-- test dir is inside the repo, so it gets its own workspace file, the one that
+-- `wasp new` adds.
 makeStandalonePackageManagerProject :: ShellCommandBuilder WaspProjectContext ShellCommand
-makeStandalonePackageManagerProject = do
-  context <- ask
-  if context.packageManager == pnpmPackageManager
-    then
-      writeToFile (context.waspProjectDir </> [relfile|pnpm-workspace.yaml|]) $
-        T.pack (makePnpmWorkspaceFileContent packagesAllowedToRunInstallScripts)
-    else return "true"
-  where
-    packagesAllowedToRunInstallScripts = ["@prisma/client", "@prisma/engines", "esbuild", "fsevents", "prisma"]
+makeStandalonePackageManagerProject =
+  asks $ \context ->
+    if context.packageManager == pnpmPackageManager
+      then "cp \"$(git rev-parse --show-toplevel)/waspc/data/Cli/starters/package-managers/pnpm/pnpm-workspace.yaml\" ."
+      else "true"
 
 -- | Installs the packages of the features, at the versions that the project's
 -- \@wasp/wasp asks for.

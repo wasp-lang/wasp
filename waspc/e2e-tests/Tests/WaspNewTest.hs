@@ -95,7 +95,7 @@ waspNewTest =
       return
         $ intercalate " && "
         $ [assertAnyProjectRootFileExists packageManager.lockfiles]
-          ++ map (assertAnyProjectRootFileExists . (: [])) packageManager.configFiles
+          ++ map (assertAnyProjectRootFileExists . (: [])) (packageManager.configFiles ++ packageManager.sharedConfigFiles)
           ++ map assertProjectRootFileDoesNotExist (concatMap (.lockfiles) otherPackageManagers)
 
     assertAnyProjectRootFileExists :: [Path' (Rel ProjectRootDir) (File f)] -> ShellCommand

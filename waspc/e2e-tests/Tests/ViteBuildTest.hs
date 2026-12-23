@@ -14,7 +14,9 @@ import ShellCommands
     createTestWaspProject,
     executePackageBinary,
     inTestWaspProjectDir,
+    installDependencies,
     setWaspDbToPSQL,
+    useStrictInstallLayout,
     waspCliBuild,
     writeToFile,
   )
@@ -92,6 +94,16 @@ viteBuildTest =
         ( createViteBuildTestCase
             [ writeViteConfigWithServerPort,
               assertCommandFails viteBuildWithApiUrl
+            ]
+        ),
+      TestCase
+        "succeed-with-strict-install-layout"
+        ( createViteBuildTestCase
+            [ useStrictInstallLayout,
+              return "rm -rf node_modules .wasp",
+              installDependencies,
+              waspCliBuild,
+              viteBuildWithApiUrl
             ]
         )
     ]

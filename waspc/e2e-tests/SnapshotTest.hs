@@ -102,7 +102,7 @@ isComparedSnapshotFile comparison snapshotDir snapshotFile = case comparison of
     packageManagerFilesInSnapshotDir =
       map (SP.fromRelDir waspProjectDirInSnapshotDir FP.</>) $
         ["package.json", "README.md", "AGENTS.md", ".npmrc", ".wasp/out/Dockerfile"]
-          ++ concatMap (\packageManager -> map SP.fromRelFile $ packageManager.configFiles ++ packageManager.lockfiles) supportedPackageManagers
+          ++ concatMap (\packageManager -> map SP.fromRelFile $ packageManager.configFiles ++ packageManager.sharedConfigFiles ++ packageManager.lockfiles) supportedPackageManagers
 
 waspProjectDirInSnapshotDir :: Path' (Rel SnapshotDir) (Dir WaspProjectDir)
 waspProjectDirInSnapshotDir = [reldir|wasp-app|]
