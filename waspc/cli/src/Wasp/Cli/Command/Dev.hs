@@ -22,7 +22,7 @@ import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-import Wasp.Cli.DevStatus (DevStatusReporter (..))
+import Wasp.Cli.DevStatus (DevStatusEvent (..), DevStatusReporter (..))
 import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
@@ -75,7 +75,7 @@ dev = withArguments devArgsParser $ \args ->
         -- rest of the run config follows the latest compile.
         let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
         projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-        liftIO $ devStatusReporter.recordDevUrls $ DevStatus.makeDevUrls projectRunConfig
+        liftIO $ devStatusReporter.recordEvent $ DevUrlsUpdated $ DevStatus.makeDevUrls projectRunConfig
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
@@ -142,12 +142,12 @@ keepAppInSyncWithProject ::
 keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusReporter ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
   WatchStarted -> do
     setWatcherStatus projectLock UpToDate
-    devStatusReporter.recordGeneratedAppStatus DevStatus.UpToDate
+    devStatusReporter.recordEvent CompileSucceeded
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   ChangesStarted -> do
     setWatcherStatus projectLock Compiling
-    devStatusReporter.recordGeneratedAppStatus DevStatus.Compiling
+    devStatusReporter.recordEvent CompileStarted
   ChangesSettled compileStartTime changedProjectFiles ->
     void . runExceptT
       $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded."
@@ -156,16 +156,16 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusRepo
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
       compileResult <- liftIO $ compileIO console waspProjectDir outDir
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-          notifyRecompileOutcome warnings watcherStatus generatedAppStatus compileOutcome = liftIO $ do
+          notifyRecompileOutcome warnings watcherStatus devStatusEvent compileOutcome = liftIO $ do
             setWatcherStatus projectLock watcherStatus
-            devStatusReporter.recordGeneratedAppStatus generatedAppStatus
+            devStatusReporter.recordEvent devStatusEvent
             updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
       case compileResult.compileOutcome of
         Right appSpec -> do
           dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
           projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-          liftIO $ devStatusReporter.recordDevUrls $ DevStatus.makeDevUrls projectRunConfig
+          liftIO $ devStatusReporter.recordEvent $ DevUrlsUpdated $ DevStatus.makeDevUrls projectRunConfig
           let warnings = compileWarnings ++ dbWarnings
               compileChanges =
                 ServerGenerator.Start.CompileChanges
@@ -177,7 +177,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusRepo
           notifyRecompileOutcome
             warnings
             UpToDate
-            DevStatus.UpToDate
+            CompileSucceeded
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
         Left _ -> do
           liftIO $ reportErrorsThenWarnings console.reporter (compileWarnings, errors)
@@ -185,7 +185,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusRepo
           notifyRecompileOutcome
             compileWarnings
             CompilationFailed
-            DevStatus.CompilationFailed
+            CompileFailed
             ServerGenerator.Start.FailedCompile
           -- Ends the task without its success text.
           throwError ()

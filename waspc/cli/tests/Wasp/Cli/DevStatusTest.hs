@@ -4,13 +4,14 @@ import Control.Exception (ErrorCall (..), bracket, try)
 import StrongPath qualified as SP
 import Test.Hspec
 import Wasp.Cli.DevStatus.Internal
-  ( DevStatusReporter (..),
+  ( DevStatus (..),
+    DevStatusEvent (..),
+    DevStatusReporter (..),
     GeneratedAppStatus (..),
     makeInitialDevStatus,
     readDevStatusFile,
     readDevStatusInDir,
     removeDevStatusFile,
-    setGeneratedAppStatus,
     withDevStatusReportingInDir,
     writeDevStatusFile,
   )
@@ -42,23 +43,23 @@ spec_DevStatus = do
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        let staleStatus = setGeneratedAppStatus UpToDate $ makeInitialDevStatus 999
+        let staleStatus = (makeInitialDevStatus 999) {generatedApp = UpToDate}
         writeDevStatusFile waspProjectDir staleStatus
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
-  describe "recordGeneratedAppStatus" $ do
+  describe "recordEvent" $ do
     it "rewrites the file with the updated dev status" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
-          devStatusReporter.recordGeneratedAppStatus UpToDate
-          readDevStatusFile waspProjectDir `shouldReturn` Just (setGeneratedAppStatus UpToDate initialDevStatus)
+          devStatusReporter.recordEvent CompileSucceeded
+          readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus {generatedApp = UpToDate}
 
     it "doesn't rewrite the file when the dev status doesn't change" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
           removeDevStatusFile waspProjectDir
-          devStatusReporter.recordGeneratedAppStatus Compiling
+          devStatusReporter.recordEvent CompileStarted
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
   describe "readDevStatusInDir" $ do
