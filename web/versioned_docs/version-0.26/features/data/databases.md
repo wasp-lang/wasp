@@ -175,11 +175,12 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
    // ...
    ```
 
-2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](../../advanced/cli#project-commands):
+2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](../../advanced/cli#project-commands). `wasp clean` also deletes `node_modules/`, so reinstall the dependencies with `wasp install`:
 
    ```bash
    rm -r migrations/
    wasp clean
+   wasp install
    ```
 
 3. Ensure your new database is running (check the [section on connecting to a database](#connecting-to-a-database) to see how). Leave it running, since we need it for the next step.
@@ -307,7 +308,8 @@ Here's an example of a seed function that imports an Action:
         },
       })
 
-      return newUser
+      // `createTask` only uses the user's ID.
+      return { id: newUser.id } as AuthUser
     }
     ```
 
