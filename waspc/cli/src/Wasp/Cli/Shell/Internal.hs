@@ -14,7 +14,9 @@ module Wasp.Cli.Shell.Internal
     getInteractiveTerminal,
     displayLine,
     ask,
-    canShowLiveLine,
+    LiveTerminal (..),
+    getLiveTerminal,
+    writeLineAboveLiveLine,
     showLiveLine,
     hideLiveLine,
     suspendLiveLine,
@@ -152,23 +154,34 @@ write shell outputStream text = modifyState shell $ \state ->
       return $ setUnfinishedLine outputStream unfinishedLine state
     else writeAndFlush shell outputStream text >> return state
 
--- | Whether 'showLiveLine' shows anything on the output. The live line is
--- redrawn as things change, so a person has to watch it, on a terminal that
--- can move the cursor back.
-canShowLiveLine :: Shell -> OutputStream -> Bool
-canShowLiveLine shell outputStream = isWatched shell outputStream && not shell.isTerminalDumb
+-- | A shell whose output a person watches, on a terminal that can move the
+-- cursor back. Wasp can keep a line there that it redraws as things change
+-- (e.g. a spinner).
+data LiveTerminal = LiveTerminal Shell OutputStream
+  deriving (Eq, Show)
+
+-- This is the only way to get a live terminal.
+-- The caller can decide what to do if they can't get one, e.g. write a line
+-- that stays for each step.
+getLiveTerminal :: Shell -> OutputStream -> Maybe LiveTerminal
+getLiveTerminal shell outputStream
+  | isWatched shell outputStream && not shell.isTerminalDumb = Just $ LiveTerminal shell outputStream
+  | otherwise = Nothing
+
+writeLineAboveLiveLine :: LiveTerminal -> String -> IO ()
+writeLineAboveLiveLine (LiveTerminal shell outputStream) = writeLine shell outputStream
 
 -- | Shows the text on a line that stays the last one on the screen, with a
 -- spinner in front of it, until 'hideLiveLine' is called. If a live line is
 -- already there, the text takes its place until then.
-showLiveLine :: Shell -> OutputStream -> String -> IO ()
-showLiveLine shell outputStream text = modifyState shell $ \state -> do
+showLiveLine :: LiveTerminal -> String -> IO ()
+showLiveLine (LiveTerminal shell outputStream) text = modifyState shell $ \state -> do
   spinner <- maybe (Async.async $ turnSpinner shell) return state.spinner
   changeLiveLine shell (return ()) state state {liveLineTexts = text : state.liveLineTexts, liveLineStream = outputStream, spinner = Just spinner}
 
 -- | Takes the latest live line off the screen. Nothing of it stays there.
-hideLiveLine :: Shell -> IO ()
-hideLiveLine shell = modifyState shell $ \state -> do
+hideLiveLine :: LiveTerminal -> IO ()
+hideLiveLine (LiveTerminal shell _) = modifyState shell $ \state -> do
   let remainingLiveLineTexts = drop 1 state.liveLineTexts
   when (null remainingLiveLineTexts) $ mapM_ Async.cancel state.spinner
   changeLiveLine shell (return ()) state $

@@ -7,7 +7,7 @@ import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetChar,
 import System.Process (createPipe)
 import System.Timeout (timeout)
 import Test.Hspec
-import Wasp.Cli.Shell.Internal (InteractiveTerminal (..), PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, newStateVar, writeLine)
+import Wasp.Cli.Shell.Internal (InteractiveTerminal (..), LiveTerminal (..), PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, getLiveTerminal, newStateVar, writeLine)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle (styleCode)
 
@@ -89,6 +89,24 @@ spec_getInteractiveTerminal = do
 
     it "gives none on CI" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal shell {isOnCi = True} Stdout `shouldBe` Nothing
+
+spec_getLiveTerminal :: Spec
+spec_getLiveTerminal = do
+  describe "getLiveTerminal" $ do
+    it "gives one when the output is a terminal" $ withTerminalShell $ \shell _ -> do
+      getLiveTerminal shell Stdout `shouldBe` Just (LiveTerminal shell Stdout)
+
+    it "gives one when the input isn't a terminal (e.g. `wasp build < /dev/null`)" $ withTerminalShell $ \shell _ -> do
+      getLiveTerminal (withNonTerminalInput shell) Stdout `shouldBe` Just (LiveTerminal (withNonTerminalInput shell) Stdout)
+
+    it "gives none when the output isn't a terminal (e.g. `wasp build > log.txt`)" $ withTerminalShell $ \shell _ -> do
+      getLiveTerminal (withNonTerminalOutput shell) Stdout `shouldBe` Nothing
+
+    it "gives none on CI" $ withTerminalShell $ \shell _ -> do
+      getLiveTerminal shell {isOnCi = True} Stdout `shouldBe` Nothing
+
+    it "gives none when the terminal is dumb" $ withTerminalShell $ \shell _ -> do
+      getLiveTerminal shell {isTerminalDumb = True} Stdout `shouldBe` Nothing
 
 spec_displayLine :: Spec
 spec_displayLine = do
