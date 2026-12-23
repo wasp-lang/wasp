@@ -66,6 +66,10 @@ Wasp now uses Node.js 26 and Prisma 6, and requires newer versions of Vite, Reac
 
 Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular Queries and Actions, so we decided to remove it.
 
+### Wasp DevTools
+
+Wasp now adds panels to [Vite DevTools](https://devtools.vite.dev/) during `wasp dev`, so you can open Wasp Studio and Prisma Studio right inside your app. New projects have them enabled. To enable them in an existing project, add `waspDevTools()` to your Vite config, as shown in the [Vite DevTools docs](./advanced/client-customization/custom-vite-config.md#vite-devtools).
+
 ## How to migrate?
 
 ### Upgrade Wasp
