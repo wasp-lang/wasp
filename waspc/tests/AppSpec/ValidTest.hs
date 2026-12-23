@@ -1,5 +1,6 @@
 module AppSpec.ValidTest where
 
+import Control.Monad (forM_)
 import Data.List (isInfixOf)
 import Data.Maybe (fromJust)
 import Fixtures.AppSpec (basicAppSpec)
@@ -311,6 +312,22 @@ spec_AppSpecValid = do
                                   }
                             ]
                   )
+        let userEntityWithField fieldName fieldType =
+              AS.Entity.makeEntity $
+                Psl.Model.Model
+                  userEntityName
+                  ( Psl.Model.Body $
+                      Psl.WithCtx.empty
+                        <$> [ Psl.Model.ElementField $ makeIdField "id" Psl.Model.String,
+                              Psl.Model.ElementField $
+                                Psl.Model.Field
+                                  { Psl.Model.name = fieldName,
+                                    Psl.Model._type = fieldType,
+                                    Psl.Model.typeModifiers = [],
+                                    Psl.Model.attrs = []
+                                  }
+                            ]
+                  )
 
         it "returns no error if app.auth is not set, regardless of shape of user entity" $ do
           ASV.validateAppSpec (makeSpec Nothing invalidUserEntityWithoutIdField) `shouldBe` []
@@ -327,6 +344,18 @@ spec_AppSpecValid = do
             `shouldBe` [ Valid.GenericValidationError
                            "Entity 'User' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute) with a default value"
                        ]
+        forM_ ["identities", "getFirstProviderUserId"] $ \fieldName -> do
+          it ("rejects the reserved scalar field " ++ fieldName) $ do
+            let userEntity = userEntityWithField fieldName Psl.Model.String
+            ASV.validateAppSpec (makeSpec (Just validAppAuth) userEntity)
+              `shouldBe` [ Valid.GenericValidationError $
+                             "Entity 'User' (referenced by app.auth.userEntity) has a field named '"
+                               ++ fieldName
+                               ++ "', which is reserved by Wasp's auth. Please rename the field."
+                         ]
+          it ("allows a relation named " ++ fieldName) $ do
+            let userEntity = userEntityWithField fieldName (Psl.Model.UserType userEntityName)
+            ASV.validateAppSpec (makeSpec (Just validAppAuth) userEntity) `shouldBe` []
 
       describe "should validate email sender setup." $ do
         let emailAuthConfig =

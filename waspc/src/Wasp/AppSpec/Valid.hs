@@ -136,15 +136,39 @@ validateUserEntity spec =
   case (getApp spec).auth of
     Nothing -> []
     Just auth ->
-      case Entity.getIdField userEntity of
-        Nothing -> [userEntityMissingIdFieldError]
-        Just idField ->
-          if Psl.Util.doesPslFieldHaveAttribute "default" idField
-            then []
-            else [userEntityIdFieldMissingDefaultAttrError]
+      validateIdField ++ validateNoReservedFieldNames
       where
         userEntity = AS.resolveRef spec auth.userEntity
         userEntityName = Entity.getName userEntity
+        userEntityFieldNames = Psl.Model.name <$> filter (not . isRelation) (Entity.getFields userEntity)
+        entityNames = Entity.getName <$> AS.getEntities spec
+
+        isRelation field =
+          case Psl.Model._type field of
+            Psl.Model.UserType name -> name `elem` entityNames
+            _ -> False
+
+        validateIdField =
+          case Entity.getIdField userEntity of
+            Nothing -> [userEntityMissingIdFieldError]
+            Just idField ->
+              if Psl.Util.doesPslFieldHaveAttribute "default" idField
+                then []
+                else [userEntityIdFieldMissingDefaultAttrError]
+
+        validateNoReservedFieldNames =
+          reservedFieldNameError
+            <$> filter (`elem` userEntityFieldNames) reservedAuthUserFieldNames
+
+        reservedAuthUserFieldNames = ["identities", "getFirstProviderUserId"]
+
+        reservedFieldNameError fieldName =
+          GenericValidationError $
+            "Entity '"
+              ++ userEntityName
+              ++ "' (referenced by app.auth.userEntity) has a field named '"
+              ++ fieldName
+              ++ "', which is reserved by Wasp's auth. Please rename the field."
 
         userEntityMissingIdFieldError = GenericValidationError $ "Entity '" ++ userEntityName ++ "' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute)"
         userEntityIdFieldMissingDefaultAttrError = GenericValidationError $ "Entity '" ++ userEntityName ++ "' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute) with a default value"
