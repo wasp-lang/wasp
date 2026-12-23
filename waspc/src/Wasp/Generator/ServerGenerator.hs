@@ -37,7 +37,7 @@ import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Server qualified as AS.App.Server
 import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
 import Wasp.AppSpec.Util qualified as AS.Util
-import Wasp.AppSpec.Valid (getApp, getLowestNodeVersionUserAllows, isAuthEnabled)
+import Wasp.AppSpec.Valid (getApp, getLowestNodeVersionUserAllows, isAuthEnabled, isMcpEnabled)
 import Wasp.Env (envVarsToDotEnvContent)
 import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.Common (ServerRootDir)
@@ -61,11 +61,13 @@ import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.Db.Seed (genDbSeed)
 import Wasp.Generator.ServerGenerator.JobGenerator (genJobs)
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson, getAliasedJsImportStmtAndIdentifier)
+import Wasp.Generator.ServerGenerator.McpG (genMcp, mcpAppRouteInRootRouter)
 import Wasp.Generator.ServerGenerator.NodeCommands qualified as ServerNodeCommands
 import Wasp.Generator.ServerGenerator.OperationsG (genOperations)
 import Wasp.Generator.ServerGenerator.OperationsRoutesG (genOperationsRoutes)
 import Wasp.Generator.ServerGenerator.VirtualUserModulesPluginG (genVirtualUserModulesPlugin)
 import Wasp.Generator.ServerGenerator.WebSocketG (depsRequiredByWebSockets, genWebSockets, mkWebSocketFnImport)
+import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
 import Wasp.Generator.WaspLibs.WaspLib (WaspLib)
 import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Node.Version qualified as NodeVersion
@@ -163,7 +165,9 @@ npmDepsForServer spec =
     waspLibsNpmDeps = WaspLib.makeLocalNpmDepsFromWaspLibs C.libsRootDirFromServerDir (waspLibsUsedByServer spec)
 
 waspLibsUsedByServer :: AppSpec -> [WaspLib]
-waspLibsUsedByServer = waspLibsRequiredByOAuth
+waspLibsUsedByServer spec =
+  waspLibsRequiredByOAuth spec
+    ++ [WaspLibs.mcpLib | isMcpEnabled spec]
 
 npmDepsFromWasp :: AppSpec -> N.NpmDepsFromWasp
 npmDepsFromWasp spec =
@@ -194,7 +198,7 @@ npmDepsFromWasp spec =
               ("rollup-plugin-esbuild", "^6.1.1"),
               ("@rollup/plugin-node-resolve", "^16.0.0"),
               -- Used by `prepareProduction.ts` when building the Docker image.
-              ("nf3", "0.4.2")
+              ("nf3", "0.4.4")
             ],
         peerDependencies = []
       }
@@ -261,6 +265,7 @@ genSrcDir spec =
     <++> genDbSeed spec
     <++> genMiddleware spec
     <++> genWebSockets spec
+    <++> genMcp spec
   where
     genFileCopy = return . C.mkSrcTmplFd
 
@@ -318,7 +323,9 @@ genRoutesIndex spec =
           "isAuthEnabled" .= (isAuthEnabled spec :: Bool),
           "areThereAnyCustomApiRoutes" .= (not . null $ AS.getApis spec),
           "isDevelopment" .= (AS.isDevelopment spec :: Bool),
-          "appName" .= (app.name :: String)
+          "appName" .= (app.name :: String),
+          "isMcpEnabled" .= isMcpEnabled spec,
+          "mcpAppRouteInRootRouter" .= mcpAppRouteInRootRouter
         ]
     app = getApp spec
 

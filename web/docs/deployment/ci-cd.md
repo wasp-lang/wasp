@@ -37,23 +37,23 @@ We'll show you how to run end-to-end tests in CI using [Github Actions](https://
      <summary>Example e2e test</summary>
 
      ```ts
-     import { expect, test } from '@playwright/test'
-     import { generateRandomUser, logUserIn } from './utils'
+     import { expect, test } from "@playwright/test";
+     import { generateRandomUser, logUserIn } from "./utils";
 
-     const user = generateRandomUser()
+     const user = generateRandomUser();
 
-     test.describe('basic user flow test', () => {
-       test('log in and add task', async ({ page }) => {
-         await logUserIn({ page, user })
-         await expect(page).toHaveURL('/')
-         await expect(page.locator('body')).toContainText('No tasks yet.')
+     test.describe("basic user flow test", () => {
+       test("log in and add task", async ({ page }) => {
+         await logUserIn({ page, user });
+         await expect(page).toHaveURL("/");
+         await expect(page.locator("body")).toContainText("No tasks yet.");
 
          // Add a task
-         await page.fill('input[name="description"]', 'First task')
-         await page.click('input:has-text("Create task")')
-         await expect(page.locator('body')).toContainText('First task')
-       })
-     })
+         await page.fill('input[name="description"]', "First task");
+         await page.click('input:has-text("Create task")');
+         await expect(page.locator("body")).toContainText("First task");
+       });
+     });
      ```
    </details>
 
@@ -70,8 +70,9 @@ Wasp provides helpers for testing your client code with Vitest. The [testing doc
 **You'd run the unit tests in the CI** in a similar way as the e2e tests:
 
 1. Install Wasp in the CI environment.
-2. Run <InlineWaspCommand command="wasp compile" /> to generate the Wasp SDK your code imports.
-3. Run the tests with your testing framework.
+2. Install your app's dependencies with <InlineWaspCommand command="wasp install" />.
+3. Run <InlineWaspCommand command="wasp compile" /> to generate the Wasp SDK your code imports.
+4. Run the tests with your testing framework.
 
 ## Continuous deployment
 
@@ -115,7 +116,7 @@ Let's go through the [deploy.yml](../guides/deployment/self-hosted/coolify.md#st
 
 3. Next, we **install dependencies** with <InlineWaspCommand command="wasp install" /> and **build the Wasp app** with <InlineWaspCommand command="wasp build" />.
 
-   This creates our server and the client app in the `.wasp/out` folder.
+   This creates our server app in the `.wasp/out` folder.
 
 4. Then, we **package the server app** into a Docker image and **push it to the GHCR**.
 

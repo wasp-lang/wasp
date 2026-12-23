@@ -4,6 +4,7 @@ import type { AuthUser } from '../../auth/user.js'
 import type {
   _Entity,
   AuthenticatedOperationDefinition,
+  McpContextFields,
   UnauthenticatedOperationDefinition,
   Payload,
 } from '../_types'
@@ -106,7 +107,7 @@ export type AuthenticatedOperationFor<
  * The type of the context users must pass when calling an authenticated
  * operation's server-side API.
  */
-export type AuthenticatedOperationContext = { user: AuthUser }
+export type AuthenticatedOperationContext = { user: AuthUser } & McpContextFields
 
 // PRIVATE API (used in SDK)
 /**
@@ -253,9 +254,16 @@ type GenericUnauthenticatedOperationDefinition = UnauthenticatedOperationDefinit
 >
 
 /**
+ * The principal type for any operation's definition.
+ */
+type GenericOperationDefinition =
+  | GenericAuthenticatedOperationDefinition
+  | GenericUnauthenticatedOperationDefinition
+
+/**
  * Queries the entity map from the type of the operation's definition.
  *
  * @template OperationDefinition The type of the operation's definition.
  */
-type EntityMapFor<OperationDefinition extends GenericUnauthenticatedOperationDefinition> =
+type EntityMapFor<OperationDefinition extends GenericOperationDefinition> =
   _Parameters<OperationDefinition>[1]["entities"]

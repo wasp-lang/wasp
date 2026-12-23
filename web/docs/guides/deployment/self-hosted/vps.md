@@ -125,18 +125,6 @@ Install the Wasp CLI:
 npm i -g @wasp/cli
 ```
 
-Add Wasp to your PATH by adding this line to `~/.bashrc`:
-
-```bash
-export PATH=$PATH:~/.local/bin
-```
-
-Reload your shell:
-
-```bash
-source ~/.bashrc
-```
-
 Confirm the Wasp CLI works by running:
 
 ```shell auto-cli

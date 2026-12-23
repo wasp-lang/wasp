@@ -20,9 +20,9 @@ To deploy to Fly.io using Wasp CLI:
 
 1. Create a [Fly.io](https://fly.io/) account
 
-1. Fly requires you to add a payment method before you can deploy more than two Fly apps. To deploy Wasp apps, you need three Fly apps: the client, the server, and the database.
+1. Add a payment method and [upgrade from Fly's Free plan](https://docs.fly.io/about/free-plan), since a Wasp app needs more machines than it allows.
 
-2. Install the [`fly` CLI](https://fly.io/docs/hands-on/install-flyctl/) on your machine.
+2. Install the [`fly` CLI](https://docs.fly.io/flyctl/install) on your machine.
 
 ## Deploying
 
@@ -130,7 +130,7 @@ Your app should now be available both at the root domain `https://mycoolapp.com`
 
 :::caution CORS Configuration
 
-Using the `www` and `non-www` domains at the same time will require you to update your CORS configuration to allow both domains. You'll need to provide [custom CORS configuration](https://gist.github.com/infomiho/5ca98e5e2161df4ea78f76fc858d3ca2) in your server app to allow requests from both domains.
+Using the `www` and `non-www` domains at the same time will require you to update your CORS configuration to allow both domains. You'll need to provide [custom CORS configuration](../../../guides/configuration/cors-multiple-domains.md) in your server app to allow requests from both domains.
 
 :::
 
@@ -175,10 +175,10 @@ Then you can run <InlinePackageManagerCommand command="npm run deploy" /> to dep
 
 ## Fly.io Regions
 
-> Fly.io runs applications physically close to users: in datacenters around the world, on servers we run ourselves. You can currently deploy your apps in 34 regions, connected to a global Anycast network that makes sure your users hit our nearest server, whether they’re in Tokyo, São Paolo, or Frankfurt.
+> Fly.io runs applications physically close to users: in datacenters around the world, on servers we run ourselves. You can deploy apps in regions worldwide, so your users in Tokyo, São Paulo, or Amsterdam connect to the nearest server through our global Anycast network.
 
 <small>
-  Read more on [Fly.io regions in the Fly docs](https://fly.io/docs/reference/regions/).
+  Read more on [Fly.io regions in the Fly docs](https://docs.fly.io/reference/regions).
 </small>
 
 You can find the list of all available Fly regions by running:
@@ -203,11 +203,29 @@ If you want to build locally, supply the `--build-locally` option to <InlineWasp
 
 #### Using a custom PostgreSQL database
 
-Wasp creates new Fly.io databases with PostgreSQL 18, the same major version Wasp uses during development. It uses the `flyio/postgres-flex:18` image. If your app needs another PostgreSQL image, for example, to add an extension such as PostGIS, use `--db-image <docker-image>`.
+Wasp creates new Fly.io databases with PostgreSQL 18, the same major version Wasp uses during development. It uses the `flyio/postgres-flex:18` image, which already includes PostGIS, so you only need to [enable the extension](../../../features/data/prisma-file.md#postgresql-extensions). If your app needs another PostgreSQL image, for example, to add an extension such as pgvector, use `--db-image <docker-image>`.
 
 Your custom PostgreSQL image must be compatible with Fly.io, as their platform has some requirements to work properly. Since these requirements are not readily documented, an easy way to ensure compatibility is to base your custom image off the official Fly.io PostgreSQL image: [`flyio/postgres-flex`](https://hub.docker.com/r/flyio/postgres-flex).
 
-We have crafted a small guide on [how to create a custom Docker image with PostGIS or pgvector for Fly.io](https://gist.github.com/cprecioso/e19e883138241c1a446f48d6187aae75). You can also use it as a starting point to create your own images with other extensions.
+For example, this image adds pgvector:
+
+```dockerfile title="postgres.Dockerfile"
+# Fly.io only has amd64 machines.
+FROM --platform=linux/amd64 flyio/postgres-flex:18
+
+RUN apt-get update -y \
+  && apt-get install -y postgresql-$PG_MAJOR_VERSION-pgvector \
+  && apt-get clean -y
+```
+
+Build the image and push it to a public registry like Docker Hub, so Fly.io can pull it:
+
+```shell
+docker login
+docker build --file postgres.Dockerfile --tag <dockerhub-username>/<image-name> --push .
+```
+
+Then pass `<dockerhub-username>/<image-name>` as the `--db-image`.
 
 :::tip
 You only need to specify the Docker image once, when creating the database:

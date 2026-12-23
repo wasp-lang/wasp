@@ -50,10 +50,11 @@ import Wasp.Generator.SdkGenerator.Client.AppG (genClientApp)
 import Wasp.Generator.SdkGenerator.Client.AuthG (genClientAuth)
 import Wasp.Generator.SdkGenerator.Client.OperationsGenerator qualified as ClientOpsGen
 import Wasp.Generator.SdkGenerator.Client.RouterGenerator (genClientRouterApi)
-import Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugins)
+import Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugin)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.SdkGenerator.EnvValidation (depsRequiredByEnvValidation, genEnvValidation)
 import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
+import Wasp.Generator.SdkGenerator.McpG qualified as SdkMcpG
 import Wasp.Generator.SdkGenerator.NodeCommands qualified as SdkNodeCommands
 import Wasp.Generator.SdkGenerator.Server.AuthG (genServerAuth)
 import Wasp.Generator.SdkGenerator.Server.EmailSenderG (depsRequiredByEmail, genEmailSenderApi)
@@ -124,6 +125,7 @@ genSdk spec =
     <++> genCoreSerializationDir spec
     <++> genServerApi spec
     <++> genWebSockets spec
+    <++> SdkMcpG.genMcp spec
     <++> genServerMiddleware
     <++> genClientAuth spec
     <++> genServerAuth spec
@@ -132,7 +134,7 @@ genSdk spec =
     <++> genClientRouterApi spec
     <++> genEnvValidation spec
     <++> genClientApp spec
-    <++> genVitePlugins spec
+    <++> genVitePlugin spec
 
 genEntitiesAndServerTypesDirs :: AppSpec -> Generator [FileDraft]
 genEntitiesAndServerTypesDirs spec =
@@ -161,7 +163,8 @@ genEntitiesAndServerTypesDirs spec =
         [relfile|server/_types/index.ts|]
         ( object
             [ "entities" .= allEntities,
-              "isAuthEnabled" .= isJust maybeUserEntityName
+              "isAuthEnabled" .= isJust maybeUserEntityName,
+              "isMcpEnabled" .= AS.Valid.isMcpEnabled spec
             ]
         )
     allEntities = map (makeJsonWithEntityData . AS.Entity.getName) $ AS.getEntities spec
@@ -176,7 +179,8 @@ genPackageJson spec = do
           [ "sdkPackageName" .= C.sdkPackageName,
             "depsChunk" .= N.getDependenciesPackageJsonEntry (npmDepsForSdk spec),
             "devDepsChunk" .= N.getDevDependenciesPackageJsonEntry (npmDepsForSdk spec),
-            "peerDepsChunk" .= N.getPeerDependenciesPackageJsonEntry (npmDepsForSdk spec)
+            "peerDepsChunk" .= N.getPeerDependenciesPackageJsonEntry (npmDepsForSdk spec),
+            "isMcpEnabled" .= AS.Valid.isMcpEnabled spec
           ]
       )
 
@@ -195,7 +199,8 @@ npmDepsForSdk spec =
             ("react-router", show reactRouterVersionRange),
             ("react-hook-form", "^7.45.4"),
             ("superjson", show superjsonVersionRange),
-            ("@vitejs/plugin-react", "^6.0.3")
+            ("@vitejs/plugin-react", "^6.0.3"),
+            ("@vitejs/devtools", "^0.9.2")
           ]
           ++ depsRequiredByOAuth spec
           ++ ServerAuthG.depsRequiredByAuth spec
@@ -222,15 +227,19 @@ npmDepsForSdk spec =
           ]
     }
   where
-    waspLibsNpmDeps = WaspLib.makeLocalNpmDepsFromWaspLibs C.libsRootDirFromSdkDir waspLibsUsedBySdk
+    waspLibsNpmDeps = WaspLib.makeLocalNpmDepsFromWaspLibs C.libsRootDirFromSdkDir (waspLibsUsedBySdk spec)
 
-waspLibsUsedBySdk :: [WaspLib]
-waspLibsUsedBySdk =
+waspLibsUsedBySdk :: AppSpec -> [WaspLib]
+waspLibsUsedBySdk spec =
   [ WaspLibs.authLib,
+    WaspLibs.clientLib,
+    WaspLibs.devtoolsLib,
     WaspLibs.sdkCoreLib,
+    WaspLibs.serverLib,
     WaspLibs.testUtilsLib,
     WaspLibs.viteSsrLib
   ]
+    ++ [WaspLibs.mcpLib | AS.Valid.isMcpEnabled spec]
 
 genClientConfigFile :: Generator FileDraft
 genClientConfigFile =
