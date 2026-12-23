@@ -2,6 +2,7 @@ module ValidatorTest (spec_Validator) where
 
 import Data.Map qualified as Map
 import Test.Hspec
+import Wasp.Util.TextStyle (styleLiteral)
 import Wasp.Validator qualified as V
 import Prelude hiding (fail)
 
@@ -58,8 +59,8 @@ spec_Validator = do
 
     specify "eqJust" $ do
       V.eqJust True <-- Just True ~> []
-      V.eqJust True <-- Just False ~> ["Expected True but got False."]
-      V.eqJust True <-- Nothing ~> ["Missing value, expected True."]
+      V.eqJust True <-- Just False ~> ["Expected " ++ styleLiteral "True" ++ " but got " ++ styleLiteral "False" ++ "."]
+      V.eqJust True <-- Nothing ~> ["Missing value, expected " ++ styleLiteral "True" ++ "."]
 
     specify "containsAll" $ do
       V.containsAll (["a", "b"] :: [String])
@@ -73,7 +74,7 @@ spec_Validator = do
         ~> []
       V.containsAll (["a", "b"] :: [String])
         <-- ["a"]
-        ~> ["Expected to contain all of [\"a\",\"b\"] but got [\"a\"]."]
+        ~> ["Expected to contain all of " ++ styleLiteral "[\"a\",\"b\"]" ++ " but got " ++ styleLiteral "[\"a\"]" ++ "."]
 
     specify "combined usage" $ do
       let mockData = Map.fromList [("database", "mysql")] :: Map.Map String String
@@ -108,12 +109,12 @@ spec_Validator = do
                          fileName = Just "config.json"
                        },
                      V.ValidationError
-                       { message = "Expected \"postgres\" but got \"mysql\".",
+                       { message = "Expected " ++ styleLiteral "\"postgres\"" ++ " but got " ++ styleLiteral "\"mysql\"" ++ ".",
                          fieldPath = ["database"],
                          fileName = Just "config.json"
                        },
                      V.ValidationError
-                       { message = "Missing value, expected \"localhost\".",
+                       { message = "Missing value, expected " ++ styleLiteral "\"localhost\"" ++ ".",
                          fieldPath = ["host"],
                          fileName = Just "config.json"
                        }
