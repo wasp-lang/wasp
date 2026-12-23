@@ -10,6 +10,7 @@ import Control.Concurrent.Async (async, cancel, race, wait)
 import Control.Monad.Catch (bracket)
 import Control.Monad.Except qualified as E
 import Control.Monad.IO.Class (liftIO)
+import Data.List (intercalate)
 import Network.Socket (PortNumber)
 import StrongPath (Abs, Dir, File', Path', Rel, fromRelFile)
 import System.Exit (ExitCode)
@@ -31,7 +32,7 @@ import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Project.Db.Dev (CustomDatabaseSource (..), DevDatabase (..), findDevDatabase)
 import Wasp.Project.Db.Dev.Postgres qualified as Dev.Postgres
 import Wasp.Project.Env (dotEnvServer)
-import Wasp.Util (checkExitSuccess)
+import Wasp.Util (checkExitSuccess, indent)
 import Wasp.Util.Docker qualified as Docker
 import Wasp.Util.IO.Process (WriteOutput)
 import Wasp.Util.TextStyle (styleCode, styleLiteral)
@@ -49,8 +50,8 @@ startPostgresDevDb waspProjectDir appName devDbOptions =
     throwDbIsAlreadyRunningError devDbSpec =
       E.throwError
         $ singleProblemError ("Your PostgreSQL dev database is already running on port " ++ styleLiteral (show devDbSpec.port))
-        $ unlines
-        $ devDbInfoLines devDbSpec
+        $ showFacts
+        $ connectionFacts devDbSpec
 
 -- | Runs the action with the database the app uses in development available:
 -- Wasp starts its managed PostgreSQL database if it isn't running yet.
@@ -104,7 +105,7 @@ withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
               exitCode <- liftIO $ wait dbJob
               throwIfDbFailed exitCode
         runTaskC "Getting the PostgreSQL dev database ready (based on your Wasp config)" $ do
-          cliSendMessageC . Msg.Info . unlines $ additionalInfoLines devDbSpec <> dockerRunInfoLines
+          cliSendMessageC $ Msg.Info $ indent 2 $ showFacts $ connectionFacts devDbSpec ++ dockerRunFacts
           liftIO $ putMVar startMessageShown ()
           liftIO (race (wait dbJob) (Dev.Postgres.waitUntilDevDbAcceptsConnections devDbSpec)) >>= \case
             Right connectionCheck -> throwUnlessDevDbAcceptsConnections connectionCheck
@@ -126,10 +127,10 @@ withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
     -- only when starting the database: an already running container might have
     -- been started with a different image or mount path than the current
     -- invocation's arguments.
-    dockerRunInfoLines :: [String]
-    dockerRunInfoLines =
-      [ " ℹ Using Docker image: " <> devDbOptions.dbImage,
-        "   with the data volume mounted at: " <> devDbOptions.dbVolumeMountPath
+    dockerRunFacts :: [(String, String)]
+    dockerRunFacts =
+      [ ("Docker image", devDbOptions.dbImage),
+        ("Volume mount path", devDbOptions.dbVolumeMountPath)
       ]
 
 throwUnlessDevDbAcceptsConnections :: Dev.Postgres.ConnectionCheck -> Command ()
@@ -162,21 +163,20 @@ throwIfDockerIsNotAvailable = do
                   <> dockerError
               )
 
-additionalInfoLines :: Dev.Postgres.DevDbSpec -> [String]
-additionalInfoLines devDbSpec =
-  [ "",
-    "Additional info:"
+connectionFacts :: Dev.Postgres.DevDbSpec -> [(String, String)]
+connectionFacts devDbSpec =
+  [ ("Connection URL", Dev.Postgres.getDevConnectionUrl devDbSpec),
+    ("Docker volume", devDbSpec.dockerVolumeName)
   ]
-    <> devDbInfoLines devDbSpec
 
-devDbInfoLines :: Dev.Postgres.DevDbSpec -> [String]
-devDbInfoLines devDbSpec =
-  [ " ℹ Connection URL, in case you might want to connect with external tools:",
-    "     " <> Dev.Postgres.getDevConnectionUrl devDbSpec,
-    " ℹ Database data is persisted in a Docker volume with the following name"
-      <> " (useful to know if you will want to delete it at some point):",
-    "     " <> devDbSpec.dockerVolumeName
-  ]
+-- | Shows each fact on its own line, as "name: value", with the values lined
+-- up.
+showFacts :: [(String, String)] -> String
+showFacts facts = intercalate "\n" $ map showFact facts
+  where
+    showFact (name, value) = padToLength labelLength (name ++ ":") ++ " " ++ styleLiteral value
+    padToLength targetLength text = text ++ replicate (targetLength - length text) ' '
+    labelLength = maximum $ map ((+ 1) . length . fst) facts
 
 throwCustomDatabaseInUseError :: CustomDatabaseSource -> Command a
 throwCustomDatabaseInUseError =

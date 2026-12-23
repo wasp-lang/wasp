@@ -5,6 +5,7 @@ where
 
 import Control.Monad (filterM, forM_)
 import Control.Monad.IO.Class (liftIO)
+import Data.List (intercalate)
 import Options.Applicative qualified as Opt
 import StrongPath (Abs, Dir', File', Path', (</>))
 import StrongPath qualified as SP
@@ -48,7 +49,7 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
       cliSendMessageC
         $ Msg.Info
         $ "We will remove the following files and directories:\n"
-          ++ indent 2 (unlines $ toFilePaths waspPathsToRemove)
+          ++ indent 2 (intercalate "\n" $ toFilePaths waspPathsToRemove)
       forM_ confirmationPrompter $ \prompter ->
         liftIO $ requireConfirmation prompter "Are you sure you want to continue?"
       runTaskC "Removing Wasp data" $ liftIO $ removeWaspPaths waspPathsToRemove

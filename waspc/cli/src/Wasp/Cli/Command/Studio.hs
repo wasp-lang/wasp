@@ -9,6 +9,7 @@ import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (object, (.=))
 import Data.Aeson.Encode.Pretty (encodePretty)
 import Data.ByteString.Lazy qualified as BSL
+import Data.List (intercalate)
 import Data.Maybe (fromMaybe)
 import Network.Socket (PortNumber)
 import Options.Applicative qualified as Opt
@@ -161,10 +162,10 @@ studio = withArguments studioArgsParser $ \args -> do
       ("Free at least one of those ports by exiting the program listening on it, or choose the port yourself with " ++ styleCode "--port" ++ ".")
 
   cliSendMessageC . Msg.Info $
-    unlines
-      [ "✨ Starting Wasp Studio ✨",
-        "",
-        "➜ Open in your browser: " ++ styleLiteral ("http://localhost:" ++ show studioPort),
+    intercalate
+      "\n"
+      [ "Starting Wasp Studio...",
+        "  URL: " ++ styleLiteral ("http://localhost:" ++ show studioPort),
         "",
         "Wasp Studio visualises your app and lets you understand how different parts of your app are connected."
       ]

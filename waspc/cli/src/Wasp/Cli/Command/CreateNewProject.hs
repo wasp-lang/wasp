@@ -9,7 +9,7 @@ import Control.Monad.Except (catchError, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Functor (($>))
 import Data.List (intercalate)
-import Data.Maybe (isJust)
+import Data.Maybe (isJust, listToMaybe, mapMaybe)
 import Data.Text qualified as T
 import StrongPath qualified as SP
 import System.Directory (getCurrentDirectory, setCurrentDirectory)
@@ -39,7 +39,7 @@ import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
 import Wasp.Message qualified as Msg
-import Wasp.Problem (describeProblem)
+import Wasp.Problem (Problem (..), describeProblem)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Reporter (Reporter (..))
@@ -127,8 +127,8 @@ migrateDbForNewProject absWaspProjectDir =
       cliSendMessageC $
         Msg.Warning
           "The project was created, but its database wasn't migrated"
-          (intercalate "\n" (map describeProblem migrationError.errors))
-          Nothing
+          (intercalate "\n" $ map describeProblem migrationError.errors)
+          (listToMaybe $ mapMaybe (.toolOutput) migrationError.errors)
       return False
 
 -- | This function assumes that the project dir was created inside the current working directory.
@@ -145,8 +145,8 @@ printExtraInstructionsForProject _ [] = return ()
 printExtraInstructionsForProject reporter steps =
   reporter.send $
     Msg.Warning
-      "Manual setup required"
+      "Some setup steps were skipped"
       ( "Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
-          ++ intercalate "\n" (map (indent 4 . styleLiteral) steps)
+          ++ indent 2 (intercalate "\n" $ map styleLiteral steps)
       )
       Nothing
