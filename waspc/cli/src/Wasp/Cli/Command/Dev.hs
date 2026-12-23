@@ -4,7 +4,7 @@ module Wasp.Cli.Command.Dev
 where
 
 import Control.Concurrent.Async (race)
-import Control.Monad (void)
+import Control.Monad (unless, void)
 import Control.Monad.Except (runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
@@ -111,20 +111,21 @@ dev = withArguments devArgsParser $ \args ->
       -- won't miss wasp compiler warnings and errors, since they will be again printed after all
       -- of that output.
       maybeDevStatus <- devStatusReporter.claimDevStatus
-      case maybeDevStatus >>= diagnosticsToPrint of
-        Nothing -> return ()
-        Just ([], []) -> return ()
-        Just diagnostics -> do
-          console.writeRawOutput Stdout "\n"
-          reportWarningsThenErrors console.reporter diagnostics
-          console.writeRawOutput Stdout "\n"
+      mapM_ printDiagnostics maybeDevStatus
       where
-        diagnosticsToPrint devStatus = case devStatus.generatedApp of
-          Compiling -> Nothing
+        printDiagnostics devStatus = do
+          let (warnings, errors) = extractDiagnostics devStatus
+          unless (null warnings && null errors) $ do
+            console.writeRawOutput Stdout "\n"
+            reportWarningsThenErrors console.reporter (warnings, errors)
+            console.writeRawOutput Stdout "\n"
+
+        extractDiagnostics devStatus = case devStatus.generatedApp of
+          Compiling -> ([], [])
           UpToDate _ compileWarnings ->
-            Just (compileWarnings ++ maybe [] dbMigrationWarnings devStatus.database, [])
+            (compileWarnings ++ maybe [] dbMigrationWarnings devStatus.database, [])
           CompilationFailed compileWarnings compileErrors ->
-            Just (compileWarnings, compileErrors)
+            (compileWarnings, compileErrors)
 
 keepAppInSyncWithProject ::
   Console ->
