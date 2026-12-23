@@ -1,0 +1,16 @@
+{
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": "__waspPackageManagerVersionRange__",
+      "onFail": "warn"
+    }
+  },
+  "allowScripts": {
+    "prisma": true,
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "esbuild": true,
+    "fsevents": true
+  }
+}

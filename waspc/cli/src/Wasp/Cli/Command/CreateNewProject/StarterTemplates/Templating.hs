@@ -3,15 +3,17 @@ module Wasp.Cli.Command.CreateNewProject.StarterTemplates.Templating
   )
 where
 
+import Control.Monad (forM_, when)
 import Data.Text (Text)
 import Data.Text qualified as T
-import StrongPath (Abs, Dir, File, Path')
-import Wasp.Cli.Command.CreateNewProject.PackageManagerSetup (setUpProjectForPackageManager)
+import StrongPath (Abs, Dir, File, File', Path', Rel, relfile, (</>))
 import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectAppName (..), NewProjectName)
-import Wasp.Node.PackageManager (PackageManager (..))
+import Wasp.Node.PackageManager (PackageManager, makeInstallCommand, makeRunScriptCommand, makeRunScriptCommandPrefix, showPackageManagerCommand)
+import Wasp.Node.Version (getUserPackageManagerVersion)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
 import Wasp.Project.WaspFile (findWaspFile)
+import Wasp.SemanticVersion qualified as SV
 import Wasp.Util (camelToKebabCase)
 import Wasp.Util.IO qualified as IOUtil
 import Wasp.Version (getWaspCliNpmPackageVersion)
@@ -19,9 +21,10 @@ import Wasp.Version (getWaspCliNpmPackageVersion)
 replaceTemplatePlaceholdersInTemplateFiles :: NewProjectAppName -> NewProjectName -> PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO ()
 replaceTemplatePlaceholdersInTemplateFiles appName projectName packageManager projectDir = do
   waspNpmPackageVersion <- show <$> getWaspCliNpmPackageVersion
+  packageManagerVersion <- getUserPackageManagerVersion packageManager >>= either (ioError . userError) return
   replaceTemplatePlaceholdersInWaspSpec appName projectName projectDir
-  replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion appName projectName packageManager projectDir
-  setUpProjectForPackageManager packageManager projectDir
+  replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion packageManagerVersion appName projectName projectDir
+  replaceTemplatePlaceholdersInDocs packageManager projectDir
 
 replaceTemplatePlaceholdersInWaspSpec ::
   NewProjectAppName -> NewProjectName -> Path' Abs (Dir WaspProjectDir) -> IO ()
@@ -36,8 +39,8 @@ replaceTemplatePlaceholdersInWaspSpec appName projectName projectDir =
         absMainTsFile
 
 replaceTemplatePlaceholdersInPackageJson ::
-  String -> NewProjectAppName -> NewProjectName -> PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO ()
-replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion appName projectName packageManager projectDir =
+  String -> SV.Version -> NewProjectAppName -> NewProjectName -> Path' Abs (Dir WaspProjectDir) -> IO ()
+replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion packageManagerVersion appName projectName projectDir =
   findUserPackageJsonFile projectDir >>= \case
     Nothing -> return ()
     Just absPackageJsonFile ->
@@ -45,9 +48,29 @@ replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion appName projectNa
         [ ("__waspNpmPackageVersion__", waspNpmPackageVersion),
           ("__waspAppName__", camelToKebabCase $ show appName),
           ("__waspProjectName__", show projectName),
-          ("__waspPackageManagerExecutableName__", packageManager.executableName)
+          ("__waspPackageManagerVersionRange__", show $ makeMajorVersionRange packageManagerVersion)
         ]
         absPackageJsonFile
+  where
+    -- A new major version could break the project's installs, e.g. in Docker.
+    -- The minor version is left out, so an older one doesn't count as wrong.
+    makeMajorVersionRange :: SV.Version -> SV.Range
+    makeMajorVersionRange version = SV.backwardsCompatibleWith $ SV.releaseVersion version.major 0 0
+
+replaceTemplatePlaceholdersInDocs :: PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO ()
+replaceTemplatePlaceholdersInDocs packageManager projectDir =
+  forM_ docFiles $ \docFile -> do
+    doesExist <- IOUtil.doesFileExist docFile
+    when doesExist $
+      replaceTemplatePlaceholdersInFileOnDisk
+        [ ("__waspInstallCommand__", showPackageManagerCommand $ makeInstallCommand packageManager),
+          ("__waspDevCommand__", showPackageManagerCommand $ makeRunScriptCommand packageManager "dev" []),
+          ("__waspCommand__", showPackageManagerCommand $ makeRunScriptCommandPrefix packageManager "wasp")
+        ]
+        docFile
+  where
+    docFiles :: [Path' Abs File']
+    docFiles = (projectDir </>) <$> ([[relfile|README.md|], [relfile|AGENTS.md|]] :: [Path' (Rel WaspProjectDir) File'])
 
 replaceTemplatePlaceholdersInFileOnDisk :: [(String, String)] -> Path' Abs (File f) -> IO ()
 replaceTemplatePlaceholdersInFileOnDisk placeholdersWithValues file =

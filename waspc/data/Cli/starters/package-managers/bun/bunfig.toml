@@ -1,0 +1,25 @@
+[install]
+# Helps prevent supply chain attacks. In seconds.
+minimumReleaseAge = 604800
+# Wasp publishes its own packages with each release. Exempt them, so projects
+# can install a new Wasp release on the day it comes out. Bun only takes exact
+# names here.
+minimumReleaseAgeExcludes = [
+  "@wasp/auth",
+  "@wasp/cli",
+  "@wasp/cli-darwin-arm64-unknown",
+  "@wasp/cli-darwin-x64-unknown",
+  "@wasp/cli-linux-arm64-glibc",
+  "@wasp/cli-linux-x64-glibc",
+  "@wasp/cli-linux-x64-musl",
+  "@wasp/client",
+  "@wasp/deploy",
+  "@wasp/mcp",
+  "@wasp/sdk-core",
+  "@wasp/server",
+  "@wasp/spec",
+  "@wasp/studio",
+  "@wasp/test-utils",
+  "@wasp/vite-ssr",
+  "@wasp/wasp",
+]

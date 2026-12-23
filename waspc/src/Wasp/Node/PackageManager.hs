@@ -14,6 +14,7 @@ import Wasp.Node.PackageManager.Command
     makeInstallCommand,
     makeLockedInstallCommand,
     makeRunScriptCommand,
+    makeRunScriptCommandPrefix,
     showPackageManagerCommand,
   )
 import Wasp.Node.PackageManager.Detection

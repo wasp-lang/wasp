@@ -18,12 +18,12 @@ npx @wasp/cli@latest new <project-name> -t basic
 
 ## Development
 
-After cloning the project, run `npm install`.
+After cloning the project, run `__waspInstallCommand__`.
 
 To start the application locally for development or preview purposes:
 
-1. Run `npm run wasp -- db migrate-dev` to migrate the database to the latest migration.
-2. Run `npm run dev` to start the Wasp application.
+1. Run `__waspCommand__ db migrate-dev` to migrate the database to the latest migration.
+2. Run `__waspDevCommand__` to start the Wasp application.
 3. The application should be running on `localhost:3000`. Open it in your browser, and the welcome page will walk you through your next steps.
 
 ### Removing the welcome page

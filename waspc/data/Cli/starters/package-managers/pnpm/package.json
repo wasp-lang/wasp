@@ -1,0 +1,8 @@
+{
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "__waspPackageManagerVersionRange__"
+    }
+  }
+}

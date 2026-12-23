@@ -6,6 +6,7 @@ module Wasp.Node.PackageManager.Command
     makeAddPackagesCommand,
     makeAddExactPackagesCommand,
     makeRunScriptCommand,
+    makeRunScriptCommandPrefix,
     showPackageManagerCommand,
   )
 where
@@ -73,11 +74,22 @@ getAddSubcommand packageManager
 --
 -- E.g.: @npm run <script> -- <args>@, @pnpm run <script> <args>@...
 makeRunScriptCommand :: PackageManager -> String -> [String] -> PackageManagerCommand
-makeRunScriptCommand packageManager scriptName scriptArgs =
-  makeCommand packageManager $ ["run", scriptName] ++ argsSeparator ++ scriptArgs
+makeRunScriptCommand packageManager scriptName = \case
+  [] -> makeCommand packageManager ["run", scriptName]
+  scriptArgs -> commandPrefix {arguments = commandPrefix.arguments ++ scriptArgs}
+  where
+    commandPrefix = makeRunScriptCommandPrefix packageManager scriptName
+
+-- | The part of 'makeRunScriptCommand' that comes before the script's
+-- arguments.
+--
+-- E.g.: @npm run <script> --@, @pnpm run <script>@...
+makeRunScriptCommandPrefix :: PackageManager -> String -> PackageManagerCommand
+makeRunScriptCommandPrefix packageManager scriptName =
+  makeCommand packageManager $ ["run", scriptName] ++ argsSeparator
   where
     -- npm keeps the flags that come before `--` for itself.
-    argsSeparator = ["--" | packageManager == npmPackageManager && not (null scriptArgs)]
+    argsSeparator = ["--" | packageManager == npmPackageManager]
 
 makeCommand :: PackageManager -> [String] -> PackageManagerCommand
 makeCommand packageManager arguments =
