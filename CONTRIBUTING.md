@@ -100,7 +100,7 @@ Check the [**Wasp compiler README**](https://github.com/wasp-lang/wasp/blob/main
 
 ### Tutorials or Example apps
 
-Another great way to help is to create an app with Wasp! We have an [Examples](https://wasp.sh/docs/examples) section on our website, as well as the [Tutorials](https://wasp.sh/docs/tutorials/todo-app) page. Both of them can be improved and updated with your projects.
+Another great way to help is to create an app with Wasp! Browse [example apps](./examples) in this repository or follow the [Tutorials](https://wasp.sh/docs/tutorials/todo-app) on our website. Both of them can be improved and updated with your projects.
 
 All that's required is to create an app. And make a tutorial or a blog post to help other people reproduce your work. Some prominent examples are: [Waspello](https://wasp.sh/blog/2021/12/02/waspello), [Waspleau](https://wasp.sh/blog/2022/01/27/waspleau), and [To-Do app](https://wasp.sh/docs/tutorials/todo-app).
 
