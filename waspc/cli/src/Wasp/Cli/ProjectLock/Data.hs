@@ -2,7 +2,6 @@
 
 module Wasp.Cli.ProjectLock.Data
   ( ProjectLockData (..),
-    WatcherStatus (..),
     WaspProcessId,
   )
 where
@@ -15,9 +14,6 @@ type WaspProcessId = Integer
 -- | Information for the other processes that find the project locked.
 data ProjectLockData = ProjectLockData
   { pid :: WaspProcessId,
-    watcherStatus :: Maybe WatcherStatus
+    isDevSession :: Bool
   }
-  deriving (Generic, FromJSON, ToJSON)
-
-data WatcherStatus = Compiling | UpToDate | CompilationFailed
-  deriving (Generic, FromJSON, ToJSON)
+  deriving (Eq, Show, Generic, FromJSON, ToJSON)
