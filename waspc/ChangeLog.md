@@ -22,11 +22,12 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Wasp's error handler now replaces Express's default one and runs after `server.setupFn`. ([#5734](https://github.com/wasp-lang/wasp/pull/5734))
 - `Link`, `NavLink`, and `routes.<name>.build()` now encode path params, so characters like `/`, `?`, and `#` stay inside the param. Make sure to pass the raw values now, otherwise params might get encoded twice. ([#5451](https://github.com/wasp-lang/wasp/pull/5451))
 - Removed `wasp start db`. Use `wasp db start` instead, or let `wasp dev` start the dev database for you. ([#5399](https://github.com/wasp-lang/wasp/pull/5399))
-- Wasp now requires Vite `^8.4.0` (previously `^8.1.0`). ([#5583](https://github.com/wasp-lang/wasp/pull/5583))
+- Wasp now requires Vite `^8.4.4` (previously `^8.1.0`). ([#5820](https://github.com/wasp-lang/wasp/pull/5820))
 - Wasp now explicitly rejects `compilerOptions.noCheck: true` in `tsconfig.src.json`, since it would let type errors in your code through. This was already our supported setup. ([#5609](https://github.com/wasp-lang/wasp/pull/5609))
 - Wasp now fails loudly when it detects pnpm, Yarn or Bun. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
 - Wasp now requires React Router `^8.5.3` (previously `^8.0.1`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
 - Apps that list `zod` in their `package.json` now need `^4.6.7` (previously `^4.3.6`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
+- Apps that list `express` in their `package.json` now need `~5.3.0` (previously `~5.1.0`). ([#5823](https://github.com/wasp-lang/wasp/pull/5823))
 - Removed Automatic CRUD (`crud()` in the Wasp Spec, `wasp/client/crud` and `wasp/server/crud`). Use regular Queries and Actions instead, as shown in the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud). ([#5695](https://github.com/wasp-lang/wasp/pull/5695))
 - In the `wasp build` output, the generated Docker image has been upgraded from Alpine 3.23 to Alpine 3.24. ([#5793](https://github.com/wasp-lang/wasp/pull/5793))
 - The type of `context.user` in Operations and `api`s is now `AuthUser | null` instead of `AuthUser | undefined`, which matches its actual value for logged-out users. The type of `socket.data.user` in WebSockets now also includes `null`. ([#5813](https://github.com/wasp-lang/wasp/pull/5813))
@@ -56,6 +57,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
 - `wasp start` is now `wasp dev`. The old command still works, but is deprecated. ([#5604](https://github.com/wasp-lang/wasp/pull/5604))
+- Wasp Studio and Prisma Studio are exposed as panels in the [Vite DevTools](https://devtools.vite.dev/), so you can open them inside your app. See the [docs](https://wasp.sh/docs/advanced/client-customization/custom-vite-config#vite-devtools) to enable them in an existing project. ([#5324](https://github.com/wasp-lang/wasp/pull/5324))
 
 ### 🐞 Bug fixes
 
@@ -92,7 +94,8 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 
 - When the Wasp CLI hits an internal error, it now tells you where to report it. Errors that asked for a bug report in their own words no longer do, so the request shows up once. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
 - When Wasp can't read a version from what `node --version` or `npm --version` prints, the error now says which command it ran and points you to your installation. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
-- The Wasp CLI's messages are now more consistent. A step ends with the same text it started with, e.g. `Compiling wasp project` and then `Done: Compiling wasp project`. The warnings of `wasp new` and the removal list of `wasp uninstall` look like the other Wasp messages. ([#5795](https://github.com/wasp-lang/wasp/pull/5795), [#5800](https://github.com/wasp-lang/wasp/pull/5800))
+- A step in the Wasp CLI's output now ends with the same text it started with, e.g. `Compiling wasp project` and then `Done: Compiling wasp project`. ([#5800](https://github.com/wasp-lang/wasp/pull/5800))
+- The warnings of `wasp new` and the removal list of `wasp uninstall` now look like the other Wasp messages. ([#5795](https://github.com/wasp-lang/wasp/pull/5795))
 - The Wasp CLI no longer prints colors when its output isn't shown in a terminal (e.g. it goes to a file or a pipe), when `NO_COLOR` is set to a non-empty value, or when `TERM` is `dumb`. ([#5563](https://github.com/wasp-lang/wasp/pull/5563))
 - `wasp db start` now reports an already running dev database as an error. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 - The Wasp server now responds to unexpected errors with JSON instead of an HTML page, and logs errors thrown in jobs. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
