@@ -77,7 +77,7 @@ renderToolOutput styleGutter failedToolOutput =
     renderOutputLine "" = styleGutter "│"
     renderOutputLine outputLine = styleGutter "│" ++ " " ++ outputLine
 
--- | The label stands on a colored background.
+-- | The spaces around the name widen the background that @styleLabel@ gives it.
 renderProblemLabel :: (String -> String) -> (String -> String) -> String -> String
 renderProblemLabel styleSymbol styleLabel labelName = styleSymbol problemLabelSymbol ++ " " ++ styleLabel (" " ++ labelName ++ " ")
 
