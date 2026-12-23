@@ -65,7 +65,7 @@ export default app({
 
 Wasp adds database tables to store MCP connections and pending approvals. Run a migration to create them:
 
-```shell
+```shell auto-cli
 wasp db migrate-dev
 ```
 
@@ -464,7 +464,7 @@ claude mcp add --transport http my-app http://localhost:3001/mcp
 
 Claude Code opens your consent page in the browser. Click **Allow**, and the tools appear. If you weren't logged in, log in and connect again.
 
-Web-based agents like claude.ai and ChatGPT connect from their own servers, so your app needs a public HTTPS URL (for example, through a tunnel). Start Wasp with `wasp dev --server-url` and `--client-url`, and set a custom `MCP_SECRET` in `.env.server` instead of relying on the public development default.
+Web-based agents like claude.ai and ChatGPT connect from their own servers, so your app needs a public HTTPS URL (for example, through a tunnel). Start Wasp with <InlineWaspCommand command="wasp dev --server-url" /> and `--client-url`, and set a custom `MCP_SECRET` in `.env.server` instead of relying on the public development default.
 
 In development, Wasp also accepts agents whose metadata is served from `localhost`, which is useful for testing. A deployed app only accepts `https` client metadata URLs on public hosts.
 

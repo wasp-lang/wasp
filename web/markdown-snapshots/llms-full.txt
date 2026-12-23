@@ -286,7 +286,7 @@ But don't stop there! Turn your coding agent into a Wasp framework expert in the
 
    **Other Agents (Cursor, Codex, Gemini, Copilot, OpenCode, etc.):**
 
-   ```bash
+   ```shell
    npx skills add wasp-lang/wasp-agent-plugins
    ```
 
@@ -445,7 +445,7 @@ Everything a SaaS needs! Comes with Auth, ChatGPT API, Tailwind, Stripe payments
 
 Use this template:
 
-```
+```shell
 wasp new <project-name> -t saas
 ```
 
@@ -459,7 +459,7 @@ When you run it for the first time, it opens on a welcome page that walks you th
 
 Use this template:
 
-```
+```shell
 wasp new <project-name> -t basic
 ```
 
@@ -471,7 +471,7 @@ A minimal starter template that features just a single page. Perfect for startin
 
 Use this template:
 
-```
+```shell
 wasp new <project-name> -t minimal
 ```
 
@@ -513,7 +513,7 @@ We recommend installing with `project` scope so the settings are committed to gi
 
 Run the following command and select all the skills:
 
-```bash
+```shell
 npx skills add wasp-lang/wasp-agent-plugins
 ```
 
@@ -562,7 +562,7 @@ You can find the complete code of the app we're about to build in [the TodoApp e
 
 To set up a new Wasp project, run the following command in your terminal:
 
-```sh
+```shell
 wasp new TodoApp -t minimal
 ```
 
@@ -570,7 +570,7 @@ We are using the `minimal` template because we're going to implement the app fro
 
 Enter the newly created directory and start the development server:
 
-```sh
+```shell
 cd TodoApp
 wasp dev
 ```
@@ -926,7 +926,7 @@ Read more about how Wasp Entities work in the [Entities](https://wasp.sh/docs/fe
 
 To update the database schema to include this entity, run:
 
-```sh
+```shell
 wasp db migrate-dev
 ```
 
@@ -934,7 +934,7 @@ You'll need to do this any time you change an entity's definition. It instructs 
 
 To take a look at the database and the new `Task` entity, run:
 
-```sh
+```shell
 wasp db studio
 ```
 
@@ -1418,7 +1418,7 @@ export default app({
 
 Don't forget to update the database schema by running:
 
-```sh
+```shell
 wasp db migrate-dev
 ```
 
@@ -1583,7 +1583,7 @@ model Task {
 
 As always, you must migrate the database after changing the Entities:
 
-```sh
+```shell
 wasp db migrate-dev
 ```
 
@@ -1659,7 +1659,7 @@ With these changes, each user should have a list of tasks that only they can see
 
 Try playing around, adding a few users and some tasks for each of them. Then open the Prisma Studio:
 
-```sh
+```shell
 wasp db studio
 ```
 
@@ -3433,7 +3433,7 @@ If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 
 Run migrations, then start the app. Wasp starts the development database automatically:
 
-```bash
+```shell
 wasp db migrate-dev
 wasp dev
 ```
@@ -3446,7 +3446,7 @@ To keep the database running across commands, run `wasp db start` in a separate 
 
 When starting a new database, Wasp uses port `5432` by default, or the next free port if `5432` is taken. With `--db-port <port>`, it fails if the requested port is unavailable:
 
-```bash
+```shell
 wasp dev --db-port 8080
 ```
 
@@ -3472,7 +3472,7 @@ Pass these options each time you start the database. Wasp ignores them for SQLit
 
 Here are some examples of customising the development database:
 
-```bash
+```shell
 # Use default PostgreSQL image:
 wasp db start
 # Same as:
@@ -3510,7 +3510,7 @@ DATABASE_URL=<my-db-url> wasp ...
 
 This trick is useful for running a certain `wasp` command on a specific database. For example, you could do:
 
-```bash
+```shell
 DATABASE_URL=<production-db-url> wasp db seed myProductionSeed
 ```
 
@@ -3533,7 +3533,7 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
 
 2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](https://wasp.sh/docs/advanced/cli#project-commands). `wasp clean` also deletes `node_modules/`, so reinstall the dependencies with `wasp install`:
 
-   ```bash
+   ```shell
    rm -r migrations/
    wasp clean
    wasp install
@@ -3638,7 +3638,7 @@ Run the command `wasp db seed` and Wasp will ask you which seed function you'd l
 
 Alternatively, run the command `wasp db seed <seed-name>` to choose a specific seed function right away, for example:
 
-```
+```shell
 wasp db seed devSeedSimple
 ```
 
@@ -3739,7 +3739,7 @@ Use one of the following commands to run the seed functions:
 
   Use the following command:
 
-  ```
+  ```shell
   wasp db seed devSeedSimple
   ```
 
@@ -3989,7 +3989,7 @@ To use a PostgreSQL extension like `pgvector` or `pg_trgm`, install it with a cu
 
 1. Create an empty migration:
 
-   ```bash
+   ```shell
    wasp db migrate-dev --create-only --name add-pgvector
    ```
 
@@ -4001,7 +4001,7 @@ To use a PostgreSQL extension like `pgvector` or `pg_trgm`, install it with a cu
 
 3. Apply the migration:
 
-   ```bash
+   ```shell
    wasp db migrate-dev
    ```
 
@@ -7591,7 +7591,7 @@ You will see your tunnel URL in the terminal, for example `https://<subdomain>.t
 
 Now that the tunnel exposes your server to the public, tell Wasp to use the new public domain as the server URL. Wasp then passes it to both the server (for the OAuth redirect URL) and the client (as the API URL). Start your app with the `--server-url` option, and pin the server port to the one the tunnel forwards to:
 
-```bash
+```shell
 wasp dev --server-port 3001 --server-url https://<subdomain>.trycloudflare.com
 ```
 
@@ -10881,7 +10881,7 @@ In a Wasp project, dependencies are defined in a standard way for JavaScript pro
 
 To add a new package, like `date-fns` (a great date handling library), you use `npm`:
 
-```bash
+```shell
 npm install date-fns
 ```
 
@@ -10992,7 +10992,7 @@ Creating the worktree is only the first step. Each worktree is a fresh copy of t
 
 After you create a new worktree for your Wasp app, you must first run:
 
-```bash
+```shell
 wasp install
 ```
 
@@ -11025,7 +11025,7 @@ See [Environment variables](https://wasp.sh/docs/advanced/env-vars) for Wasp's e
 
 If you are using SQLite, it doesn't need a separate database process. It's enough to apply the migrations:
 
-```bash
+```shell
 wasp db migrate-dev
 ```
 
@@ -11033,7 +11033,7 @@ wasp db migrate-dev
 
 Apply the migrations. Wasp starts the development database automatically:
 
-```bash
+```shell
 wasp db migrate-dev
 ```
 
@@ -11047,7 +11047,7 @@ If your app needs to seed scaffold data, you can apply it with the `wasp db seed
 
 After the setup, the app should start successfully:
 
-```bash
+```shell
 wasp dev
 ```
 
@@ -11431,7 +11431,7 @@ Wasp doesn't provide helpers for testing server code yet. You can follow the pro
 
 Install Vitest and the libraries for testing React components:
 
-```bash
+```shell
 npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom
 ```
 
@@ -11511,13 +11511,13 @@ Add a script for running your tests to your `package.json`:
 
 Your tests import code from the Wasp SDK, which Wasp generates when it compiles your app. Keep `wasp dev` running in one terminal, and run your tests in another:
 
-```sh
+```shell
 npm test
 ```
 
 Vitest watches your files and reruns the affected tests when you change them. In CI, it runs the tests once instead. There, generate the SDK with `wasp compile` before running the tests:
 
-```sh
+```shell
 wasp compile
 npm test
 ```
@@ -11526,7 +11526,7 @@ npm test
 
 Vitest has a [UI](https://vitest.dev/guide/ui) that shows your test results in the browser. Install it and start Vitest with it:
 
-```sh
+```shell
 npm install -D @vitest/ui
 npm test -- --ui
 ```
@@ -13003,7 +13003,7 @@ export default defineConfig({
 
 `wasp dev` automatically chooses a port for the client dev server. By default, it'll pick the first available port starting from `3000`. If you want to specify a custom port, you can do that with the `--client-port` option.
 
-```bash
+```shell
 wasp dev --client-port 4000
 ```
 
@@ -13013,7 +13013,7 @@ Chrome DevTools support [mapping a page's resources to a folder](https://develop
 
 1. Install the plugin as a **dev dependency**:
 
-```bash
+```shell
 npm i -D vite-plugin-devtools-json
 ```
 
@@ -13857,7 +13857,7 @@ The benefit of migrations is that you can apply the same change to multiple data
 
 After you made a change in the Prisma schema, you can create a migration by running the following command:
 
-```bash
+```shell
 wasp db migrate-dev
 ```
 
@@ -13921,7 +13921,7 @@ DATABASE_URL="postgresql://user:password@host:port/dbname?connection_limit=5"
 
 **In development**, you can use `wasp db studio` to browse your database in a web interface. To use it on your **production database**, set `DATABASE_URL` in your terminal, just for that command:
 
-```bash
+```shell
 DATABASE_URL='<connection-string>' wasp db studio
 ```
 
@@ -13960,7 +13960,7 @@ While it's not identical to a real production environment, it's the closest you 
 
 `wasp build start` doesn't start a database. Run `wasp db start` in a separate terminal before previewing the production build.
 
-```bash
+```shell
 # Start a local database, copy the connection URL
 wasp db start
 
@@ -14025,7 +14025,7 @@ The only exception is the environment variables that configure your app's ports 
 
 Example:
 
-```bash
+```shell
 wasp build start --server-env-file .env.staging --client-env-file .env.client.staging
 ```
 
@@ -14033,19 +14033,19 @@ wasp build start --server-env-file .env.staging --client-env-file .env.client.st
 
 Use `--server-env` to specify environment variables for the server:
 
-```bash
+```shell
 wasp build start --server-env DATABASE_URL=postgresql://localhost:5432/myapp
 ```
 
 You can specify multiple server environment variables:
 
-```bash
+```shell
 wasp build start --server-env DATABASE_URL=postgresql://localhost:5432/myapp --server-env JWT_SECRET=my-secret-key
 ```
 
 You can also point to an `.env` file to load environment variables:
 
-```bash
+```shell
 wasp build start --server-env-file .env.production
 ```
 
@@ -14057,19 +14057,19 @@ Do not commit your `.env` files with sensitive information to your version contr
 
 Use `--client-env` to specify environment variables for the client:
 
-```bash
+```shell
 wasp build start --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456
 ```
 
 Multiple client environment variables:
 
-```bash
+```shell
 wasp build start --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456 --client-env REACT_APP_PLAUSIBLE_ID=PLAUSIBLE-123456
 ```
 
 You can also point to an `.env` file for client variables:
 
-```bash
+```shell
 wasp build start --client-env-file .env.client.production
 ```
 
@@ -14322,7 +14322,7 @@ If your app requires any other server-side environment variables (like social au
 
 2. After the app has already been deployed by using the `secrets set` command:
 
-   ```
+   ```shell
    wasp deploy fly cmd secrets set GOOGLE_CLIENT_ID=<...> GOOGLE_CLIENT_SECRET=<...> --context=server
    ```
 
@@ -14469,7 +14469,7 @@ Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you
 
 If you are deploying an app that requires any other environment variables (like social auth secrets), you can set them with the `--server-secret` option:
 
-```
+```shell
 wasp deploy fly launch my-wasp-app iad --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
 ```
 
@@ -14731,7 +14731,7 @@ wasp deploy railway launch <project-name> --workspace <railway-workspace-id-or-n
 
 If you are deploying an app that requires any other environment variables (like social auth secrets), you can set them with the `--server-secret` option:
 
-```
+```shell
 wasp deploy railway launch my-wasp-app --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
 ```
 
@@ -15091,7 +15091,7 @@ Let's go through each of these steps.
 
 Running the command `wasp build` generates deployable code for the whole app in the `.wasp/out/` directory.
 
-```
+```shell
 wasp build
 ```
 
@@ -15446,13 +15446,13 @@ Each of these pieces is production-ready on its own, and Wasp just makes it easy
 
 To install the latest Wasp version, open your terminal and run:
 
-```sh
+```shell
 npm i -g @wasp/cli@latest
 ```
 
 You can install Wasp 0.28 specifically by passing the version to the install script:
 
-```sh
+```shell
 npm i -g @wasp/cli@0.28
 ```
 
@@ -15484,7 +15484,7 @@ export default app({
 
 And run the following command to update the Wasp libraries in your project:
 
-```bash
+```shell
 wasp install
 ```
 
@@ -20907,7 +20907,7 @@ This guide shows you how to test your Wasp application on other devices (phones,
 
 Run your application normally:
 
-```bash
+```shell
 wasp dev
 ```
 
@@ -20931,7 +20931,7 @@ If you have multiple network interfaces, you'll see multiple Network URLs. Note 
 
 By default, Wasp tells the client and the server that they live on `localhost`, which other devices can't reach. Stop the app and start it again with the URLs the other devices will use:
 
-```bash
+```shell
 wasp dev \
   --client-port 3000 --client-url http://192.168.1.39.nip.io:3000 \
   --server-port 3001 --server-url http://192.168.1.39.nip.io:3001
@@ -21025,7 +21025,7 @@ This guide shows you how to deploy your Wasp app's client to [Cloudflare](https:
 
 Make sure you are logged in with Cloudflare's CLI called Wrangler. You can log in by running:
 
-```bash
+```shell
 npx wrangler login
 ```
 
@@ -22268,7 +22268,7 @@ To exit `psql`, type `\q`.
 
 To browse and edit your data in a web interface, run [`wasp db studio`](https://wasp.sh/docs/advanced/cli) from your project directory, with `DATABASE_URL` set to your production connection string just for that command:
 
-```bash
+```shell
 DATABASE_URL='<connection-string>' wasp db studio
 ```
 
@@ -23005,7 +23005,7 @@ npm i -g @wasp/cli
 
 Confirm the Wasp CLI works by running:
 
-```bash
+```shell
 wasp version
 ```
 
@@ -23013,7 +23013,7 @@ wasp version
 
 In your project directory, install dependencies and build the app:
 
-```bash
+```shell
 wasp install
 wasp build
 ```
@@ -23145,7 +23145,7 @@ Your app should now be accessible at `https://myapp.com`!
 
 Create a deployment script:
 
-```bash title="redeploy.sh"
+```shell title="redeploy.sh"
 #!/bin/bash
 
 set -e
@@ -23274,7 +23274,7 @@ GOOGLE_CLIENT_SECRET=x
 
 Spotify rejects `localhost`, so start Wasp with URLs that point at `127.0.0.1` instead. Wasp passes them to both the server and the client:
 
-```bash
+```shell
 wasp dev \
   --client-port 3000 --client-url http://127.0.0.1:3000 \
   --server-port 3001 --server-url http://127.0.0.1:3001
@@ -23483,7 +23483,7 @@ This guide shows you how to implement file uploads in your Wasp application usin
 
 Install the Multer package and its types:
 
-```bash
+```shell
 npm install multer
 npm install --save-dev @types/multer
 ```
@@ -23661,7 +23661,7 @@ After creating each project, you'll receive a unique DSN (Data Source Name) that
 
 Install the Sentry SDKs:
 
-```bash
+```shell
 npm install @sentry/node @sentry/react
 ```
 
@@ -23886,7 +23886,7 @@ This guide shows you how to add Swagger UI documentation to your Wasp APIs, maki
 
 Install the required packages:
 
-```bash
+```shell
 npm install swagger-jsdoc swagger-ui-express
 npm install --save-dev @types/swagger-jsdoc @types/swagger-ui-express
 ```
@@ -25586,7 +25586,7 @@ This guide shows you how to integrate the [Radix Themes](https://www.radix-ui.co
 
 Install the Radix Themes package:
 
-```bash
+```shell
 npm install @radix-ui/themes
 ```
 
@@ -25718,7 +25718,7 @@ Add a top-level `compilerOptions` block to your `tsconfig.json`:
 
 Go into your project directory and run:
 
-```bash
+```shell
 npx shadcn@latest init -b radix -p luma
 ```
 
@@ -25783,7 +25783,7 @@ In this example, we'll add the `Button` component.
 
 We'll add a button component with:
 
-```bash
+```shell
 npx shadcn@latest add button
 ```
 
@@ -25833,7 +25833,7 @@ Wasp works great with [Tailwind CSS](https://tailwindcss.com/), a utility-first 
 
 1. Install Tailwind and its Vite plugin.
 
-   ```bash
+   ```shell
    npm install tailwindcss
    npm install -D @tailwindcss/vite
    ```
@@ -26068,13 +26068,13 @@ There are four main categories of issues (Performance, Accessibility, Best Pract
 
 A straightforward way to run Lighthouse is through the command line. The production build needs a PostgreSQL database and the server's environment variables. [Testing locally](https://wasp.sh/docs/deployment/local-testing) shows how to set them up:
 
-```sh
+```shell
 # First, build and start the production build of your app:
-$ wasp build
-$ wasp build start
+wasp build
+wasp build start
 
 # While the server is running, open another terminal and run Lighthouse:
-$ npx lighthouse http://localhost:3000 --preset=desktop --view
+npx lighthouse http://localhost:3000 --preset=desktop --view
 
 # You can change the URL to a specific page or to point to your deployed app if you want to test that instead.
 # Remove the --preset=desktop argument to test the mobile experience instead.

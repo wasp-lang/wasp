@@ -41,7 +41,7 @@ Update the version field in your Wasp config to `^0.28.0`.
 
 And run the following command to update the Wasp libraries in your project:
 
-```bash
+```shell auto-cli
 wasp install
 ```
 

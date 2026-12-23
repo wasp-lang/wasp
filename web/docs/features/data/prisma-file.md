@@ -296,7 +296,7 @@ To use a PostgreSQL extension like `pgvector` or `pg_trgm`, install it with a cu
 
 1. Create an empty migration:
 
-   ```bash
+   ```shell auto-cli
    wasp db migrate-dev --create-only --name add-pgvector
    ```
 
@@ -308,7 +308,7 @@ To use a PostgreSQL extension like `pgvector` or `pg_trgm`, install it with a cu
 
 3. Apply the migration:
 
-   ```bash
+   ```shell auto-cli
    wasp db migrate-dev
    ```
 

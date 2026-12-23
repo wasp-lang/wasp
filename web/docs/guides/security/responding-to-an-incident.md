@@ -236,7 +236,7 @@ Tell the affected users what happened, which of their data was involved, what yo
 
 - **Fix the root cause everywhere.** Once you know what went wrong, look for the same pattern elsewhere in your app, and add a regression test.
 - **Keep up to date.** Update Wasp when a new version comes out, especially if it fixes a security issue, and keep your app's npm dependencies up to date too. Tools like [Dependabot](https://docs.github.com/en/code-security/dependabot) or `npm audit` tell you when one of them has a known vulnerability.
-- **Hear about security updates.** We announce Wasp's security updates in several places: the Wasp CLI will notify you of important security news while working (or ask for them explicitly with `wasp news`), and we publish [security advisories on GitHub](https://github.com/wasp-lang/wasp/security/advisories). We also announce all news on our [Discord server](https://discord.gg/rzdnErX).
+- **Hear about security updates.** We announce Wasp's security updates in several places: the Wasp CLI will notify you of important security news while working (or ask for them explicitly with <InlineWaspCommand command="wasp news" />), and we publish [security advisories on GitHub](https://github.com/wasp-lang/wasp/security/advisories). We also announce all news on our [Discord server](https://discord.gg/rzdnErX).
 - **Keep what you'd need next time.** Automate your database backups, keep logs long enough to investigate an incident, and record who did what for sensitive actions like role changes and exports.
 
 If you found a vulnerability in Wasp itself, report it as described in our [security policy](https://github.com/wasp-lang/wasp/blob/main/SECURITY.md).

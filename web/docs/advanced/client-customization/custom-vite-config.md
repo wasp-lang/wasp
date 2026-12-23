@@ -58,9 +58,9 @@ The `wasp()` plugin enforces certain Vite config values that Wasp needs to funct
 | `base` | Based on the [`client.baseDir`](./client-config.md#base-directory) option | Wasp sets the React Router's `basename` to the same value. |
 | `envPrefix` | `"REACT_APP_"` | Wasp's environment variable validation depends on this prefix. |
 | `build.outDir` | `".wasp/out/web-app/build/"` | Build artifacts must go to the location Wasp expects for deployment. |
-| `server.port` | dynamically assigned | Wasp needs to manage the port so it can tell the server and client where to find each other. Use [`wasp dev --client-port`](#custom-dev-server-port) to control it. |
+| `server.port` | dynamically assigned | Wasp needs to manage the port so it can tell the server and client where to find each other. Use [<InlineWaspCommand command="wasp dev --client-port" />](#custom-dev-server-port) to control it. |
 | `server.strictPort` | `true` | Without it, Vite would silently move to another port when the one Wasp gave it is taken, and the server would then point at the wrong URL. |
-| `preview.port` | dynamically assigned | Same as `server.port`, but for the preview server that [`wasp build start`](../../deployment/local-testing.md) runs. Use [`wasp build start --client-port`](../cli.md#project-commands) to control it. |
+| `preview.port` | dynamically assigned | Same as `server.port`, but for the preview server that [<InlineWaspCommand command="wasp build start" />](../../deployment/local-testing.md) runs. Use [<InlineWaspCommand command="wasp build start --client-port" />](../cli.md#project-commands) to control it. |
 
 ## Customization
 
@@ -108,8 +108,8 @@ export default defineConfig({
 
 Open them from the floating button at the bottom of the page. The first time, they ask for the auth code that `wasp dev` prints in the terminal. Wasp adds these panels:
 
-- **Wasp Studio**: click **Start Wasp Studio** to see your app as a graph of pages, routes, operations, APIs, jobs, and entities, the same as running `wasp studio`.
-- **Prisma Studio**: click **Start Prisma Studio** to browse and edit the data in your database, the same as running `wasp db studio`.
+- **Wasp Studio**: click **Start Wasp Studio** to see your app as a graph of pages, routes, operations, APIs, jobs, and entities, the same as running <InlineWaspCommand command="wasp studio" />.
+- **Prisma Studio**: click **Start Prisma Studio** to browse and edit the data in your database, the same as running <InlineWaspCommand command="wasp db studio" />.
 
 ![Wasp Studio open inside an app](/img/docs/advanced/client-customization/custom-vite-config/wasp-devtools.png)
 
@@ -121,7 +121,7 @@ Below are some examples of how you can customize the Vite config.
 
 ### Changing the Dev Server Behaviour
 
-If you want Vite to open the browser automatically when you run `wasp dev`, you can do that by customizing the `open` option.
+If you want Vite to open the browser automatically when you run <InlineWaspCommand command="wasp dev" />, you can do that by customizing the `open` option.
 
 ```ts title="vite.config.ts" auto-js
 import { wasp } from "wasp/client/vite";
@@ -137,9 +137,9 @@ export default defineConfig({
 
 ### Custom Dev Server Port {#custom-dev-server-port}
 
-`wasp dev` automatically chooses a port for the client dev server. By default, it'll pick the first available port starting from `3000`. If you want to specify a custom port, you can do that with the `--client-port` option.
+<InlineWaspCommand command="wasp dev" /> automatically chooses a port for the client dev server. By default, it'll pick the first available port starting from `3000`. If you want to specify a custom port, you can do that with the `--client-port` option.
 
-```bash
+```shell auto-cli
 wasp dev --client-port 4000
 ```
 
@@ -149,7 +149,7 @@ Chrome DevTools support [mapping a page's resources to a folder](https://develop
 
 1. Install the plugin as a **dev dependency**:
 
-```bash
+```shell auto-cli
 npm i -D vite-plugin-devtools-json
 ```
 
@@ -165,7 +165,7 @@ export default defineConfig({
 });
 ```
 
-3. Start your app with `wasp dev`, open **Chrome DevTools → Sources → Workspace** and you should see your project automatically mapped. Changes you make in DevTools now save to disk and Vite's HMR updates the browser instantly!
+3. Start your app with <InlineWaspCommand command="wasp dev" />, open **Chrome DevTools → Sources → Workspace** and you should see your project automatically mapped. Changes you make in DevTools now save to disk and Vite's HMR updates the browser instantly!
 
 :::tip Path normalisation
 The latest version of `vite-plugin-devtools-json` includes Windows, WSL and Docker Desktop path fixes contributed by the Wasp community – make sure you are on version 0.4.0 or greater.

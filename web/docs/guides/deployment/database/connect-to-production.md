@@ -165,13 +165,13 @@ To exit `psql`, type `\q`.
 
 ## Open Database Studio {#open-database-studio}
 
-To browse and edit your data in a web interface, run [`wasp db studio`](../../../advanced/cli.md) from your project directory, with `DATABASE_URL` set to your production connection string just for that command:
+To browse and edit your data in a web interface, run [<InlineWaspCommand command="wasp db studio" />](../../../advanced/cli.md) from your project directory, with `DATABASE_URL` set to your production connection string just for that command:
 
-```bash
+```shell auto-cli
 DATABASE_URL='<connection-string>' wasp db studio
 ```
 
-Avoid putting the production URL in `.env.server`. It's easy to forget it there, and then run `wasp dev` or `wasp db migrate-dev` against production by accident.
+Avoid putting the production URL in `.env.server`. It's easy to forget it there, and then run <InlineWaspCommand command="wasp dev" /> or <InlineWaspCommand command="wasp db migrate-dev" /> against production by accident.
 
 Database Studio only shows the models in your Prisma schema. To look at other tables, like `_prisma_migrations`, [run SQL](#run-sql-statements) instead.
 

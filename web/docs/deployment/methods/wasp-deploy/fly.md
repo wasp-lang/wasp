@@ -28,7 +28,7 @@ To deploy to Fly.io using Wasp CLI:
 
 Using the Wasp CLI, you can easily deploy a new app to [Fly.io](https://fly.io) with just a single command:
 
-```shell
+```shell auto-cli
 wasp deploy fly launch my-wasp-app iad
 ```
 
@@ -59,7 +59,7 @@ You should include these files in your version control so that you can deploy yo
 
 <LaunchCommandEnvVars />
 
-If your app requires any additional environment variables, use the `wasp deploy fly cmd secrets set` command. Read more in the [API Reference](#flyio-cli-environment-variables) section.
+If your app requires any additional environment variables, use the <InlineWaspCommand command="wasp deploy fly cmd secrets set" /> command. Read more in the [API Reference](#flyio-cli-environment-variables) section.
 
 <CiCdMention />
 
@@ -69,7 +69,7 @@ Setting up a custom domain is a three-step process:
 
 1. You need to add your domain to your Fly client app. You can do this by running:
 
-```shell
+```shell auto-cli
 wasp deploy fly cmd --context client certs create mycoolapp.com
 ```
 
@@ -99,7 +99,7 @@ You can validate your ownership of mycoolapp.com by:
 
 3. You need to set your domain as the `WASP_WEB_CLIENT_URL` environment variable for your server app:
 
-```shell
+```shell auto-cli
 wasp deploy fly cmd --context server secrets set WASP_WEB_CLIENT_URL=https://mycoolapp.com
 ```
 
@@ -113,7 +113,7 @@ That's it, your app should be available at `https://mycoolapp.com`!
 
 If you'd also like to access your app at `https://www.mycoolapp.com`, you can generate certificates for the `www` subdomain.
 
-```shell
+```shell auto-cli
 wasp deploy fly cmd --context client certs create www.mycoolapp.com
 ```
 
@@ -143,7 +143,7 @@ If your app requires any other server-side environment variables (like social au
 1. Initially, in the `launch` or `setup` commands with the [`--server-secret` option](#fly-launch-environment-variables)
 2. After the app has already been deployed by using the `secrets set` command:
 
-    ```
+    ```shell auto-cli
     wasp deploy fly cmd secrets set GOOGLE_CLIENT_ID=<...> GOOGLE_CLIENT_SECRET=<...> --context=server
     ```
 
@@ -151,13 +151,13 @@ If your app requires any other server-side environment variables (like social au
 
 If you've added any [client-side environment variables](../../../advanced/env-vars.md#client-env-vars) to your app, pass them to the terminal session before running a deployment command, for example:
 
-```shell
+```shell auto-cli
 REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app iad
 ```
 
 or
 
-```shell
+```shell auto-cli
 REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly deploy
 ```
 
@@ -171,7 +171,7 @@ Please note that you should do this for **every deployment**, not just the first
 }
 ```
 
-Then you can run `npm run deploy` to deploy your app.
+Then you can run <InlinePackageManagerCommand command="npm run deploy" /> to deploy your app.
 
 ## Fly.io Regions
 
@@ -191,7 +191,7 @@ fly platform regions
 
 If you have multiple organizations, you can specify a `--org` option. For example:
 
-```shell
+```shell auto-cli
 wasp deploy fly launch my-wasp-app iad --org hive
 ```
 
@@ -199,7 +199,7 @@ wasp deploy fly launch my-wasp-app iad --org hive
 
 Fly.io offers support for both **locally** built Docker containers and **remotely** built ones. However, for simplicity and reproducibility, the CLI defaults to the use of a remote Fly.io builder.
 
-If you want to build locally, supply the `--build-locally` option to `wasp deploy fly launch` or `wasp deploy fly deploy`.
+If you want to build locally, supply the `--build-locally` option to <InlineWaspCommand command="wasp deploy fly launch" /> or <InlineWaspCommand command="wasp deploy fly deploy" />.
 
 #### Using a custom PostgreSQL database
 
@@ -230,7 +230,7 @@ Then pass `<dockerhub-username>/<image-name>` as the `--db-image`.
 :::tip
 You only need to specify the Docker image once, when creating the database:
 
-```shell
+```shell auto-cli
 wasp deploy fly create-db <region> --db-image <custom-postgres-image>
 wasp deploy fly launch <app-name> <region> --db-image <custom-postgres-image>
 ```
@@ -242,7 +242,7 @@ wasp deploy fly launch <app-name> <region> --db-image <custom-postgres-image>
 
 `launch` is a convenience command that runs `setup`, `create-db`, and `deploy` in sequence.
 
-```shell
+```shell auto-cli
 wasp deploy fly launch <app-name> <region>
 ```
 
@@ -256,9 +256,9 @@ It accepts the following arguments:
 
   The region where your app will be deployed. Read how to find [the available regions](#flyio-regions).
 
-Running `wasp deploy fly launch` is the same as running the following commands:
+Running <InlineWaspCommand command="wasp deploy fly launch" /> is the same as running the following commands:
 
-```shell
+```shell auto-cli
 wasp deploy fly setup <app-name> <region>
 wasp deploy fly create-db <region>
 wasp deploy fly deploy
@@ -274,7 +274,7 @@ wasp deploy fly deploy
 
 If you are deploying an app that requires any other environment variables (like social auth secrets), you can set them with the `--server-secret` option:
 
-```
+```shell auto-cli
 wasp deploy fly launch my-wasp-app iad --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
 ```
 
@@ -282,7 +282,7 @@ wasp deploy fly launch my-wasp-app iad --server-secret GOOGLE_CLIENT_ID=<...> --
 
 If you've added any [client-side environment variables](../../../advanced/env-vars.md#client-env-vars) to your app, pass them to the terminal session before running the `launch` command, for example:
 
-```shell
+```shell auto-cli
 REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app iad
 ```
 
@@ -293,7 +293,7 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app iad
 The `setup` command registers your client and server apps on Fly, and sets up needed environment variables.
 It only needs to be run once, when initially creating the app. It does _not_ trigger a deploy for the client or server apps.
 
-```shell
+```shell auto-cli
 wasp deploy fly setup <app-name> <region>
 ```
 
@@ -322,7 +322,7 @@ You should only run `setup` once per app. If you run it multiple times, it creat
 
 The `create-db` command creates a new database for your app.
 
-```shell
+```shell auto-cli
 wasp deploy fly create-db <region>
 ```
 
@@ -342,7 +342,7 @@ You should only run `create-db` once per app. If you run it multiple times, it c
 
 ### `deploy`
 
-```shell
+```shell auto-cli
 wasp deploy fly deploy
 ```
 
@@ -350,13 +350,13 @@ The `deploy` command pushes your built client and server live.
 
 Run this command whenever you want to **update your deployed app** with the latest changes:
 
-```shell
+```shell auto-cli
 wasp deploy fly deploy
 ```
 
 If you've added any [client-side environment variables](../../../advanced/env-vars#client-env-vars) to your app, pass them to the terminal session before running the `deploy` command, for example:
 
-```shell
+```shell auto-cli
 REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly deploy
 ```
 
@@ -368,6 +368,6 @@ You must specify your client-side environment variables every time you redeploy 
 
 If you want to run arbitrary Fly commands (for example `fly secrets list` for your server app), here's how to do it:
 
-```shell
+```shell auto-cli
 wasp deploy fly cmd secrets list --context server
 ```
