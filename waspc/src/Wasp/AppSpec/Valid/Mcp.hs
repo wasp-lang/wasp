@@ -20,6 +20,7 @@ import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.AppSpec.Page qualified as Page
 import Wasp.AppSpec.Route qualified as Route
 import Wasp.Util (findDuplicateElems, isBlank)
+import Wasp.Util.TextStyle (styleCode)
 import Wasp.Util.WebRouterPath (pathHasDynamicSegments)
 import Wasp.Valid (ValidationError (..))
 
@@ -178,7 +179,7 @@ validateScopeImplies scopes scopeNames =
 validateNoScopeCycles :: [Mcp.McpScope] -> [String] -> [ValidationError]
 validateNoScopeCycles scopes scopeNames =
   [ GenericValidationError $
-      "The MCP scope '" ++ name ++ "' implies itself through `implies`. Scopes can't imply each other in a cycle."
+      "The MCP scope '" ++ name ++ "' implies itself through " ++ styleCode "implies" ++ ". Scopes can't imply each other in a cycle."
   | name <- scopeNames,
     name `Set.member` reachableScopes name
   ]
