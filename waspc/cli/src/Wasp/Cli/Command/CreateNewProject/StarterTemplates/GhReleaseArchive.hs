@@ -44,14 +44,14 @@ createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef 
     throwOutdatedTagError =
       throwProjectCreationError $
         unlines
-          [ "Template " ++ show templateName ++ " doesn't yet have a version compatible with the current Wasp version.",
+          [ "Template " ++ styleLiteral templateName ++ " doesn't yet have a version compatible with the current Wasp version.",
             "You can try again with an older Wasp version, or choose a different template.",
             "",
             "If you want to use an older Wasp version:",
             "Visit " ++ styleLiteral releasesUrl ++ " to see available template releases,",
             "and install the Wasp version that matches the latest release tag available by running:",
             "",
-            indent 2 $ getInstallationCommand (Just "x.y.z"),
+            indent 2 $ styleLiteral $ getInstallationCommand (Just "x.y.z"),
             legacyVersionsNote,
             "",
             "Then you can try creating your project again."
