@@ -47,8 +47,8 @@ renderMessage = \case
   Msg.Warning headline details maybeToolOutput ->
     renderLabeledMessage warningLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleWarning) maybeToolOutput
   where
-    errorLabel = renderLabel TextStyle.styleError styleErrorLabel "ERROR"
-    warningLabel = renderLabel TextStyle.styleWarning styleWarningLabel "WARNING"
+    errorLabel = renderProblemLabel TextStyle.styleError styleErrorLabel "ERROR"
+    warningLabel = renderProblemLabel TextStyle.styleWarning styleWarningLabel "WARNING"
 
     styleErrorLabel = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, TextStyle.Red]
     styleWarningLabel = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, TextStyle.Yellow]
@@ -76,8 +76,8 @@ renderToolOutput styleGutter failedToolOutput =
     renderOutputLine outputLine = styleGutter "│" ++ " " ++ outputLine
 
 -- | The label stands on a colored background.
-renderLabel :: (String -> String) -> (String -> String) -> String -> String
-renderLabel styleSymbol styleLabel labelName = styleSymbol labelSymbol ++ " " ++ styleLabel (" " ++ labelName ++ " ")
+renderProblemLabel :: (String -> String) -> (String -> String) -> String -> String
+renderProblemLabel styleSymbol styleLabel labelName = styleSymbol problemLabelSymbol ++ " " ++ styleLabel (" " ++ labelName ++ " ")
 
-labelSymbol :: String
-labelSymbol = "!"
+problemLabelSymbol :: String
+problemLabelSymbol = "!"
