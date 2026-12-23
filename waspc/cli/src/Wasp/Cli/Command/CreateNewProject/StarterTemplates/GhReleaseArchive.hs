@@ -19,7 +19,7 @@ import Wasp.Cli.GithubRepo
   )
 import Wasp.Util (indent)
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 createProjectOnDiskFromGhReleaseArchiveTemplate ::
   NewProjectDescription ->
@@ -44,7 +44,7 @@ createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef 
     throwOutdatedTagError =
       throwProjectCreationError $
         unlines
-          [ "Template " ++ styleLiteral templateName ++ " doesn't yet have a version compatible with the current Wasp version.",
+          [ "Template " ++ styleCode templateName ++ " doesn't yet have a version compatible with the current Wasp version.",
             "You can try again with an older Wasp version, or choose a different template.",
             "",
             "If you want to use an older Wasp version:",
