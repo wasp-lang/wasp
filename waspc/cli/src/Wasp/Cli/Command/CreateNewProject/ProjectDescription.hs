@@ -36,7 +36,7 @@ import Wasp.Cli.Util.Parser (requirePrompter)
 import Wasp.Node.PackageManager (PackageManager)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (indent, kebabToCamelCase, whenM)
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 data NewProjectDescription = NewProjectDescription
   { projectName :: NewProjectName,
@@ -131,9 +131,9 @@ findTemplateOrThrow availableTemplates templateName = case findTemplateByString 
   where
     invalidTemplateNameError =
       "The template "
-        <> styleLiteral templateName
+        <> styleCode templateName
         <> " doesn't exist. Available starter templates are: "
-        <> intercalate ", " (map (styleLiteral . show) availableTemplates)
+        <> intercalate ", " (map (styleCode . show) availableTemplates)
         <> "."
 
 obtainAvailableTemplateOutputDirPath :: String -> Command (Path' Abs (Dir TemplateOutputDir))

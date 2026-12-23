@@ -44,7 +44,7 @@ import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 -- | It receives all of the arguments that were passed to the `wasp new` command.
 createNewProject :: Arguments -> Command ()
@@ -54,7 +54,7 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   let absWaspProjectDir = getAbsWaspProjectDir newProjectDescription
       needsMigration = newProjectDescription.template.metadata.migratesDbOnCreation
 
-  runTaskC ("Creating your project from the " ++ styleLiteral (show newProjectDescription.template) ++ " template") $
+  runTaskC ("Creating your project from the " ++ styleCode (show newProjectDescription.template) ++ " template") $
     createProjectOnDisk newProjectDescription
   cliSendMessageC $ Msg.Info ("Created a new Wasp app in " ++ styleLiteral ("./" ++ getProjectDirName newProjectDescription) ++ ".")
   -- TODO consider removing if we start doing `wasp install` automatically
