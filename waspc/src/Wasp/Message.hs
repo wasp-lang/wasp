@@ -1,4 +1,8 @@
-module Wasp.Message (Message (..)) where
+module Wasp.Message
+  ( Message (..),
+    TaskMessage (..),
+  )
+where
 
 import Wasp.Problem (ToolOutput)
 
@@ -9,18 +13,18 @@ import Wasp.Problem (ToolOutput)
 
 data Message
   = Info String
-  | -- | A task started. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
-    TaskStarted String
-  | -- | A task succeeded. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
-    TaskSucceeded String
-  | -- | A task failed. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
-    TaskFailed String
-  | -- | A task was stopped from the outside (e.g. Ctrl+C). Only
-    -- 'Wasp.Reporter.runTaskWithStatusReport' sends it.
-    TaskInterrupted
+  | -- | How a task is going. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
+    Task TaskMessage
   | -- | What went wrong, then the details (more about it, or how to fix it),
     -- and then what the tool that ran into it printed, if it was a tool. The
     -- details can be empty.
     Failure String String (Maybe ToolOutput)
   | -- | Has the same parts as 'Failure'.
     Warning String String (Maybe ToolOutput)
+
+data TaskMessage
+  = TaskStarted String
+  | TaskSucceeded String
+  | TaskFailed String
+  | -- | The task was stopped from the outside (e.g. Ctrl+C).
+    TaskInterrupted
