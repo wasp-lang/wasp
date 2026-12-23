@@ -46,8 +46,11 @@ renderMessage = \case
   Msg.Failure headline details -> renderLabeledMessage errorLabel headline details
   Msg.Warning headline details -> renderLabeledMessage warningLabel headline details
   where
-    errorLabel = renderProblemLabel TextStyle.styleError styleErrorLabel "ERROR"
-    warningLabel = renderProblemLabel TextStyle.styleWarning styleWarningLabel "WARNING"
+    errorLabel = renderProblemLabel styleErrorSymbol styleErrorLabel "ERROR"
+    warningLabel = renderProblemLabel styleWarningSymbol styleWarningLabel "WARNING"
+
+    styleErrorSymbol = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Red]
+    styleWarningSymbol = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Yellow]
 
     styleErrorLabel = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, TextStyle.Red]
     styleWarningLabel = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, TextStyle.Yellow]
