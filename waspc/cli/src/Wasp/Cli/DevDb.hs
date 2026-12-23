@@ -49,7 +49,7 @@ startPostgresDevDb waspProjectDir appName devDbOptions =
     throwDbIsAlreadyRunningError :: Dev.Postgres.DevDbSpec -> Command ()
     throwDbIsAlreadyRunningError devDbSpec =
       E.throwError
-        $ singleProblemError ("Your PostgreSQL dev database is already running on port " ++ styleLiteral (show devDbSpec.port))
+        $ singleProblemError ("The dev database is already running on port " ++ styleLiteral (show devDbSpec.port))
         $ showFacts
         $ connectionFacts devDbSpec
 
@@ -180,16 +180,16 @@ showFacts facts = intercalate "\n" $ map showFact facts
 
 throwCustomDatabaseInUseError :: CustomDatabaseSource -> Command a
 throwCustomDatabaseInUseError =
-  E.throwError . singleProblemError "You are using custom database already" . \case
+  E.throwError . singleProblemError "A custom database is already configured" . \case
     InEnvironment ->
-      "Wasp has detected existing "
-        <> databaseUrlEnvVarName
-        <> " var in your environment.\n"
-        <> "To have Wasp run the dev database for you, make sure you remove that env var first."
+      "Wasp found "
+        <> styleLiteral databaseUrlEnvVarName
+        <> " in your environment.\n"
+        <> "To have Wasp run the dev database for you, remove that env var first."
     InDotEnvServer ->
       printf
-        ( "Wasp has detected that you have defined %s env var in your %s file.\n"
-            <> "To have Wasp run the dev database for you, make sure you remove that env var first."
+        ( "Wasp found %s in your %s file.\n"
+            <> "To have Wasp run the dev database for you, remove that env var first."
         )
-        databaseUrlEnvVarName
-        (fromRelFile (dotEnvServer :: Path' (Rel WaspProjectDir) File'))
+        (styleLiteral databaseUrlEnvVarName)
+        (styleLiteral $ fromRelFile (dotEnvServer :: Path' (Rel WaspProjectDir) File'))

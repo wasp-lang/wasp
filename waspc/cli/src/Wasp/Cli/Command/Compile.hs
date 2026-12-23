@@ -69,6 +69,7 @@ compileWithOptions options = do
   InWaspProject waspProjectDir <- require
 
   let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
+      outDirName = styleLiteral $ SP.fromRelDir generatedAppDirInWaspProjectDir
 
   generatedAppIsCompatible <-
     liftIO $ options.buildType `WaspInfo.isCompatibleWithExistingBuildAt` outDir
@@ -76,11 +77,11 @@ compileWithOptions options = do
   outDirExists <- liftIO $ doesDirectoryExist outDir
 
   when (outDirExists && not generatedAppIsCompatible)
-    $ runTaskC ("Clearing the content of the " ++ styleLiteral (SP.fromRelDir generatedAppDirInWaspProjectDir) ++ " directory")
+    $ runTaskC ("Clearing the " ++ outDirName ++ " directory")
     $ liftIO
     $ removeDirectory outDir
 
-  runTaskC "Compiling wasp project" $ do
+  runTaskC "Compiling the project" $ do
     compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
     let (warnings, errors) = compileResultWarningsAndErrors compileResult
     addWarnings warnings

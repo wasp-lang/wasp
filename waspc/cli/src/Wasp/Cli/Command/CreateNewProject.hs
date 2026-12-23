@@ -54,8 +54,9 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates packageManager
   let absWaspProjectDir = getAbsWaspProjectDir newProjectDescription
       needsMigration = newProjectDescription.template.metadata.migratesDbOnCreation
+      projectDirName = styleLiteral $ getProjectDirName newProjectDescription
 
-  runTaskC ("Creating your project from the " ++ styleCode (show newProjectDescription.template) ++ " template") $
+  runTaskC ("Creating the " ++ projectDirName ++ " project from the " ++ styleCode (show newProjectDescription.template) ++ " template") $
     createProjectOnDisk newProjectDescription
   cliSendMessageC $ Msg.Info ("Created a new Wasp app in " ++ styleLiteral ("./" ++ getProjectDirName newProjectDescription) ++ ".")
   -- TODO consider removing if we start doing `wasp install` automatically
@@ -112,7 +113,7 @@ migrateDbForNewProject absWaspProjectDir =
         $ throwError
         $ singleProblemError
           "Migration skipped"
-          (databaseUrlEnvVarName ++ " is set in your environment, and that database might not be a throwaway dev database.")
+          (styleLiteral databaseUrlEnvVarName ++ " is set in your environment, and that database might not be a throwaway dev database.")
 
     -- Commands find the project they work on through the current directory, and
     -- `wasp new` runs from outside of the project.

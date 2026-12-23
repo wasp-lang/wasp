@@ -59,18 +59,18 @@ build = ProjectLock.acquireExclusive $ do
 
   doesBuildDirExist <- liftIO $ doesDirectoryExist buildDir
   when doesBuildDirExist
-    $ runTaskC ("Clearing the content of the " ++ styleLiteral (fromRelDir generatedAppDirInWaspProjectDir) ++ " directory")
+    $ runTaskC ("Clearing the " ++ styleLiteral (fromRelDir generatedAppDirInWaspProjectDir) ++ " directory")
     $ liftIO
     $ removeDirectory buildDir
 
   console <- getConsole
-  runTaskC "Building wasp project" $ do
+  runTaskC "Building the project" $ do
     (warnings, errors) <- liftIO $ buildIO console.reporter waspProjectDir buildDir
     addWarnings warnings
     unless (null errors) $ throwError $ makeCompileError errors
 
     liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
-      Left err -> throwError $ singleProblemError "Failed to prepare files necessary for docker build" err
+      Left err -> throwError $ singleProblemError "Failed to prepare the build directory" err
       Right () -> return ()
 
   cliSendMessageC $ Msg.Info $ "Check it out in the " ++ styleLiteral (fromRelDir generatedAppDirInWaspProjectDir) ++ " directory."

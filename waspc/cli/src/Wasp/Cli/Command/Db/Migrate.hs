@@ -45,7 +45,7 @@ migrateDatabase envVars migrateArgs generatedAppDir dbMigrationsDir = do
   console <- getConsole
   runTaskC "Migrating the database" . handOverTerminalC $
     liftIO (DbOps.migrateDevAndCopyToSource console.writeRawOutput envVars dbMigrationsDir generatedAppDir migrateArgs)
-      >>= either (throwError . singleProblemError "Migrate dev failed") return
+      >>= either (throwError . singleProblemError "Failed to migrate the database") return
 
 migrateArgsParser :: ArgsParser (MigrateArgs, DevDbOptions)
 migrateArgsParser =

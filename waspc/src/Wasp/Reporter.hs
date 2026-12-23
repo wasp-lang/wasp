@@ -26,7 +26,7 @@ runTaskWithStatusReport reporter taskText = runTaskWithEndDescription reporter t
 
 -- | Like 'runTaskWithStatusReport', for a task whose result says how it ended.
 -- The details it gives go on the end line, after the task's text (e.g.
--- "Compiling wasp project: 2 warnings").
+-- "Compiling the project: 2 warnings").
 runTaskWithEndDescription :: forall m a. (MonadIO m, MonadMask m) => Reporter -> String -> (a -> TaskEnd) -> m a -> m a
 runTaskWithEndDescription reporter taskText describeTaskEnd task =
   fst

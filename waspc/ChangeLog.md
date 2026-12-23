@@ -132,6 +132,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Every command that starts the PostgreSQL dev database now prints one line when it begins and another line when the database is ready. ([#5724](https://github.com/wasp-lang/wasp/pull/5724))
 - The Wasp CLI now uses more consistent styles for code, file names, URLs, commands and the telemetry status. ([#5625](https://github.com/wasp-lang/wasp/pull/5625))
 - The lists of facts that the Wasp CLI prints (e.g. the addresses that `wasp dev` shows) now follow the new look too. ([#5626](https://github.com/wasp-lang/wasp/pull/5626))
+- The Wasp CLI's messages are reworded to read the same way everywhere, e.g. `Building the SDK`, `Failed to migrate the database` and `Couldn't find the Wasp project root`. ([#5566](https://github.com/wasp-lang/wasp/pull/5566))
 
 ### 📖 Documentation
 

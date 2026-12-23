@@ -127,7 +127,7 @@ generatePrismaClient spec generatedAppDir reporter =
 
 buildSdk :: Path' Abs (Dir GeneratedAppDir) -> Reporter -> Setup ()
 buildSdk generatedAppDir reporter =
-  runTaskWithStatusReport reporter "Building SDK" $ do
+  runTaskWithStatusReport reporter "Building the SDK" $ do
     result <- liftIO $ SdkGenerator.buildSdk generatedAppDir
     either (throwError . pure . GeneratorToolError "Building the SDK failed.") return result
 

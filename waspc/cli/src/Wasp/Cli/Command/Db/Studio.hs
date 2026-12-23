@@ -51,7 +51,7 @@ studio (args, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ \_ap
       ("Choose a different port with " ++ styleCode "--port" ++ ", or free up this one.")
       ("Free at least one of those ports by exiting the program listening on it, or choose the port yourself with " ++ styleCode "--port" ++ ".")
 
-  cliSendMessageC $ Msg.Info "Running studio..."
+  cliSendMessageC $ Msg.Info "Starting Prisma Studio..."
 
   console <- getConsole
   _ <-
