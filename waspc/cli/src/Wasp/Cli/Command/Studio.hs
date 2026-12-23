@@ -40,6 +40,7 @@ import Wasp.Cli.Util.PortArgument (portParser)
 import Wasp.Message qualified as Msg
 import Wasp.Project.Common (dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir)
 import Wasp.Project.Studio qualified
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 newtype StudioArgs = StudioArgs
   { port :: Maybe PortNumber
@@ -156,14 +157,14 @@ studio = withArguments studioArgsParser $ \args -> do
       args.port
       defaultStudioPort
       []
-      "Choose a different port with --port, or free up this one."
-      "Free at least one of those ports by exiting the program listening on it, or choose the port yourself with --port."
+      ("Choose a different port with " ++ styleCode "--port" ++ ", or free up this one.")
+      ("Free at least one of those ports by exiting the program listening on it, or choose the port yourself with " ++ styleCode "--port" ++ ".")
 
   cliSendMessageC . Msg.Info $
     unlines
       [ "✨ Starting Wasp Studio ✨",
         "",
-        "➜ Open in your browser: http://localhost:" ++ show studioPort,
+        "➜ Open in your browser: " ++ styleLiteral ("http://localhost:" ++ show studioPort),
         "",
         "Wasp Studio visualises your app and lets you understand how different parts of your app are connected."
       ]
