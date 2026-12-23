@@ -70,13 +70,20 @@ spec_DevStatus = do
       let upToDateStatus = applyEvent InitialCompileSucceeded initialDevStatus
       upToDateStatus `shouldBe` initialDevStatus {generatedApp = UpToDate InitialCompile}
       applyEvent CompileStarted upToDateStatus `shouldBe` initialDevStatus {generatedApp = Compiling}
-      applyEvent (RecompileSucceeded compileTime) initialDevStatus
-        `shouldBe` initialDevStatus {generatedApp = UpToDate $ RecompiledAt compileTime}
+      applyEvent (RecompileSucceeded compileTime DbUpToDate) initialDevStatus
+        `shouldBe` initialDevStatus
+          { generatedApp = UpToDate $ RecompiledAt compileTime,
+            database = Just DbUpToDate
+          }
       applyEvent CompileFailed upToDateStatus `shouldBe` initialDevStatus {generatedApp = CompilationFailed}
 
     it "updates server on ServerStatusChanged" $
       applyEvent (ServerStatusChanged $ ServerRunning compileTime) initialDevStatus
         `shouldBe` devStatusWith Compiling (ServerRunning compileTime)
+
+    it "updates database on DbMigrationChecked" $
+      applyEvent (DbMigrationChecked DbUpToDate) initialDevStatus
+        `shouldBe` initialDevStatus {database = Just DbUpToDate}
 
   describe "withDevStatusReportingInDir" $ do
     it "writes the initial dev status file" $
@@ -149,7 +156,8 @@ spec_DevStatus = do
         { pid = testPid,
           urls = Nothing,
           generatedApp,
-          server = serverStatus
+          server = serverStatus,
+          database = Nothing
         }
 
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
