@@ -130,10 +130,10 @@ findTemplateOrThrow availableTemplates templateName = case findTemplateByString 
   Nothing -> throwProjectCreationError invalidTemplateNameError
   where
     invalidTemplateNameError =
-      "The template '"
-        <> templateName
-        <> "' doesn't exist. Available starter templates are: "
-        <> intercalate ", " (map show availableTemplates)
+      "The template "
+        <> styleLiteral templateName
+        <> " doesn't exist. Available starter templates are: "
+        <> intercalate ", " (map (styleLiteral . show) availableTemplates)
         <> "."
 
 obtainAvailableTemplateOutputDirPath :: String -> Command (Path' Abs (Dir TemplateOutputDir))

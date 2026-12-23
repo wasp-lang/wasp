@@ -14,7 +14,7 @@ import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
 import Wasp.Message qualified as Msg
 import Wasp.Util.IO qualified as IOUtil
-import Wasp.Util.TextStyle (styleCode, styleLiteral)
+import Wasp.Util.TextStyle (styleLiteral)
 
 throwIfExeIsNotAvailable :: String -> String -> Command ()
 throwIfExeIsNotAvailable exeName explanationMsg = do
@@ -22,7 +22,7 @@ throwIfExeIsNotAvailable exeName explanationMsg = do
     Just _ -> return ()
     Nothing ->
       E.throwError $
-        CommandError ("Couldn't find " <> styleCode exeName <> " executable") explanationMsg
+        CommandError ("Couldn't find " <> styleLiteral exeName <> " executable") explanationMsg
 
 deleteDirectoryIfExistsVerbosely :: Path' Abs (Dir d) -> Command ()
 deleteDirectoryIfExistsVerbosely dir = do
