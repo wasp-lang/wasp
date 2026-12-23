@@ -1,13 +1,17 @@
 module Wasp.Cli.DevStatusTest where
 
 import Control.Exception (ErrorCall (..), try)
+import Data.Maybe (fromJust)
+import Network.URI (parseURI)
 import StrongPath qualified as SP
 import Test.Hspec
 import Wasp.Cli.DevStatus.Internal
   ( DevStatus (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
+    DevUrls (..),
     GeneratedAppStatus (..),
+    applyEvent,
     makeInitialDevStatus,
     readDevStatusFile,
     readDevStatusInDir,
@@ -21,6 +25,17 @@ import Wasp.Project.Common (WaspProjectDir)
 
 spec_DevStatus :: Spec
 spec_DevStatus = do
+  describe "applyEvent" $ do
+    it "updates dev URLs on DevUrlsUpdated" $
+      applyEvent (DevUrlsUpdated devUrls) initialDevStatus
+        `shouldBe` initialDevStatus {urls = Just devUrls}
+
+    it "transitions generatedApp across compile events" $ do
+      let upToDateStatus = applyEvent CompileSucceeded initialDevStatus
+      upToDateStatus `shouldBe` initialDevStatus {generatedApp = UpToDate}
+      applyEvent CompileStarted upToDateStatus `shouldBe` initialDevStatus {generatedApp = Compiling}
+      applyEvent CompileFailed upToDateStatus `shouldBe` initialDevStatus {generatedApp = CompilationFailed}
+
   describe "withDevStatusReportingInDir" $ do
     it "writes the initial dev status file" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
@@ -69,6 +84,11 @@ spec_DevStatus = do
   where
     testPid = 42
     initialDevStatus = makeInitialDevStatus testPid
+    devUrls =
+      DevUrls
+        { client = fromJust $ parseURI "http://localhost:3000",
+          server = fromJust $ parseURI "http://localhost:3001"
+        }
 
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withLockedWaspProjectDir action =
