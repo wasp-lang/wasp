@@ -11,9 +11,9 @@ import Data.Aeson (Value)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.Lens (key, _Object)
 import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
-import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
-import Wasp.Cli.Command.Compile (compileIOWithOptions, describeWarningsCount, makeCompileError, reportWarningsIfAny)
-import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC, runTaskWithSuccessDetailsC)
+import Wasp.Cli.Command (Command, addWarnings, getConsole, require, singleProblemError)
+import Wasp.Cli.Command.Compile (compileIOWithOptions, makeCompileError)
+import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
@@ -24,6 +24,7 @@ import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.Setup (allSetupGoals)
 import Wasp.Message qualified as Msg
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), getInstallablePackageName)
+import Wasp.Problem (problem)
 import Wasp.Project (compileResultWarningsAndErrors)
 import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common
@@ -63,14 +64,14 @@ build = ProjectLock.acquireExclusive $ do
     $ removeDirectory buildDir
 
   console <- getConsole
-  warnings <- runTaskWithSuccessDetailsC "Building wasp project" describeWarningsCount $ do
+  runTaskC "Building wasp project" $ do
     (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
-    unless (null errors) $ throwError $ makeCompileError errors warnings
+    addWarnings $ map problem warnings
+    unless (null errors) $ throwError $ makeCompileError errors
 
     liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
       Left err -> throwError $ singleProblemError "Failed to prepare files necessary for docker build" err
-      Right () -> return warnings
-  liftIO $ reportWarningsIfAny console.reporter warnings
+      Right () -> return ()
 
   cliSendMessageC $ Msg.Info $ "Check it out in the " ++ styleLiteral (fromRelDir generatedAppDirInWaspProjectDir) ++ " directory."
   where
