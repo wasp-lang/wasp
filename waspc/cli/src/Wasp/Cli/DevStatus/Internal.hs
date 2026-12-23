@@ -1,5 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DuplicateRecordFields #-}
 
 module Wasp.Cli.DevStatus.Internal
@@ -8,17 +7,14 @@ module Wasp.Cli.DevStatus.Internal
     CompileVersion (..),
     DevUrls (..),
     DevStatusEvent (..),
-    DevStatusFile,
     DevStatusReporter (..),
     withDevStatusReportingInDir,
     readDevStatusInDir,
     makeInitialDevStatus,
-    initialGeneratedAppStatus,
     makeDevUrls,
     isServerUpToDate,
     -- Exported for tests
     applyEvent,
-    devStatusFileInWaspProjectDir,
     writeDevStatusFile,
     readDevStatusFile,
     removeDevStatusFile,
