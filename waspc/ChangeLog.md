@@ -61,6 +61,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 
 ### 🐞 Bug fixes
 
+- Using the same page in more than one non-lazy route no longer breaks `wasp start` with `Identifier ... has already been declared`. ([#4598](https://github.com/wasp-lang/wasp/issues/4598))
 - `logout` now throws an `HttpError` when the server answers with an error, like the other auth functions. ([#5021](https://github.com/wasp-lang/wasp/pull/5021))
 - The Auth UI reset password form now shows the error for an empty new password. ([#5138](https://github.com/wasp-lang/wasp/pull/5138))
 - The `basic` starter's ESLint config no longer lints the generated `.wasp/` dir, and its Prettier config sorts the Tailwind classes of the starter's theme. ([#5455](https://github.com/wasp-lang/wasp/pull/5455))
