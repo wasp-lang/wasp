@@ -91,6 +91,30 @@ export default defineConfig({
 });
 ```
 
+## Vite DevTools, Wasp Studio, and Prisma Studio {#vite-devtools}
+
+[Vite DevTools](https://devtools.vite.dev/) add a panel to your app during `wasp dev`. New Wasp projects enable them in the Vite config with `waspDevTools()`. To add it to your app, edit your `vite.config.ts`:
+
+```ts title="vite.config.ts" auto-js
+import { wasp, waspDevTools } from 'wasp/client/vite'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  // highlight-next-line
+  devtools: waspDevTools(),
+  plugins: [wasp()],
+})
+```
+
+Open them from the floating button at the bottom of the page. The first time, they ask for the auth code that `wasp dev` prints in the terminal. Wasp adds these panels:
+
+- **Wasp Studio**: click **Start Wasp Studio** to see your app as a graph of pages, routes, operations, APIs, jobs, and entities, the same as running `wasp studio`.
+- **Prisma Studio**: click **Start Prisma Studio** to browse and edit the data in your database, the same as running `wasp db studio`.
+
+![Wasp Studio open inside an app](/img/docs/advanced/client-customization/custom-vite-config/wasp-devtools.png)
+
+Other Vite plugins might offer their own devtools and panels. You can also use `devtools: true` to get the default Vite panel, without Wasp customizations.
+
 ## Examples
 
 Below are some examples of how you can customize the Vite config.
