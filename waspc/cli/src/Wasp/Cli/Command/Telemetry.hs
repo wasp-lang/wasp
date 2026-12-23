@@ -19,6 +19,7 @@ import Wasp.Cli.Command.Telemetry.Project qualified as TlmProject
 import Wasp.Cli.Command.Telemetry.User qualified as TlmUser
 import Wasp.Message qualified as Msg
 import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle qualified as TextStyle
 
 isTelemetryDisabled :: IO Bool
 isTelemetryDisabled = isJust <$> ENV.lookupEnv "WASP_TELEMETRY_DISABLE"
@@ -31,8 +32,8 @@ telemetry = do
     $ Msg.Info
     $ "Telemetry is currently: "
       <> ( if telemetryDisabled
-             then "DISABLED"
-             else "ENABLED"
+             then styleDisabled "DISABLED"
+             else styleEnabled "ENABLED"
          )
 
   unless telemetryDisabled $ do
@@ -48,6 +49,9 @@ telemetry = do
           cliSendMessageC $ Msg.Info $ "Last time we attempted to send telemetry data for this project: " ++ show timeOfLastSendAttempt
 
   cliSendMessageC $ Msg.Info $ "Our telemetry is anonymized and very limited in its scope: check " ++ styleLiteral "https://wasp.sh/docs/telemetry" ++ " for more details."
+  where
+    styleDisabled = TextStyle.applyStyles [TextStyle.Red]
+    styleEnabled = TextStyle.applyStyles [TextStyle.Green]
 
 -- | Sends telemetry data about the current Wasp project, if conditions are met.
 -- If we are not in the Wasp project at the moment, nothing happens.
