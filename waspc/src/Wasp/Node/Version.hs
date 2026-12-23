@@ -19,7 +19,7 @@ import System.Process (readProcessWithExitCode)
 import Wasp.Node.Internal (parseVersionFromCommandOutput)
 import Wasp.SemanticVersion qualified as SV
 import Wasp.Util (indent, trim)
-import Wasp.Util.TextStyle (styleCode)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 -- | Wasp supports any node version equal or greater to this version.
 -- | We usually keep this one equal to the latest LTS.
@@ -88,7 +88,7 @@ getToolVersionFromCommandOutput commandName commandArgs = do
       unlines
         [ "Couldn't read a version from the output of " ++ styleCode fullCommand ++ ".",
           indent 2 $ trim parseErr,
-          "Make sure the " ++ styleCode commandName ++ " in your PATH is a working installation."
+          "Make sure the " ++ styleLiteral commandName ++ " in your " ++ styleLiteral "PATH" ++ " is a working installation."
         ]
 
     fullCommand = unwords $ commandName : commandArgs
@@ -112,7 +112,7 @@ readCommandOutput commandName commandArgs = do
       unlines
         [ "Running " ++ styleCode fullCommand ++ " failed.",
           indent 2 innerErr,
-          "Make sure you have " ++ styleCode commandName ++ " installed and in your PATH."
+          "Make sure you have " ++ styleLiteral commandName ++ " installed and in your " ++ styleLiteral "PATH" ++ "."
         ]
 
     wrapCommandExitCodeErrorMessage exitCode commandErr =
