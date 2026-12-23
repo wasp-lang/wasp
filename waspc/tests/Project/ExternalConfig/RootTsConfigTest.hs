@@ -51,8 +51,7 @@ assertReturnsValidationErrorMentioningField fieldName config =
 validTsConfig :: T.TsConfig
 validTsConfig =
   T.TsConfig
-    { T.extends = Nothing,
-      T.compilerOptions = Nothing,
+    { T.compilerOptions = Nothing,
       T.include = Nothing,
       T.exclude = Nothing,
       T.files = Just [],

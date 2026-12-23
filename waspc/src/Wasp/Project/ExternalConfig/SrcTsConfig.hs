@@ -31,8 +31,7 @@ parseAndValidateSrcTsConfig = parseAndValidateTsConfigFile srcTsConfigValidator
 srcTsConfigValidator :: V.Validator T.TsConfig
 srcTsConfigValidator =
   V.all
-    [ sdkImportAliasValidator,
-      V.inField ("include", T.include) $ V.required $ V.containsAll ["src", ".wasp/out/types/app"],
+    [ V.inField ("include", T.include) $ V.required $ V.containsAll ["src", ".wasp/out/types/app"],
       V.inField ("exclude", T.exclude) $ V.required $ V.containsAll [waspTsFilesGlob],
       V.inField ("compilerOptions", T.compilerOptions) $ V.required compilerOptionsValidator
     ]
@@ -40,7 +39,8 @@ srcTsConfigValidator =
     compilerOptionsValidator :: V.Validator T.CompilerOptions
     compilerOptionsValidator =
       V.all
-        [ -- Since Wasp ends up bundling the user code, the module options must
+        [ sdkImportAliasValidator,
+          -- Since Wasp ends up bundling the user code, the module options must
           -- stay bundler-friendly. `esnext` also rejects CommonJS import syntax
           -- that would end up as an unresolved `require` in the ESM bundle.
           V.inField ("module", T._module) $ V.eqJust "esnext",
