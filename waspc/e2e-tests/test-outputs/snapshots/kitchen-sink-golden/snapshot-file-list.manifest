@@ -964,8 +964,9 @@ wasp-app/migrations/20261201113921_add_mcp_scopes/migration.sql
 wasp-app/migrations/20261201114626_add_mcp_connections/migration.sql
 wasp-app/migrations/20261201115657_add_mcp_pending_actions/migration.sql
 wasp-app/migrations/migration_lock.toml
-wasp-app/package-lock.json
 wasp-app/package.json
+wasp-app/pnpm-lock.yaml
+wasp-app/pnpm-workspace.yaml
 wasp-app/public/.gitkeep
 wasp-app/public/favicon.ico
 wasp-app/public/manifest.json

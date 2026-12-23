@@ -7,7 +7,7 @@ import ShellCommands
     createFileInWaspProjectDir,
     createSnapshotWaspProjectFromMinimalStarter,
     inSnapshotWaspProjectDir,
-    installOptionalFeaturePackagesCommand,
+    installOptionalFeaturePackages,
     replaceMainWaspTsFile,
     waspCliCompile,
   )
@@ -36,7 +36,7 @@ waspMcpSnapshotTest =
           createFileInWaspProjectDir [relfile|src/mcp/ConnectionsPage.tsx|] connectionsPageFile,
           createFileInWaspProjectDir [relfile|src/mcp/ConfirmPage.tsx|] confirmPageFile,
           createFileInWaspProjectDir [relfile|src/auth/AuthPages.tsx|] authPagesFile,
-          return $ installOptionalFeaturePackagesCommand [authFeature, mcpFeature],
+          installOptionalFeaturePackages [authFeature, mcpFeature],
           waspCliCompile
         ]
     ]

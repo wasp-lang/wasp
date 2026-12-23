@@ -33,14 +33,6 @@ jobs:
       - name: Install node dependencies
         run: pnpm install --filter starters-e2e-tests... && pnpm --filter @wasp/wasp-app-runner run build
 
-      # The other package managers come with the tools set up above.
-      - name: Install Bun
-        if: matrix.package-manager == 'bun'
-        run:
-          # zizmor: ignore[adhoc-packages]
-          |
-          npm install --global bun@1.4.5
-
       - name: Run starters e2e tests
         working-directory: waspc/starters-e2e-tests
         env:

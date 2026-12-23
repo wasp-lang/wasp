@@ -1,6 +1,6 @@
 module Tests.WaspCleanTest (waspCleanTest) where
 
-import ShellCommands (ShellCommand, createTestWaspProject, inTestWaspProjectDir, npmInstall, waspCliClean, waspCliCompile)
+import ShellCommands (ShellCommand, createTestWaspProject, inTestWaspProjectDir, installDependencies, waspCliClean, waspCliCompile)
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 
@@ -35,13 +35,13 @@ waspCleanTest =
             ]
         ),
       TestCase
-        "compile-succeeds-after-clean-and-npm-install"
+        "compile-succeeds-after-clean-and-install"
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir
                 [ waspCliCompile,
                   waspCliClean,
-                  npmInstall,
+                  installDependencies,
                   waspCliCompile
                 ]
             ]
