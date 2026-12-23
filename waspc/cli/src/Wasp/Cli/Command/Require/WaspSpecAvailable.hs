@@ -14,7 +14,7 @@ import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), tryGettingInstalledPackageVersion)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
-import Wasp.Util.TextStyle (styleCode)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 import Wasp.Version qualified as WV
 
 -- | Require that the @wasp/spec package is available in node_modules and that
@@ -41,15 +41,15 @@ instance Requirable WaspSpecAvailable where
         singleProblemError
           "Outdated Wasp spec package"
           $ "Wasp's spec package is now called "
-            ++ styleCode "@wasp/spec"
+            ++ styleLiteral "@wasp/spec"
             ++ ". In your "
-            ++ styleCode "package.json"
+            ++ styleLiteral "package.json"
             ++ ", rename the "
-            ++ styleCode legacyWaspSpecPackageName
+            ++ styleLiteral legacyWaspSpecPackageName
             ++ " dependency to "
-            ++ styleCode "@wasp/spec"
+            ++ styleLiteral "@wasp/spec"
             ++ " and update your imports from "
-            ++ styleCode legacyWaspSpecPackageName
+            ++ styleLiteral legacyWaspSpecPackageName
             ++ ". Then run "
             ++ styleCode "wasp install"
             ++ "."
