@@ -508,7 +508,11 @@ Here's an example of how you can refresh the access token for Google OAuth:
     import { google } from 'wasp/server/auth'
 
     export const onAfterLogin = async ({ oauth }) => {
-      if (oauth.providerName === 'google' && oauth.tokens.refreshToken !== null) {
+      if (
+        oauth &&
+        oauth.providerName === 'google' &&
+        oauth.tokens.refreshToken !== null
+      ) {
         const newTokens = await google.oAuthClient.refreshAccessToken(
           oauth.tokens.refreshToken
         )
@@ -524,7 +528,11 @@ Here's an example of how you can refresh the access token for Google OAuth:
     import { google } from 'wasp/server/auth'
 
     export const onAfterLogin: OnAfterLoginHook = async ({ oauth }) => {
-      if (oauth.providerName === 'google' && oauth.tokens.refreshToken !== null) {
+      if (
+        oauth &&
+        oauth.providerName === 'google' &&
+        oauth.tokens.refreshToken !== null
+      ) {
         const newTokens = await google.oAuthClient.refreshAccessToken(
           oauth.tokens.refreshToken
         )
