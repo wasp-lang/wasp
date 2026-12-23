@@ -37,10 +37,7 @@ data Console = Console
 newConsoleViaShell :: Shell -> OutputStream -> Console
 newConsoleViaShell shell messageStream =
   Console
-    { reporter =
-        if Shell.canShowLiveLine shell messageStream
-          then makeLiveLineReporter shell messageStream
-          else makeLineByLineReporter shell messageStream,
+    { reporter = maybe (makeLineByLineReporter shell messageStream) makeLiveLineReporter $ Shell.getLiveTerminal shell messageStream,
       writeRawOutput = Shell.write shell,
       prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell messageStream,
       isMessageOutputATerminal = Shell.isTerminal shell messageStream,
