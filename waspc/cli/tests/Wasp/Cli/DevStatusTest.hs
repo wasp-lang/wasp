@@ -1,9 +1,13 @@
+{-# LANGUAGE DuplicateRecordFields #-}
+
 module Wasp.Cli.DevStatusTest where
 
 import Control.Exception (ErrorCall (..), try)
 import Data.Aeson qualified as Aeson
+import Data.Maybe (fromJust)
 import Data.Time.Calendar (fromGregorian)
 import Data.Time.Clock (UTCTime (..), addUTCTime)
+import Network.URI (parseURI)
 import StrongPath qualified as SP
 import System.Exit (ExitCode (..))
 import Test.Hspec
@@ -12,7 +16,9 @@ import Wasp.Cli.DevStatus.Internal
     DevStatus (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
+    DevUrls (..),
     GeneratedAppStatus (..),
+    applyEvent,
     isServerUpToDate,
     makeInitialDevStatus,
     readDevStatusFile,
@@ -32,7 +38,7 @@ spec_DevStatus = do
   describe "DevStatus JSON roundtrip" $
     mapM_
       ( \serverStatus -> it (show serverStatus) $ do
-          let devStatus = initialDevStatus {server = serverStatus}
+          let devStatus = devStatusWith Compiling serverStatus
           Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
       )
       [ ServerRunning compileTime,
@@ -54,6 +60,30 @@ spec_DevStatus = do
       isServerUpToDate (devStatusWith Compiling $ ServerRunning compileTime) `shouldBe` False
     it "is false while the server is updating" $
       isServerUpToDate (devStatusWith (UpToDate InitialCompile) ServerUpdating) `shouldBe` False
+
+  describe "applyEvent" $ do
+    it "updates dev URLs on DevUrlsUpdated" $
+      applyEvent (DevUrlsUpdated devUrls) initialDevStatus
+        `shouldBe` initialDevStatus {urls = Just devUrls}
+
+    it "transitions generatedApp across compile events" $ do
+      let upToDateStatus = applyEvent InitialCompileSucceeded initialDevStatus
+      upToDateStatus `shouldBe` initialDevStatus {generatedApp = UpToDate InitialCompile}
+      applyEvent CompileStarted upToDateStatus `shouldBe` initialDevStatus {generatedApp = Compiling}
+      applyEvent (RecompileSucceeded compileTime DbUpToDate) initialDevStatus
+        `shouldBe` initialDevStatus
+          { generatedApp = UpToDate $ RecompiledAt compileTime,
+            database = Just DbUpToDate
+          }
+      applyEvent CompileFailed upToDateStatus `shouldBe` initialDevStatus {generatedApp = CompilationFailed}
+
+    it "updates server on ServerStatusChanged" $
+      applyEvent (ServerStatusChanged $ ServerRunning compileTime) initialDevStatus
+        `shouldBe` devStatusWith Compiling (ServerRunning compileTime)
+
+    it "updates database on DbMigrationChecked" $
+      applyEvent (DbMigrationChecked DbUpToDate) initialDevStatus
+        `shouldBe` initialDevStatus {database = Just DbUpToDate}
 
   describe "withDevStatusReportingInDir" $ do
     it "writes the initial dev status file" $
@@ -114,10 +144,21 @@ spec_DevStatus = do
   where
     testPid = 42
     initialDevStatus = makeInitialDevStatus testPid
+    devUrls =
+      DevUrls
+        { client = fromJust $ parseURI "http://localhost:3000",
+          server = fromJust $ parseURI "http://localhost:3001"
+        }
     compileTime = UTCTime (fromGregorian 2026 1 1) 0
     laterCompileTime = addUTCTime 1 compileTime
     devStatusWith generatedApp serverStatus =
-      initialDevStatus {generatedApp, server = serverStatus}
+      DevStatus
+        { pid = testPid,
+          urls = Nothing,
+          generatedApp,
+          server = serverStatus,
+          database = Nothing
+        }
 
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withLockedWaspProjectDir action =
