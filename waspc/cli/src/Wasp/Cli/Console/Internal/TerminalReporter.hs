@@ -20,8 +20,8 @@ makeTerminalReporter shell messageStream = Reporter {send = Shell.writeLine shel
 renderMessage :: Msg.Message -> String
 renderMessage = \case
   Msg.Info text -> text
-  Msg.Start text -> "▶ " ++ text
-  Msg.Success text -> TextStyle.styleSuccess "✔ DONE" ++ " " ++ text
+  Msg.TaskStarted text -> "▶ " ++ text
+  Msg.TaskSucceeded text -> TextStyle.styleSuccess "✔ DONE" ++ " " ++ text
   Msg.Failure headline details -> renderLabeledMessage errorLabel headline details
   Msg.Warning headline details -> renderLabeledMessage warningLabel headline details
   where

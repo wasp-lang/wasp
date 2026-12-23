@@ -18,7 +18,7 @@ newtype Reporter = Reporter
 -- of its own, and its error passes on unchanged.
 runTaskWithStatusReport :: (MonadIO m) => Reporter -> String -> m a -> m a
 runTaskWithStatusReport reporter taskText task = do
-  liftIO $ reporter.send $ Msg.Start taskText
+  liftIO $ reporter.send $ Msg.TaskStarted taskText
   result <- task
-  liftIO $ reporter.send $ Msg.Success taskText
+  liftIO $ reporter.send $ Msg.TaskSucceeded taskText
   return result
