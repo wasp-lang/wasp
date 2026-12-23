@@ -37,6 +37,7 @@ renderTaskMessage :: Msg.TaskMessage -> String
 renderTaskMessage = \case
   Msg.TaskStarted text -> "▶ " ++ text
   Msg.TaskSucceeded text -> TextStyle.styleSuccess "✔ DONE" ++ " " ++ text
+  Msg.TaskFailed text -> TextStyle.styleError "✖ FAILED" ++ " " ++ text
 
 renderLabeledMessage :: String -> String -> String -> String
 renderLabeledMessage label headline details =

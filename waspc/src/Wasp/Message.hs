@@ -22,3 +22,4 @@ data Message
 data TaskMessage
   = TaskStarted String
   | TaskSucceeded String
+  | TaskFailed String

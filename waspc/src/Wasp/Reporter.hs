@@ -4,7 +4,10 @@ module Wasp.Reporter
   )
 where
 
+import Control.Exception (SomeAsyncException, fromException)
+import Control.Monad.Catch (ExitCase (..), MonadMask, generalBracket)
 import Control.Monad.IO.Class (MonadIO, liftIO)
+import Data.Maybe (isJust)
 import Wasp.Message qualified as Msg
 
 -- | How Wasp says things to the user.
@@ -14,11 +17,20 @@ newtype Reporter = Reporter
 
 -- | Runs a step of work and tells the user how it goes. It takes the text
 -- that says what the step does (e.g. "Building the SDK"), and shows it when
--- the step starts and again when it succeeds. A step that fails says nothing
--- of its own, and its error passes on unchanged.
-runTaskWithStatusReport :: (MonadIO m) => Reporter -> String -> m a -> m a
-runTaskWithStatusReport reporter taskText task = do
-  liftIO $ reporter.send $ Msg.Task $ Msg.TaskStarted taskText
-  result <- task
-  liftIO $ reporter.send $ Msg.Task $ Msg.TaskSucceeded taskText
-  return result
+-- the step starts and again when it succeeds or fails. A failed step is one
+-- that throws, in @m@ or as an exception. Its error passes on unchanged.
+runTaskWithStatusReport :: (MonadIO m, MonadMask m) => Reporter -> String -> m a -> m a
+runTaskWithStatusReport reporter taskText task =
+  fst
+    <$> generalBracket
+      (liftIO $ reporter.send $ Msg.Task $ Msg.TaskStarted taskText)
+      (\_ taskExitCase -> liftIO $ reportTaskEnd taskExitCase)
+      (const task)
+  where
+    reportTaskEnd :: ExitCase a -> IO ()
+    reportTaskEnd = \case
+      ExitCaseSuccess _ -> reporter.send $ Msg.Task $ Msg.TaskSucceeded taskText
+      ExitCaseException exception
+        -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
+        | isJust (fromException exception :: Maybe SomeAsyncException) -> return ()
+      _failed -> reporter.send $ Msg.Task $ Msg.TaskFailed taskText

@@ -20,6 +20,10 @@ spec_renderMessage = do
       renderWithoutStyles (Msg.Task $ Msg.TaskSucceeded "Compiling the project")
         `shouldBe` "✔ DONE Compiling the project"
 
+    it "marks a failed task as failed" $ do
+      renderWithoutStyles (Msg.Task $ Msg.TaskFailed "Building the SDK")
+        `shouldBe` "✖ FAILED Building the SDK"
+
     it "labels an error and indents its details" $ do
       renderWithoutStyles (Msg.Failure "Cannot connect to the database" "It needs to be running.\nStart it first.")
         `shouldBe` "!  ERROR  Cannot connect to the database\n  It needs to be running.\n  Start it first."

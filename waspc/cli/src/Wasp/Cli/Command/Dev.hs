@@ -184,7 +184,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
             compileWarnings
             CompilationFailed
             ServerGenerator.Start.FailedCompile
-          -- Ends the task without its success text.
+          -- Ends the task as a failed one.
           throwError ()
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
