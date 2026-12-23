@@ -37,6 +37,7 @@ import Wasp.Project.Common
     tsConfigPaths,
     userPackageJsonInWaspProjectDir,
   )
+import Wasp.Reporter (Reporter)
 import Wasp.Util.IO (copyDirectory, copyFile, doesDirectoryExist, removeDirectory)
 import Wasp.Util.Json (updateJsonFile)
 import Wasp.Util.TextStyle (styleLiteral)
@@ -64,7 +65,7 @@ build = ProjectLock.acquireExclusive $ do
 
   console <- getConsole
   runTaskC "Building wasp project" $ do
-    (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
+    (warnings, errors) <- liftIO $ buildIO console.reporter waspProjectDir buildDir
     addWarnings warnings
     unless (null errors) $ throwError $ makeCompileError errors
 
@@ -137,16 +138,16 @@ build = ProjectLock.acquireExclusive $ do
     waspSpecPackageName = getInstallablePackageName WaspSpecPackage
 
 buildIO ::
-  Console ->
+  Reporter ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir GeneratedAppDir) ->
   IO ([CompileWarning], [CompileError])
-buildIO console waspProjectDir buildDir = compileResultWarningsAndErrors <$> compileIOWithOptions options waspProjectDir buildDir
+buildIO reporter waspProjectDir buildDir = compileResultWarningsAndErrors <$> compileIOWithOptions options waspProjectDir buildDir
   where
     options =
       CompileOptions
         { waspProjectDir,
           buildType = BuildType.Production,
-          reporter = console.reporter,
+          reporter,
           setupGoals = allSetupGoals
         }

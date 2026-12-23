@@ -154,7 +154,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
   where
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
       recompileResult <- runTaskWithEndDescription console.reporter "Recompiling on file change" describeRecompileEnd $ runExceptT $ do
-        compileResult <- liftIO $ compileIO console waspProjectDir outDir
+        compileResult <- liftIO $ compileIO console.reporter waspProjectDir outDir
         let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
         case compileResult.compileOutcome of
           Right appSpec -> do

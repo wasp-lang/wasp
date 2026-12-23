@@ -54,7 +54,7 @@ compile = do
   InWaspProject waspProjectDir <- require
   WaspSpecAvailable <- require
   console <- getConsole
-  compileWithOptions $ defaultCompileOptions console waspProjectDir
+  compileWithOptions $ defaultCompileOptions console.reporter waspProjectDir
 
 -- | Compiles Wasp project that the current working directory is part of.
 -- Does all the steps, from analysis to generation, and at the end writes generated code
@@ -106,12 +106,12 @@ reportErrorsIfAny = reportErrors
 -- | Compiles Wasp source code in waspProjectDir directory and generates a project
 --   in given outDir directory.
 compileIO ::
-  Console ->
+  Reporter ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   IO CompileResult
-compileIO console waspProjectDir outDir =
-  compileIOWithOptions (defaultCompileOptions console waspProjectDir) waspProjectDir outDir
+compileIO reporter waspProjectDir outDir =
+  compileIOWithOptions (defaultCompileOptions reporter waspProjectDir) waspProjectDir outDir
 
 compileIOWithOptions ::
   CompileOptions ->
@@ -121,12 +121,12 @@ compileIOWithOptions ::
 compileIOWithOptions options waspProjectDir outDir =
   Wasp.Project.compile waspProjectDir outDir options
 
-defaultCompileOptions :: Console -> Path' Abs (Dir WaspProjectDir) -> CompileOptions
-defaultCompileOptions console waspProjectDir =
+defaultCompileOptions :: Reporter -> Path' Abs (Dir WaspProjectDir) -> CompileOptions
+defaultCompileOptions reporter waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
-      reporter = console.reporter,
+      reporter,
       setupGoals = allSetupGoals
     }
 
@@ -136,7 +136,7 @@ withSetupGoals goals options = options {setupGoals = goals}
 analyze :: Path' Abs (Dir WaspProjectDir) -> Command AS.AppSpec
 analyze waspProjectDir = do
   console <- getConsole
-  analyzeWithOptions waspProjectDir $ defaultCompileOptions console waspProjectDir
+  analyzeWithOptions waspProjectDir $ defaultCompileOptions console.reporter waspProjectDir
 
 -- | Analyzes Wasp project that the current working directory is a part of and returns
 -- AppSpec. So same like compilation, but it stops before any code generation.
