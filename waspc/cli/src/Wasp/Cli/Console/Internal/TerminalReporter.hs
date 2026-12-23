@@ -25,8 +25,8 @@ renderMessage = \case
   Msg.Failure headline details -> renderLabeledMessage errorLabel headline details
   Msg.Warning headline details -> renderLabeledMessage warningLabel headline details
   where
-    errorLabel = renderLabel TextStyle.styleError styleErrorLabel "ERROR"
-    warningLabel = renderLabel TextStyle.styleWarning styleWarningLabel "WARNING"
+    errorLabel = renderProblemLabel TextStyle.styleError styleErrorLabel "ERROR"
+    warningLabel = renderProblemLabel TextStyle.styleWarning styleWarningLabel "WARNING"
 
     styleErrorLabel = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, TextStyle.Red]
     styleWarningLabel = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, TextStyle.Yellow]
@@ -38,8 +38,8 @@ renderLabeledMessage label headline details =
     trimmedDetails = dropWhileEnd isSpace details
 
 -- | The label stands on a colored background.
-renderLabel :: (String -> String) -> (String -> String) -> String -> String
-renderLabel styleSymbol styleLabel labelName = styleSymbol labelSymbol ++ " " ++ styleLabel (" " ++ labelName ++ " ")
+renderProblemLabel :: (String -> String) -> (String -> String) -> String -> String
+renderProblemLabel styleSymbol styleLabel labelName = styleSymbol problemLabelSymbol ++ " " ++ styleLabel (" " ++ labelName ++ " ")
 
-labelSymbol :: String
-labelSymbol = "!"
+problemLabelSymbol :: String
+problemLabelSymbol = "!"
