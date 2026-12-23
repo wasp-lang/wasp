@@ -147,8 +147,8 @@ validateUserEntity spec =
         userEntity = AS.resolveRef spec auth.userEntity
         userEntityName = Entity.getName userEntity
 
-        userEntityMissingIdFieldError = GenericValidationError $ "Entity " ++ styleLiteral userEntityName ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute)"
-        userEntityIdFieldMissingDefaultAttrError = GenericValidationError $ "Entity " ++ styleLiteral userEntityName ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute) with a default value"
+        userEntityMissingIdFieldError = GenericValidationError $ "Entity " ++ styleCode userEntityName ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute)"
+        userEntityIdFieldMissingDefaultAttrError = GenericValidationError $ "Entity " ++ styleCode userEntityName ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute) with a default value"
 
 validateAppAuthIsSetIfAnyPageRequiresAuth :: AppSpec -> [ValidationError]
 validateAppAuthIsSetIfAnyPageRequiresAuth spec =
@@ -201,7 +201,7 @@ validateApiRoutesAreUnique :: AppSpec -> [ValidationError]
 validateApiRoutesAreUnique spec =
   if null groupsOfConflictingRoutes
     then []
-    else [GenericValidationError $ styleLiteral "api" ++ " routes must be unique. Duplicates: " ++ intercalate ", " (describeRoutes <$> groupsOfConflictingRoutes)]
+    else [GenericValidationError $ styleCode "api" ++ " routes must be unique. Duplicates: " ++ intercalate ", " (describeRoutes <$> groupsOfConflictingRoutes)]
   where
     apiRoutes = AS.Api.httpRoute <$> AS.getApis spec
     groupsOfConflictingRoutes = filter ((> 1) . length) (groupBy routesHaveConflictingDefinitions $ sortBy routeComparator apiRoutes)
@@ -224,7 +224,7 @@ validateApiNamespacePathsAreUnique :: AppSpec -> [ValidationError]
 validateApiNamespacePathsAreUnique spec =
   if null duplicatePaths
     then []
-    else [GenericValidationError $ styleLiteral "apiNamespace" ++ " paths must be unique. Duplicates: " ++ intercalate ", " (map styleLiteral duplicatePaths)]
+    else [GenericValidationError $ styleCode "apiNamespace" ++ " paths must be unique. Duplicates: " ++ intercalate ", " (map styleLiteral duplicatePaths)]
   where
     namespacePaths = AS.ApiNamespace.path <$> AS.getApiNamespaces spec
     duplicatePaths = findDuplicateElems namespacePaths
@@ -243,15 +243,15 @@ validateOperationEntitiesAreUnique spec =
               ++ " lists the same entity more than once in its "
               ++ styleCode "entities"
               ++ " list: "
-              ++ intercalate ", " (map styleLiteral duplicateEntityNames)
+              ++ intercalate ", " (map styleCode duplicateEntityNames)
               ++ ". Please remove the duplicate entity references."
         ]
       where
         entityNames = maybe [] (map AS.refName) (AS.Operation.getEntities operation)
 
     describeOperation :: AS.Operation.Operation -> String
-    describeOperation (AS.Operation.QueryOp query) = "query " ++ styleLiteral query.name
-    describeOperation (AS.Operation.ActionOp action) = "action " ++ styleLiteral action.name
+    describeOperation (AS.Operation.QueryOp query) = "query " ++ styleCode query.name
+    describeOperation (AS.Operation.ActionOp action) = "action " ++ styleCode action.name
 
 {- ORMOLU_DISABLE -}
 -- *** MAKE SURE TO UPDATE: Unit tests in `AppSpec.ValidTest` module named "duplicate declarations validation"
@@ -277,9 +277,9 @@ validateUniqueDeclarationNames spec =
         [ GenericValidationError $
             "There are duplicate "
               ++ declTypeName
-              ++ " declarations with name '"
-              ++ firstDuplicateDeclName
-              ++ "'."
+              ++ " declarations with name "
+              ++ styleCode firstDuplicateDeclName
+              ++ "."
         ]
       where
         duplicateDeclNames :: [String]
