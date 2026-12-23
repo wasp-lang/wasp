@@ -134,7 +134,7 @@ spec_concatPrefixAndText = do
 
 spec_alignColumns :: Spec
 spec_alignColumns = do
-  it "aligns cells into columns and drops trailing whitespace" $
+  it "aligns cells into columns" $
     alignColumns
       [ ["/", "HomeRoute", ""],
         ["/login", "LoginRoute", "[auth]"]
@@ -144,13 +144,23 @@ spec_alignColumns = do
   it "expands multi-line cells and measures width per line" $
     alignColumns
       [ ["#", "Message"],
-        ["1", "Line 1\n  Line 2"],
+        ["1", "Line 1\nLine 2"],
         ["2", "End"]
       ]
-      `shouldBe` [ "#  Message ",
-                   "1  Line 1  ",
-                   "     Line 2",
-                   "2  End     "
+      `shouldBe` [ "#  Message",
+                   "1  Line 1 ",
+                   "   Line 2 ",
+                   "2  End    "
+                 ]
+
+  it "preserves leading indentation inside multi-line cells" $
+    alignColumns
+      [ ["#", "Message"],
+        ["1", "Error:\n  at line 3"]
+      ]
+      `shouldBe` [ "#  Message    ",
+                   "1  Error:     ",
+                   "     at line 3"
                  ]
 
   it "preserves empty cells" $
@@ -170,6 +180,15 @@ spec_leftPad = do
     it "not modify the list if it is already long enough" $ do
       leftPad ' ' 5 "hihih" `shouldBe` "hihih"
       leftPad ' ' 5 "hihihi" `shouldBe` "hihihi"
+
+spec_rightPad :: Spec
+spec_rightPad = do
+  describe "rightPad should" $ do
+    it "pad the list if it is shorter than desired length" $ do
+      rightPad ' ' 5 "hi" `shouldBe` "hi   "
+    it "not modify the list if it is already long enough" $ do
+      rightPad ' ' 5 "hihih" `shouldBe` "hihih"
+      rightPad ' ' 5 "hihihi" `shouldBe` "hihihi"
 
 spec_insertAt :: Spec
 spec_insertAt = do

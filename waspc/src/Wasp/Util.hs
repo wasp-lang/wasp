@@ -19,6 +19,7 @@ module Wasp.Util
     alignColumns,
     insertAt,
     leftPad,
+    rightPad,
     trim,
     wrapString,
     zipMaps,
@@ -187,33 +188,55 @@ concatPrefixAndText :: String -> String -> String
 concatPrefixAndText prefix text =
   if length (lines text) <= 1 then prefix ++ text else prefix ++ "\n" ++ indent 2 text
 
--- | Given a table (list of list of strings), computes the maximum width of each
--- column and pads each cell so that the column has the same width in every row.
+-- | Formats a table (list of rows of cells) so every column is padded to its
+-- widest line. Cells containing newlines expand into multiple output rows.
+--
+-- __Example__
+--
+-- @
+-- alignColumns
+--   [ ["#", "Message"],
+--     ["1", "Line 1\nLine 2"],
+--     ["2", "End"]
+--   ]
+-- -- [ "#  Message",
+-- --   "1  Line 1 ",
+-- --   "   Line 2 ",
+-- --   "2  End    "
+-- -- ]
+-- @
 alignColumns :: [[String]] -> [String]
-alignColumns rows = renderRow <$> expandedRows
+alignColumns rows = map renderRow singleLineRows
   where
-    expandedRows = concatMap expandRow rows
-    renderRow = intercalate "  " . zipWith padToWidth columnWidths
-    padToWidth width cell = cell ++ replicate (width - length cell) ' '
-    columnWidths = map (maximum . map length) $ transpose expandedRows
+    singleLineRows = concatMap splitMultilineRow rows
+    columnWidths = map (maximum . map length) $ transpose singleLineRows
 
-    expandRow :: [String] -> [[String]]
-    expandRow [] = [[]]
-    expandRow cells =
-      let splitCells = map cellLines cells
-          rowHeight = maximum $ map length splitCells
-          padLines ls = ls ++ replicate (rowHeight - length ls) ""
-       in transpose $ map padLines splitCells
+    renderRow :: [String] -> String
+    renderRow = intercalate "  " . zipWith (rightPad ' ') columnWidths
 
-    cellLines :: String -> [String]
-    cellLines "" = [""]
-    cellLines s = lines s
+    splitMultilineRow :: [String] -> [[String]]
+    splitMultilineRow [] = [[]]
+    splitMultilineRow cells = transpose $ map (rightPad "" rowHeight) cellLines
+      where
+        cellLines = map splitCellLines cells
+        rowHeight = maximum $ map length cellLines
+
+    -- `lines ""` returns `[]`, which would drop an empty cell when transposing.
+    splitCellLines :: String -> [String]
+    splitCellLines "" = [""]
+    splitCellLines cell = lines cell
 
 -- | Adds given element to the start of the given list until the list is of specified length.
 -- leftPad ' ' 4 "hi" == "  hi"
 -- leftPad ' ' 4 "hihihi" == "hihihi"
 leftPad :: a -> Int -> [a] -> [a]
 leftPad padElem n list = replicate (max 0 (n - length list)) padElem ++ list
+
+-- | Adds given element to the end of the given list until the list is of specified length.
+-- rightPad ' ' 4 "hi" == "hi  "
+-- rightPad ' ' 4 "hihihi" == "hihihi"
+rightPad :: a -> Int -> [a] -> [a]
+rightPad padElem n list = list ++ replicate (max 0 (n - length list)) padElem
 
 -- | Inserts a given @theInsert@ list into the given @host@ list so that @theInsert@
 -- starts at index @idx@ in the @host@.
