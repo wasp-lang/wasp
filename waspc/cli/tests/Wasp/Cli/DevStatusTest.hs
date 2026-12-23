@@ -9,6 +9,8 @@ import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Cli.DevStatus.Internal
   ( CompileVersion (..),
+    DevStatus (..),
+    DevStatusEvent (..),
     DevStatusReporter (..),
     GeneratedAppStatus (..),
     isServerUpToDate,
@@ -16,9 +18,6 @@ import Wasp.Cli.DevStatus.Internal
     readDevStatusFile,
     readDevStatusInDir,
     removeDevStatusFile,
-    setCompileSucceeded,
-    setGeneratedAppStatus,
-    setServerStatus,
     withDevStatusReportingInDir,
     writeDevStatusFile,
   )
@@ -33,7 +32,7 @@ spec_DevStatus = do
   describe "DevStatus JSON roundtrip" $
     mapM_
       ( \serverStatus -> it (show serverStatus) $ do
-          let devStatus = setServerStatus serverStatus initialDevStatus
+          let devStatus = initialDevStatus {server = serverStatus}
           Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
       )
       [ ServerRunning compileTime,
@@ -77,31 +76,35 @@ spec_DevStatus = do
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        let staleStatus = setGeneratedAppStatus (UpToDate InitialCompile) $ makeInitialDevStatus 999
+        let staleStatus = (makeInitialDevStatus 999) {generatedApp = UpToDate InitialCompile}
         writeDevStatusFile waspProjectDir staleStatus
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
-  describe "recordGeneratedAppStatus" $ do
+  describe "recordEvent" $ do
     it "rewrites the file with the updated dev status" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
-          devStatusReporter.recordGeneratedAppStatus (UpToDate InitialCompile)
-          readDevStatusFile waspProjectDir `shouldReturn` Just (setGeneratedAppStatus (UpToDate InitialCompile) initialDevStatus)
+          devStatusReporter.recordEvent InitialCompileSucceeded
+          readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus {generatedApp = UpToDate InitialCompile}
 
     it "doesn't rewrite the file when the dev status doesn't change" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
           removeDevStatusFile waspProjectDir
-          devStatusReporter.recordGeneratedAppStatus Compiling
+          devStatusReporter.recordEvent CompileStarted
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
-  describe "recordCompileSucceeded" $ do
-    it "updates both generatedApp and database in one write" $
+    it "updates both generatedApp and database in one write on RecompileSucceeded" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
-          devStatusReporter.recordCompileSucceeded compileTime DbUpToDate
-          readDevStatusFile waspProjectDir `shouldReturn` Just (setCompileSucceeded compileTime DbUpToDate initialDevStatus)
+          devStatusReporter.recordEvent $ RecompileSucceeded compileTime DbUpToDate
+          let expectedStatus =
+                initialDevStatus
+                  { generatedApp = UpToDate $ RecompiledAt compileTime,
+                    database = Just DbUpToDate
+                  }
+          readDevStatusFile waspProjectDir `shouldReturn` Just expectedStatus
 
   describe "readDevStatusInDir" $ do
     it "returns Nothing when no lock is held, even if a stale status file exists" $
@@ -114,7 +117,7 @@ spec_DevStatus = do
     compileTime = UTCTime (fromGregorian 2026 1 1) 0
     laterCompileTime = addUTCTime 1 compileTime
     devStatusWith generatedApp serverStatus =
-      setServerStatus serverStatus $ setGeneratedAppStatus generatedApp initialDevStatus
+      initialDevStatus {generatedApp, server = serverStatus}
 
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withLockedWaspProjectDir action =
