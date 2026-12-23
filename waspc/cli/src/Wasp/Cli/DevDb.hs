@@ -146,7 +146,7 @@ throwIfDockerIsNotAvailable :: Command ()
 throwIfDockerIsNotAvailable = do
   throwIfExeIsNotAvailable
     "docker"
-    ("To run PostgreSQL dev database, Wasp needs " ++ styleCode "docker" ++ " installed and in PATH.")
+    ("To run PostgreSQL dev database, Wasp needs " ++ styleLiteral "docker" ++ " installed and in " ++ styleLiteral "PATH" ++ ".")
   throwIfDockerDaemonIsNotReachable
   where
     throwIfDockerDaemonIsNotReachable :: Command ()
