@@ -54,7 +54,3 @@ You can do so by setting the `WASP_TELEMETRY_DISABLE` environment variable to an
 ```
 export WASP_TELEMETRY_DISABLE=1
 ```
-
-## Future plans
-
-We don't have this implemented yet, but the next step will be to make telemetry go in two directions -> instead of just sending usage data to us, it will also at the same time check for any messages from our side (e.g. notification about new version of Wasp, or a security notice). [Link to corresponding github issue](https://github.com/wasp-lang/wasp/issues/163).
