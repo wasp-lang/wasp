@@ -11,7 +11,7 @@ where
 
 import Control.Monad (unless)
 import Data.Bifunctor (first)
-import Data.List (find, groupBy, intercalate, sortBy)
+import Data.List (find, groupBy, intercalate, nub, sortBy)
 import Data.Maybe (fromMaybe, isJust, isNothing)
 import Text.Parsec qualified as P
 import Wasp.AppSpec (AppSpec)
@@ -206,7 +206,8 @@ validateApiRoutesAreUnique spec =
     apiRoutes = AS.Api.httpRoute <$> AS.getApis spec
     groupsOfConflictingRoutes = filter ((> 1) . length) (groupBy routesHaveConflictingDefinitions $ sortBy routeComparator apiRoutes)
 
-    describeRoutes = intercalate " and " . map (\(method, path) -> styleLiteral $ show method ++ " " ++ path)
+    -- A route that is declared more than once is named once.
+    describeRoutes = intercalate " and " . map (\(method, path) -> styleLiteral $ show method ++ " " ++ path) . nub
 
     routeComparator :: (AS.Api.HttpMethod, String) -> (AS.Api.HttpMethod, String) -> Ordering
     routeComparator l r | routesHaveConflictingDefinitions l r = EQ
