@@ -15441,6 +15441,57 @@ For the server, we are using Node.js and the battle-tested Express.js framework.
 Each of these pieces is production-ready on its own, and Wasp just makes it easy to connect them together. Keep in mind that Wasp is still considered beta software, so there might be some rough edges here and there.
 
 
+## Migration guides / From 0.27 to 0.28
+
+To install the latest Wasp version, open your terminal and run:
+
+```sh
+npm i -g @wasp/cli@latest
+```
+
+You can install Wasp 0.28 specifically by passing the version to the install script:
+
+```sh
+npm i -g @wasp/cli@0.28
+```
+
+### What's new in 0.28?
+
+### How to migrate?
+
+#### 1. Bump the Wasp version
+
+Update the version field in your Wasp config to `^0.28.0`.
+
+**Before**
+
+```ts title="main.wasp.ts"
+export default app({
+  wasp: { version: "^0.27.0" },
+  // ...
+});
+```
+
+**After**
+
+```ts title="main.wasp.ts"
+export default app({
+  wasp: { version: "^0.28.0" },
+  // ...
+});
+```
+
+And run the following command to update the Wasp libraries in your project:
+
+```bash
+wasp install
+```
+
+#### 2. Enjoy your updated Wasp app
+
+That's it!
+
+
 ## Migration guides / From 0.26 to 0.27
 
 This is one of our bigger migration guides. We're picking up the pace now that [Wasp 1.0 is coming](https://wasp.sh/blog/2026/10/20/wasp-1-0-is-coming), so expect more big changes until we get there.
@@ -15477,7 +15528,7 @@ Wasp now handles errors in one consistent way on the server and the client. They
 
 The server itself answers every failed request, unless a custom error handler you add in `setupFn` answers it first. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
 
-Wasp logs every unexpected error in the same format and says where it happened. The new `server.onError` and `client.onError` functions receive those unexpected errors, so you can send them to an error tracking service. Read more in the [server config](https://wasp.sh/docs/advanced/server-customization/server-config#handling-unexpected-errors) and [client config](https://wasp.sh/docs/advanced/client-customization/client-config#handling-unexpected-errors) docs.
+Wasp logs every unexpected error in the same format and says where it happened. The new `server.onError` and `client.onError` functions receive those unexpected errors, so you can send them to an error tracking service. Read more in the [server config](https://wasp.sh/docs/0.27/advanced/server-customization/server-config#handling-unexpected-errors) and [client config](https://wasp.sh/docs/0.27/advanced/client-customization/client-config#handling-unexpected-errors) docs.
 
 #### No default timeout for Operations
 
@@ -15485,15 +15536,15 @@ Queries, Actions, and the `api` instance from `wasp/client/api` no longer time o
 
 #### MCP server for agents
 
-Your users can now connect agents like Claude, ChatGPT, or Cursor to their account in your app. You choose which Queries and Actions the agents can use, and Wasp runs the MCP server and the login flow for them. This feature is experimental. Read more in the [MCP server docs](https://wasp.sh/docs/advanced/mcp).
+Your users can now connect agents like Claude, ChatGPT, or Cursor to their account in your app. You choose which Queries and Actions the agents can use, and Wasp runs the MCP server and the login flow for them. This feature is experimental. Read more in the [MCP server docs](https://wasp.sh/docs/0.27/advanced/mcp).
 
 #### Server-only Operations
 
-Set `expose: { client: false }` on a Query or an Action to keep it on the server. Wasp then doesn't create an HTTP route for it, so only your server code can call it. Read more in the [Operations docs](https://wasp.sh/docs/features/data/operations/overview#keeping-an-operation-on-the-server).
+Set `expose: { client: false }` on a Query or an Action to keep it on the server. Wasp then doesn't create an HTTP route for it, so only your server code can call it. Read more in the [Operations docs](https://wasp.sh/docs/0.27/features/data/operations/overview#keeping-an-operation-on-the-server).
 
 #### Custom password rules
 
-You can replace Wasp's default password rules with your own Zod schema. Read more in the [auth docs](https://wasp.sh/docs/features/auth/overview#custom-password-rules).
+You can replace Wasp's default password rules with your own Zod schema. Read more in the [auth docs](https://wasp.sh/docs/0.27/features/auth/overview#custom-password-rules).
 
 #### Updated dependencies
 
@@ -15505,7 +15556,7 @@ Automatic CRUD generated Queries and Actions for an entity. We introduced it as 
 
 #### Wasp DevTools
 
-Wasp now adds panels to [Vite DevTools](https://devtools.vite.dev/) during `wasp dev`, so you can open Wasp Studio and Prisma Studio right inside your app. New projects have them enabled. To enable them in an existing project, add `waspDevTools()` to your Vite config, as shown in the [Vite DevTools docs](https://wasp.sh/docs/advanced/client-customization/custom-vite-config#vite-devtools).
+Wasp now adds panels to [Vite DevTools](https://devtools.vite.dev/) during `wasp dev`, so you can open Wasp Studio and Prisma Studio right inside your app. New projects have them enabled. To enable them in an existing project, add `waspDevTools()` to your Vite config, as shown in the [Vite DevTools docs](https://wasp.sh/docs/0.27/advanced/client-customization/custom-vite-config#vite-devtools).
 
 ### How to migrate?
 
@@ -15640,7 +15691,7 @@ Then replace `@wasp.sh/spec` with `@wasp/spec` in your other `*.wasp.ts` files.
 
 ##### 5. Replace automatic CRUD with Operations {#replace-automatic-crud}
 
-Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](https://wasp.sh/docs/features/data/operations/queries) or [Action](https://wasp.sh/docs/features/data/operations/actions). Follow the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud) to migrate away from it.
+Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](https://wasp.sh/docs/0.27/features/data/operations/queries) or [Action](https://wasp.sh/docs/0.27/features/data/operations/actions). Follow the [Automatic CRUD migration guide](https://wasp.sh/docs/0.27/guides/legacy/crud) to migrate away from it.
 
 ##### 6. Update your AI agent instructions
 
@@ -15733,7 +15784,7 @@ try {
 
 Wasp's error handler now runs after `setupFn`, in place of Express's default one. That means your custom error handler receives every error before Wasp does. Pass the errors you don't want to handle on to Wasp's error handler with `next(error)`.
 
-If you send errors to an error tracking service with a custom error handler, like `Sentry.setupExpressErrorHandler(app)`, it keeps working, but it still only sees failed requests. We recommend the new [`server.onError`](https://wasp.sh/docs/advanced/server-customization/server-config#handling-unexpected-errors) function instead, which also receives the errors that don't come from a request, like the ones from Jobs or the server's startup:
+If you send errors to an error tracking service with a custom error handler, like `Sentry.setupExpressErrorHandler(app)`, it keeps working, but it still only sees failed requests. We recommend the new [`server.onError`](https://wasp.sh/docs/0.27/advanced/server-customization/server-config#handling-unexpected-errors) function instead, which also receives the errors that don't come from a request, like the ones from Jobs or the server's startup:
 
 **Before**
 
@@ -15781,7 +15832,7 @@ export default app({
 
 On the client, `client.onError` also receives the errors that an error tracker can't see on its own, like an error thrown while rendering a page.
 
-If you use Sentry, follow the updated [Sentry guide](https://wasp.sh/docs/guides/integrations/sentry) for the full setup on both sides.
+If you use Sentry, follow the updated [Sentry guide](https://wasp.sh/docs/0.27/guides/integrations/sentry) for the full setup on both sides.
 
 ##### 11. Handle logged-out users as `null`
 
@@ -16039,7 +16090,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    npm test
    ```
 
-Read more in the [testing docs](https://wasp.sh/docs/advanced/testing).
+Read more in the [testing docs](https://wasp.sh/docs/0.27/advanced/testing).
 
 #### Run your app
 
@@ -16070,7 +16121,7 @@ If you deploy with the Dockerfile Wasp generates, your server image moves from `
 
 The Docker image now contains only the files Wasp finds by following the server's imports. The packages Wasp uses work out of the box, but a package you added yourself can miss files if it loads them in a non-standard way. A common case is a package that serves static assets from its own folder (e.g. `swagger-ui-express`), which would fail in production.
 
-List such packages in [`server.traceDeps`](https://wasp.sh/docs/deployment/methods/overview#missing-files-in-the-docker-image) to copy all of their files:
+List such packages in [`server.traceDeps`](https://wasp.sh/docs/0.27/deployment/methods/overview#missing-files-in-the-docker-image) to copy all of their files:
 
 ```ts title="main.wasp.ts"
 export default app({
@@ -16083,7 +16134,7 @@ export default app({
 
 ##### 20. Install Python or OpenSSL if your server code runs them
 
-The generated Dockerfile no longer installs `python3` and `openssl` in the final image, because the Wasp server doesn't use them. If your server code needs them, install them in a [custom Dockerfile](https://wasp.sh/docs/deployment/methods/overview#customizing-the-dockerfile):
+The generated Dockerfile no longer installs `python3` and `openssl` in the final image, because the Wasp server doesn't use them. If your server code needs them, install them in a [custom Dockerfile](https://wasp.sh/docs/0.27/deployment/methods/overview#customizing-the-dockerfile):
 
 ```dockerfile title="Dockerfile"
 RUN apk add --no-cache python3 openssl
@@ -16103,7 +16154,7 @@ COPY --from=server-builder /app/node_modules /app/node_modules
 
 Wasp 0.27 includes the fixes for two security vulnerabilities from 0.26.2, [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) (critical) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5) (high). If you're updating from 0.26.0 or 0.26.1, check in each advisory whether your app was affected.
 
-If it was, updating isn't enough, because it doesn't end sessions or remove login identities that an attacker already created. Once the new version is live in production, follow the rest of the steps in the advisory, together with our guide to [responding to a security incident](https://wasp.sh/docs/guides/security/responding-to-an-incident).
+If it was, updating isn't enough, because it doesn't end sessions or remove login identities that an attacker already created. Once the new version is live in production, follow the rest of the steps in the advisory, together with our guide to [responding to a security incident](https://wasp.sh/docs/0.27/guides/security/responding-to-an-incident).
 
 That's it! Enjoy your updated Wasp app.
 

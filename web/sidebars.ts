@@ -221,6 +221,7 @@ const sidebars: SidebarsConfig = {
           "0.24",
           "0.25",
           "0.26",
+          "0.27",
         ]),
       ],
     },
