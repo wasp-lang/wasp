@@ -6,7 +6,9 @@ module Wasp.Cli.Command
     CommandError (..),
     singleProblemError,
     toolProblemError,
-    reportCommandError,
+    addWarnings,
+    reportWarningsAddedBy,
+    countWarningsAddedBy,
     reportErrors,
     reportWarnings,
 
@@ -37,9 +39,10 @@ import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
 import Control.Monad.Except (ExceptT, runExceptT)
 import Control.Monad.IO.Class (MonadIO, liftIO)
-import Control.Monad.Reader (ReaderT, ask, runReaderT)
+import Control.Monad.Reader (ReaderT, ask, asks, runReaderT)
 import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
+import Data.IORef (IORef, atomicModifyIORef', modifyIORef', newIORef, readIORef)
 import Data.Maybe (mapMaybe)
 import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
@@ -51,20 +54,30 @@ import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
 import Wasp.Util.TextStyle (styleLiteral)
 
-newtype Command a = Command {unCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
+newtype Command a = Command {unCommand :: ReaderT CommandContext (StateT [Requirement] (ExceptT CommandError IO)) a}
   deriving (Functor, Applicative, Monad, MonadIO, MonadError CommandError, MonadThrow, MonadCatch, MonadMask)
 
 instance MonadRetry Command where
   rThreadDelay = liftIO . threadDelay
 
+data CommandContext = CommandContext
+  { console :: Console,
+    -- | The warnings that the command has added and that nobody has reported
+    -- yet. They outlive a failure of the command.
+    unreportedWarningsRef :: IORef [Problem]
+  }
+
 -- | Runs the command and ends the program if it didn't succeed. This is the
--- only place that prints a command's error and picks the exit code.
+-- only place that prints a command's error and picks the exit code. It also
+-- reports the warnings that the command added and nobody has reported yet.
 runCommand :: Console -> Command a -> IO ()
-runCommand console cmd =
-  tryRunningCommand console cmd >>= \case
-    Succeeded -> return ()
+runCommand console cmd = do
+  (commandOutcome, unreportedWarnings) <- tryRunningCommand console cmd
+  case commandOutcome of
+    Succeeded -> reportWarnings console.reporter unreportedWarnings
     Failed cmdError -> do
       reportCommandError console.reporter cmdError
+      reportWarnings console.reporter unreportedWarnings
       exitFailure
     Aborted -> do
       console.reporter.send $ Msg.Info "Aborted."
@@ -89,39 +102,45 @@ runCommandSilently :: Console -> Command a -> IO ()
 runCommandSilently console cmd = void $ tryRunningCommand console cmd
 
 getConsole :: Command Console
-getConsole = Command ask
+getConsole = Command $ asks (.console)
+
+-- | Adds warnings for the user. A command never reports its warnings itself:
+-- 'reportWarningsAddedBy' does it once a part of the command is done, and
+-- 'runCommand' does it for the rest once the command ends.
+addWarnings :: [Problem] -> Command ()
+addWarnings warnings = do
+  context <- Command ask
+  liftIO $ modifyIORef' context.unreportedWarningsRef (++ warnings)
+
+-- | Runs a part of the command and then reports the warnings that it added.
+-- If that part fails, its warnings stay unreported, so that they end up
+-- after the error.
+reportWarningsAddedBy :: Command a -> Command a
+reportWarningsAddedBy commandPart = do
+  context <- Command ask
+  unreportedWarningsCountBefore <- liftIO $ length <$> readIORef context.unreportedWarningsRef
+  result <- commandPart
+  addedWarnings <- liftIO $ atomicModifyIORef' context.unreportedWarningsRef $ splitAt unreportedWarningsCountBefore
+  liftIO $ reportWarnings context.console.reporter addedWarnings
+  return result
 
 -- TODO: What if we want to recognize errors in order to handle them?
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
-data CommandError = CommandError
-  { errors :: ![Problem],
-    -- | The warnings that came up before the command failed. A command
-    -- reports its warnings itself only when it succeeds, so that none is
-    -- reported twice.
-    warnings :: ![Problem]
-  }
+newtype CommandError = CommandError {errors :: [Problem]}
 
 -- | For a command that fails for one reason.
 singleProblemError :: String -> String -> CommandError
 singleProblemError problemHeadline problemDetails =
-  CommandError
-    { errors = [Problem {headline = problemHeadline, details = problemDetails, toolOutput = Nothing}],
-      warnings = []
-    }
+  CommandError {errors = [Problem {headline = problemHeadline, details = problemDetails, toolOutput = Nothing}]}
 
 -- | For a command that fails because a tool that Wasp ran has failed.
 toolProblemError :: String -> ToolOutput -> CommandError
 toolProblemError problemHeadline failedToolOutput =
-  CommandError
-    { errors = [Problem {headline = problemHeadline, details = "", toolOutput = Just failedToolOutput}],
-      warnings = []
-    }
+  CommandError {errors = [Problem {headline = problemHeadline, details = "", toolOutput = Just failedToolOutput}]}
 
--- | Every error and every warning is a message of its own, errors first.
+-- | Every error is a message of its own.
 reportCommandError :: Reporter -> CommandError -> IO ()
-reportCommandError reporter cmdError = do
-  reportErrors reporter cmdError.errors
-  reportWarnings reporter cmdError.warnings
+reportCommandError reporter cmdError = reportErrors reporter cmdError.errors
 
 reportErrors :: Reporter -> [Problem] -> IO ()
 reportErrors reporter = mapM_ $ \reportedError -> reporter.send $ Msg.Failure reportedError.headline reportedError.details reportedError.toolOutput
@@ -159,19 +178,36 @@ require =
       Command $ modify (Requirement req :)
       return req
 
-tryRunningCommand :: Console -> Command a -> IO CommandOutcome
-tryRunningCommand console cmd =
-  (runExceptT (flip evalStateT [] $ flip runReaderT console $ unCommand cmd) >>= either failWith (const $ return Succeeded))
-    `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
-                  E.Handler $ \PromptInputEnded -> return Aborted,
-                  E.Handler $ return . HitInternalError
-                ]
+-- | Runs a part of the command and says how many warnings it added that
+-- nobody has reported yet.
+countWarningsAddedBy :: Command a -> Command (a, Int)
+countWarningsAddedBy commandPart = do
+  context <- Command ask
+  unreportedWarningsCountBefore <- liftIO $ length <$> readIORef context.unreportedWarningsRef
+  result <- commandPart
+  unreportedWarningsCountAfter <- liftIO $ length <$> readIORef context.unreportedWarningsRef
+  return (result, unreportedWarningsCountAfter - unreportedWarningsCountBefore)
+
+-- | Returns how the command ended, and the warnings that it added and nobody
+-- has reported yet.
+tryRunningCommand :: Console -> Command a -> IO (CommandOutcome, [Problem])
+tryRunningCommand console cmd = do
+  unreportedWarningsRef <- newIORef []
+  let context = CommandContext {console, unreportedWarningsRef}
+  commandOutcome <-
+    (runExceptT (flip evalStateT [] $ flip runReaderT context $ unCommand cmd) >>= either failWith (const $ return Succeeded))
+      `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
+                    E.Handler $ \PromptInputEnded -> return Aborted,
+                    E.Handler $ return . HitInternalError
+                  ]
+  unreportedWarnings <- readIORef unreportedWarningsRef
+  return (commandOutcome, unreportedWarnings)
   where
     -- An error's text is lazy, so an internal error hidden in it would only
     -- surface once the text is printed, outside of the handlers above.
     failWith cmdError = E.evaluate $ showProblemsOf cmdError `deepseq` Failed cmdError
     -- 'show' goes through every text of a problem, its tool output included.
-    showProblemsOf cmdError = map show $ cmdError.errors ++ cmdError.warnings
+    showProblemsOf cmdError = map show cmdError.errors
 
 data CommandOutcome
   = Succeeded
