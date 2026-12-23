@@ -1,5 +1,3 @@
-{-# LANGUAGE DuplicateRecordFields #-}
-
 module Wasp.Cli.DevStatusTest where
 
 import Control.Exception (ErrorCall (..), try)
