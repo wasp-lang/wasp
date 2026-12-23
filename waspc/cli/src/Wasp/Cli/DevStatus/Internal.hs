@@ -81,12 +81,12 @@ data DevUrls = DevUrls
 
 data DevStatusReporter = DevStatusReporter
   { recordDevUrls :: DevUrls -> IO (),
-    recordDbMigrationStatus :: DbMigrationStatus -> IO (),
     recordCompileStarted :: IO (),
     recordInitialCompileSucceeded :: [CompileWarning] -> IO (),
     recordRecompileSucceeded :: CompileStartTime -> [CompileWarning] -> DbMigrationStatus -> IO (),
     recordCompileFailed :: [CompileWarning] -> [CompileError] -> IO (),
     recordServerStatus :: ServerStatus -> IO (),
+    recordDbMigrationStatus :: DbMigrationStatus -> IO (),
     claimDevStatus :: IO (Maybe DevStatus)
   }
 
@@ -109,28 +109,24 @@ withDevStatusReportingInDir projectLock waspProjectDir pid action =
             -- overwriting each other's changes, in the value and in the file.
             modifyMVar_ devStatusMVar $ \state -> do
               let updatedState = update state
-              when (latest updatedState /= latest state)
-                $ writeDevStatusFile waspProjectDir
-                $ latest updatedState
+                  updatedDevStatus = latest updatedState
+              when (updatedDevStatus /= latest state) $
+                writeDevStatusFile waspProjectDir updatedDevStatus
               return updatedState
-          updateDevStatus updateStatus = updateState (fmap updateStatus)
-          recordCompileResult updateStatus = updateState (Unclaimed . updateStatus . latest)
-          claimStatus =
-            modifyMVar devStatusMVar $ \state ->
-              let (claimed, updatedState) = claim state
-               in return (updatedState, claimed)
+          updateDevStatus = updateState . fmap
+          publishCompileResult f = updateState (Unclaimed . f . latest)
       action
         DevStatusReporter
           { recordDevUrls = updateDevStatus . setDevUrls,
-            recordDbMigrationStatus = updateDevStatus . setDbMigrationStatus,
             recordCompileStarted = updateDevStatus $ setGeneratedAppStatus Compiling,
-            recordInitialCompileSucceeded = recordCompileResult . setInitialCompileSucceeded,
+            recordInitialCompileSucceeded = publishCompileResult . setInitialCompileSucceeded,
             recordRecompileSucceeded = \compileStartTime warnings dbMigrationStatus ->
-              recordCompileResult $ setRecompileSucceeded compileStartTime warnings dbMigrationStatus,
+              publishCompileResult $ setRecompileSucceeded compileStartTime warnings dbMigrationStatus,
             recordCompileFailed = \warnings errors ->
-              recordCompileResult $ setCompileFailed warnings errors,
+              publishCompileResult $ setCompileFailed warnings errors,
             recordServerStatus = updateDevStatus . setServerStatus,
-            claimDevStatus = claimStatus
+            recordDbMigrationStatus = updateDevStatus . setDbMigrationStatus,
+            claimDevStatus = modifyMVar devStatusMVar (return . claim)
           }
   where
     initialDevStatus = makeInitialDevStatus pid

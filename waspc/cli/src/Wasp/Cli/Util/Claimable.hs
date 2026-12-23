@@ -12,9 +12,9 @@ data Claimable a
   | Claimed a
   deriving (Show, Eq, Functor)
 
-claim :: Claimable a -> (Maybe a, Claimable a)
-claim (Unclaimed x) = (Just x, Claimed x)
-claim (Claimed x) = (Nothing, Claimed x)
+claim :: Claimable a -> (Claimable a, Maybe a)
+claim (Unclaimed x) = (Claimed x, Just x)
+claim (Claimed x) = (Claimed x, Nothing)
 
 latest :: Claimable a -> a
 latest (Unclaimed x) = x
