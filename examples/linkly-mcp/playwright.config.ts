@@ -21,9 +21,7 @@ export default defineConfig({
   },
   webServer: {
     // Ports are pinned because e2e/env.ts hardcodes them, otherwise `wasp dev` moves to free ones when these are taken.
-    // WASP_CLI picks the Wasp CLI, e.g. the dev one from this checkout:
-    // WASP_CLI=../../waspc/tools/wasp-cli-dev npm run test:e2e
-    command: `npx prisma migrate deploy --schema schema.prisma && ${process.env.WASP_CLI ?? "wasp"} dev --client-port 3000 --server-port 3001 < /dev/null`,
+    command: `npx prisma migrate deploy --schema schema.prisma && npx wasp dev --client-port 3000 --server-port 3001 < /dev/null`,
     url: CLIENT_URL,
     timeout: 180_000,
     reuseExistingServer: false,

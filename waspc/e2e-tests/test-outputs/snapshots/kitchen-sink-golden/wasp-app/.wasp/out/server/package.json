@@ -3,27 +3,12 @@
   "dependencies": {
     "@socket.io/component-emitter": "^4.0.0",
     "@wasp/lib-auth": "file:../libs/auth/wasp-lib-auth-0.27.0.tgz",
-    "@wasp/lib-mcp": "file:../libs/mcp/wasp-lib-mcp-0.27.0.tgz",
-    "cookie-parser": "~1.4.7",
-    "cors": "^2.8.5",
-    "dotenv": "^16.6.1",
-    "express": "~5.1.0",
-    "helmet": "^6.0.0",
-    "morgan": "~1.12.1",
     "socket.io": "^4.8.4",
-    "superjson": "^2.2.3"
+    "@wasp/lib-mcp": "file:../libs/mcp/wasp-lib-mcp-0.27.0.tgz"
   },
   "devDependencies": {
-    "@rollup/plugin-node-resolve": "^16.0.0",
     "@tsconfig/node26": "latest",
-    "@types/cors": "^2.8.5",
-    "@types/express": "^5.0.0",
-    "@types/express-serve-static-core": "^5.0.0",
-    "@types/node": "^26.0.0",
-    "nf3": "0.4.2",
-    "rollup": "^4.69.3",
-    "rollup-plugin-esbuild": "^6.1.1",
-    "typescript": "6.0.3"
+    "@types/node": "^26.0.0"
   },
   "engineStrict": true,
   "engines": {

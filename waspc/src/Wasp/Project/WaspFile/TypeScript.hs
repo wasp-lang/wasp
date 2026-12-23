@@ -18,6 +18,7 @@ import StrongPath
     (</>),
   )
 import StrongPath qualified as SP
+import System.Directory (createDirectoryIfMissing)
 import System.Exit (ExitCode (..))
 import System.IO (hClose)
 import System.IO.Temp (withTempFile)
@@ -26,8 +27,8 @@ import Wasp.AppSpec.Core.Decl.JSON ()
 import Wasp.AppSpec.Entity qualified as Entity
 import Wasp.CompileOptions (CompileOptions)
 import Wasp.CompileOptions qualified as CompileOptions
+import Wasp.Generator.NodeCommand qualified as NodeCommand
 import Wasp.Job qualified as Job
-import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), getInstallablePackageScriptInProject)
 import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common
   ( CompileError,
@@ -39,6 +40,7 @@ import Wasp.Project.Common
     dotWaspDirInWaspProjectDir,
     tsConfigPaths,
   )
+import Wasp.Project.WaspNpmPackage (WaspNpmPackageScript (WaspSpecAnalyzerScript), waspNpmPackageScriptCommand)
 import Wasp.Psl.Ast.Model qualified as Psl.Schema.Model
 import Wasp.Psl.Ast.Schema qualified as Psl.Schema
 import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
@@ -71,7 +73,10 @@ data SpecResultFile
 -- time (e.g. `wasp show spec` next to `wasp dev`) don't conflict. The file
 -- is deleted afterwards.
 withSpecResultFile :: CompileOptions -> (Path' Abs (File SpecResultFile) -> IO a) -> IO a
-withSpecResultFile compileOptions action =
+withSpecResultFile compileOptions action = do
+  -- `withTempFile` needs the .wasp dir, which a fresh project doesn't have
+  -- yet, e.g. right after `wasp new`.
+  createDirectoryIfMissing True (fromAbsDir dotWaspDir)
   withTempFile
     (fromAbsDir dotWaspDir)
     (fromRelFile specResultFileTemplate)
@@ -96,9 +101,6 @@ runWaspSpecAnalyzer ::
   Path' Abs (File SpecResultFile) ->
   IO (Either [CompileError] SpecAnalysisResult)
 runWaspSpecAnalyzer compileOptions prismaSchemaAst waspTsConfigFile waspFilePath absSpecResultFile = do
-  -- We invoke the script directly via `node` instead of `npx` because
-  -- `npx` requires the bin file to be executable, and `cabal install`
-  -- strips executable permissions from data files.
   runExitCode <-
     Job.run compileOptions.writeJobOutput
       $ Job.prefixWith Job.Wasp
@@ -112,11 +114,10 @@ runWaspSpecAnalyzer compileOptions prismaSchemaAst waspTsConfigFile waspFilePath
           --       Maybe consider using a different key, e.g. `WASP_MODE`?
           ("NODE_ENV", nodeEnvForBuildType compileOptions.buildType)
         ]
-      $ Job.setCwd compileOptions.waspProjectDir
-      $ Job.proc
-        "node"
-        [ fromRelFile $ getInstallablePackageScriptInProject WaspSpecPackage,
-          "analyze",
+      $ NodeCommand.proc compileOptions.waspProjectDir
+      $ waspNpmPackageScriptCommand
+        WaspSpecAnalyzerScript
+        [ "analyze",
           fromAbsFile waspFilePath,
           fromAbsFile (compileOptions.waspProjectDir </> waspTsConfigFile),
           fromAbsDir compileOptions.waspProjectDir,

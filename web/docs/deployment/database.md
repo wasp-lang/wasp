@@ -28,15 +28,13 @@ The benefit of migrations is that you can apply the same change to multiple data
 
 After you made a change in the Prisma schema, you can create a migration by running the following command:
 
-```bash
-wasp db migrate-dev
-```
+<WaspCommand command="wasp db migrate-dev" />
 
 This command will create a new migration in the `migrations` directory. The migration is a set of SQL commands that describe the change you made in the schema.
 
 ### Applying migrations
 
-**In development**, you apply the migrations by running the `wasp db migrate-dev` command. The `wasp dev` command doesn't apply them, but it warns you when your Prisma schema has changes you haven't migrated yet.
+**In development**, you apply the migrations by running the <InlineWaspCommand command="wasp db migrate-dev" /> command. The <InlineWaspCommand command="wasp dev" /> command doesn't apply them, but it warns you when your Prisma schema has changes you haven't migrated yet.
 
 **In production**, the server app first checks if there are any new migrations that need to be applied, and if there are, it applies them before starting the server. This way, the database schema is always in sync with the Prisma schema.
 
@@ -60,7 +58,7 @@ You can try resolving the error e.g. if you tried adding a `@unique` constraint 
 
 :::tip Viewing the `_prisma_migrations` table
 
-You can't use the `wasp db studio` command to view the `_prisma_migrations` table in the production database, but you can use a database management tool like [DBeaver](https://dbeaver.io/) or [pgAdmin](https://www.pgadmin.org/).
+You can't use the <InlineWaspCommand command="wasp db studio" /> command to view the `_prisma_migrations` table in the production database, but you can use a database management tool like [DBeaver](https://dbeaver.io/) or [pgAdmin](https://www.pgadmin.org/).
 :::
 
 ## Connection poolers {#connection-poolers}
@@ -93,13 +91,11 @@ DATABASE_URL="postgresql://user:password@host:port/dbname?connection_limit=5"
 
 ## Connect to the production database
 
-**In development**, you can use `wasp db studio` to browse your database in a web interface. To use it on your **production database**, set `DATABASE_URL` in your terminal, just for that command:
+**In development**, you can use <InlineWaspCommand command="wasp db studio" /> to browse your database in a web interface. To use it on your **production database**, set `DATABASE_URL` in your terminal, just for that command:
 
-```bash
-DATABASE_URL='<connection-string>' wasp db studio
-```
+<WaspCommand command={"DATABASE_URL='<connection-string>' wasp db studio"} />
 
-Avoid putting the production URL in `.env.server`. It's easy to forget it there, and then run `wasp dev` against production by accident.
+Avoid putting the production URL in `.env.server`. It's easy to forget it there, and then run <InlineWaspCommand command="wasp dev" /> against production by accident.
 
 To find your provider's connection string, open a SQL shell, or change production data safely, follow our guide:
 

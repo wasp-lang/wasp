@@ -11,7 +11,7 @@
             "file",
             "Dockerfile"
         ],
-        "b2e91ddddeea102f85caf3128b1f2dea12f51df8d328ce5754a8297243c805b0"
+        "82ac800616f2e579f876f475042285938e4775f7208f7a99f0f337a805e55535"
     ],
     [
         [
@@ -32,14 +32,14 @@
             "file",
             "libs/client/wasp-lib-client-0.27.0.tgz"
         ],
-        "480b8b6ef31fef22aad69a534cfe69d3309ec636ec12d2df5ac1e2806c98afb3"
+        "6d81620e76dd187dfa52b94c0e41fa8a7ccbd0ec0e20856133e727ceac826242"
     ],
     [
         [
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "29f2959badfcf4657dd5d7a7d310cc08947eb5a583a14fec110c89415d7c3d09"
+        "160a967ad915e528148b37a968291776c7d4a3721510ce181b349a76a32baf82"
     ],
     [
         [
@@ -60,7 +60,7 @@
             "file",
             "libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
         ],
-        "41dd6d5385ef7acdac7291de0ce019ca3eeb0feb47c4c531f92e4f9a4762fbd9"
+        "6783302605b108e887fa5e3640cbd7d3b1f6ae36d57ddd244ab2f2495a6aac4b"
     ],
     [
         [
@@ -228,7 +228,7 @@
             "file",
             "sdk/wasp/client/vite/waspVitePluginConfig.json"
         ],
-        "2748f9dd91f57f1753cb91aa96b1cad52e41aa4deeea91f81d458d3e0704888d"
+        "fb5cb61d3a9feb8049fd08cc395072a56be1cbcedf2ada967c79c72a092f1dc7"
     ],
     [
         [
@@ -270,7 +270,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "6bfebe43721e16ad73c6155e0995554393033d017e241ebf50c6c3436adac686"
+        "c1b82df77f861c6820eb355d7919673000e60d61e8a5c1709335cbd7b5e927da"
     ],
     [
         [
@@ -389,7 +389,7 @@
             "file",
             "sdk/wasp/server/operations/wrappers.ts"
         ],
-        "7a45ce6726b9cdd8c9c2325e440ebfa4e280b986f8ae88ba94117b09907dc16b"
+        "8a17a0ef42fa7cf77470c212b9ee78e5e69ea18851099bd162ab2c4126f1c930"
     ],
     [
         [
@@ -487,7 +487,7 @@
             "file",
             "server/package.json"
         ],
-        "ef31809fd540f4d22b39d5e64e5aff48bd16b5c076fbd28ce905db0c8bf438f7"
+        "fad234fbdbde82ca5c4c338b01cf5d256202b0311d73a25a4352b8bae2c29362"
     ],
     [
         [

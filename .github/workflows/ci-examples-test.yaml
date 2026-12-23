@@ -32,6 +32,8 @@ jobs:
 
       - uses: $/.github/actions/install-wasp-cli-artifact
 
+      - uses: $/.github/actions/setup-dev-wasp-packages
+
       - name: Provide GitHub token to waspleau example app
         if: matrix.example-path == 'waspleau'
         working-directory: examples/${{ matrix.example-path }}

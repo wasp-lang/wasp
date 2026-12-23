@@ -46,7 +46,6 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "{latestWaspVersion}" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -143,7 +142,7 @@ Yay, we've successfully set up Slack Auth! 🎉
 
 ![Slack Auth](/img/docs/features/auth/social-auth/slack/slack.png)
 
-Running `wasp db migrate-dev` and `wasp dev` should now give you a working app with authentication.
+Running <InlineWaspCommand command="wasp db migrate-dev" /> and <InlineWaspCommand command="wasp dev" /> should now give you a working app with authentication.
 To see how to protect specific pages (i.e., hide them from non-authenticated users), read the docs on [using auth](../overview).
 
 ## Developing with Slack auth and HTTPS {#slack-https}
@@ -166,13 +165,11 @@ You will see your tunnel URL in the terminal, for example `https://<subdomain>.t
 
 Now that the tunnel exposes your server to the public, tell Wasp to use the new public domain as the server URL. Wasp then passes it to both the server (for the OAuth redirect URL) and the client (as the API URL). Start your app with the `--server-url` option, and pin the server port to the one the tunnel forwards to:
 
-```bash
-wasp dev --server-port 3001 --server-url https://<subdomain>.trycloudflare.com
-```
+<WaspCommand command="wasp dev --server-port 3001 --server-url https://<subdomain>.trycloudflare.com" />
 
 :::info The URL changes
 
-Cloudflare assigns you a new random subdomain each time you start the tunnel. Keep the tunnel running while you develop. When you restart it, update the redirect URL in your Slack app's settings, and restart `wasp dev` with the new `--server-url`.
+Cloudflare assigns you a new random subdomain each time you start the tunnel. Keep the tunnel running while you develop. When you restart it, update the redirect URL in your Slack app's settings, and restart <InlineWaspCommand command="wasp dev" /> with the new `--server-url`.
 
 :::
 
@@ -187,7 +184,6 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "{latestWaspVersion}" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -266,7 +262,6 @@ import {
 
 export default app({
   name: "myApp",
-  wasp: { version: "{latestWaspVersion}" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {

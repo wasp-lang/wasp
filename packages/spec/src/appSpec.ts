@@ -121,7 +121,6 @@ export type ApiNamespace = {
 
 export type App = {
   name: string;
-  wasp: Wasp;
   title: string;
   deployment: Optional<Deployment>;
   head: Optional<string[]>;
@@ -198,10 +197,6 @@ export type HttpMethod =
   | "HEAD";
 
 export type HttpRoute = [HttpMethod, string];
-
-export type Wasp = {
-  version: string;
-};
 
 export type Auth = {
   userEntity: Ref<"Entity">;

@@ -33,7 +33,6 @@ import type {
  *
  * export default app({
  *   name: 'todoApp',
- *   wasp: { version: "^0.27.0" },
  *   title: "ToDo App",
  *   head: ["<link rel='icon' href='/favicon.ico' />"],
  *   spec: [

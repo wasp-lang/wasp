@@ -8,7 +8,7 @@ import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithV
 
 # Sentry
 
-<LastCheckedWithVersionsNotice versions={{ Wasp: "0.27", "@sentry/node": "11", "@sentry/react": "11" }} />
+<LastCheckedWithVersionsNotice versions={{ Wasp: "0.28", "@sentry/node": "11", "@sentry/react": "11" }} />
 
 This guide shows you how to integrate [Sentry](https://sentry.io/) into your Wasp application for error tracking on both the server and client.
 
@@ -32,9 +32,7 @@ After creating each project, you'll receive a unique DSN (Data Source Name) that
 
 Install the Sentry SDKs:
 
-```bash
-npm install @sentry/node @sentry/react
-```
+<PackageManagerCommand npm="npm install @sentry/node @sentry/react" />
 
 ### 3. Configure your Wasp file
 
@@ -47,7 +45,6 @@ import { onServerError } from "./src/serverSentry" with { type: "ref" };
 
 export default app({
   name: "MyApp",
-  wasp: { version: "^0.27.0" },
   title: "my-app",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   server: {

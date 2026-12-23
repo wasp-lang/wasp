@@ -6,8 +6,8 @@ import ShellCommands
     WaspProjectContext,
     copyContentsOfGitTrackedDirToSnapshotWaspProjectDir,
     inSnapshotWaspProjectDir,
+    reinstallDevWaspAppDepsInSnapshotWaspProjectDir,
     waspCliCompile,
-    waspCliInstall,
   )
 import SnapshotTest (SnapshotTest, makeSnapshotTest)
 import StrongPath (reldir)
@@ -17,10 +17,10 @@ kitchenSinkSnapshotTest =
   makeSnapshotTest
     "kitchen-sink"
     [ copyContentsOfGitTrackedDirToSnapshotWaspProjectDir [reldir|examples/kitchen-sink|],
+      reinstallDevWaspAppDepsInSnapshotWaspProjectDir,
       inSnapshotWaspProjectDir
         [ createDotEnvServerFile,
           normalizePostgresConnectionString,
-          waspCliInstall,
           waspCliCompile
         ]
     ]

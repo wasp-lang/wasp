@@ -45,7 +45,6 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "{latestWaspVersion}" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -135,7 +134,7 @@ Yay, we've successfully set up Discord Auth! 🎉
 
 ![Discord Auth](/img/docs/features/auth/social-auth/discord/discord.png)
 
-Running `wasp db migrate-dev` and `wasp dev` should now give you a working app with authentication.
+Running <InlineWaspCommand command="wasp db migrate-dev" /> and <InlineWaspCommand command="wasp dev" /> should now give you a working app with authentication.
 To see how to protect specific pages (i.e., hide them from non-authenticated users), read the docs on [using auth](../overview).
 
 ## Default Behaviour
@@ -147,7 +146,6 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "{latestWaspVersion}" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -212,7 +210,6 @@ import {
 
 export default app({
   name: "myApp",
-  wasp: { version: "{latestWaspVersion}" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {

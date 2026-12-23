@@ -16,13 +16,13 @@ Wasp adds `McpConnection` and `McpPendingAction` to the Prisma schema automatica
 
 ## Run it
 
-Requirements: Node 26+, Docker (for Postgres), and the dev Wasp CLI (`mise run build`, then use `mise run wasp-cli`).
+Requirements: Node 26+, Docker (for Postgres), and the development version of Wasp (`mise run build`).
 
 ```bash
 cp .env.server.example .env.server
-mise run wasp-cli install
-mise run wasp-cli db migrate-dev
-mise run wasp-cli dev # client on :3000, server on :3001, MCP at :3001/mcp
+mise run reinstall-dev-wasp-app-deps
+npm run wasp -- db migrate-dev
+npm run dev # client on :3000, server on :3001, MCP at :3001/mcp
 ```
 
 ## Connect an AI assistant
@@ -33,14 +33,14 @@ claude mcp add --transport http linkly http://localhost:3001/mcp
 
 Your browser opens Linkly's consent screen. Log in, pick permissions, and click Allow. Manage connections at `/settings/connections`.
 
-Web-hosted clients such as claude.ai and ChatGPT need Linkly on a public HTTPS URL (for example through a tunnel), started with `wasp dev --server-url` and `--client-url`.
+Web-hosted clients such as claude.ai and ChatGPT need Linkly on a public HTTPS URL (for example through a tunnel), started with `npm run dev -- --server-url <url> --client-url <url>`.
 
 ## Tests
 
-Stop `wasp dev` first (Playwright starts its own server on ports 3000 and 3001), then start the dev database in another terminal:
+Stop `npm run dev` first (Playwright starts its own server on ports 3000 and 3001), then start the dev database in another terminal:
 
 ```bash
-mise run wasp-cli db start
+npm run wasp -- db start
 ```
 
 Run the unit or Playwright e2e tests:
@@ -48,5 +48,5 @@ Run the unit or Playwright e2e tests:
 ```bash
 npm test                        # service unit tests (Vitest, default DB linkly_mcp_test)
 npx playwright install chromium # first time only
-WASP_CLI=../../waspc/tools/wasp-cli-dev npm run test:e2e
+npm run test:e2e
 ```

@@ -5,10 +5,6 @@ set -euxo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 packages_dir="$repo_root/packages"
 
-publish_packages=(
-  spec
-)
-
 publish_version="$1"
 if [ -z "$publish_version" ]; then
   echo "Error: publish_version is not provided."
@@ -23,19 +19,47 @@ fi
 
 (cd "$repo_root" && pnpm install)
 
+# The packages this script packs, by their dir in `packages/`.
+# It packs all the `@wasp/*` packages published at the Wasp version, which are
+# `@wasp/wasp` and the packages that it and its subpackages bring. Not `@wasp/cli`
+# itself, which `packages/cli/scripts/make-cli-npm-packages` packs.
+publish_packages=()
+while IFS= read -r package; do publish_packages+=("$package"); done < <(
+  cd "$repo_root" && node --input-type=module --eval '
+    import { WASP_PACKAGE_DIR_NAMES } from "./waspc/tools/packages/utils.ts";
+    const publishedPackageDirNames = WASP_PACKAGE_DIR_NAMES.filter(
+      (packageDirName) => packageDirName !== "cli",
+    );
+    console.log(publishedPackageDirNames.join("\n"));
+  '
+)
+
+if [ "${#publish_packages[@]}" -eq 0 ]; then
+  echo "Error: found no packages to pack."
+  exit 1
+fi
+
+# The packages that get the publish version, which also includes `cli`.
+versioned_packages=(cli "${publish_packages[@]}")
+
+# Override the package versions with the one from the workflow.
+for package in "${versioned_packages[@]}"; do
+  (cd "$packages_dir/$package" && pnpm pkg set version="$publish_version")
+done
+
+# pnpm builds them in dependency order, so each package finds the build output
+# of its dependencies.
+(cd "$repo_root" && pnpm --filter "@wasp/wasp..." run build)
+
 for package in "${publish_packages[@]}"; do
-  echo "Building $package"
+  echo "Packing $package"
 
   pack_dir=$(mktemp -d)
   package_output_dir="$output_dir/$(basename "$package")"
 
   cd "$packages_dir/$package"
 
-  # Override the package version with the one from the workflow.
-  pnpm pkg set version="$publish_version"
-
   # `pnpm pack` puts only the published files in the tarball.
-  pnpm run build
   pnpm pack --pack-destination "$pack_dir"
 
   # We extract the tarball back into a folder, because `pkg-pr-new` only accepts

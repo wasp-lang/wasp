@@ -14,7 +14,6 @@ import { testingSpec } from "./src/testing/testing.wasp";
 // routes, operations, and APIs in its `<slice>.wasp.ts` file.
 export default app({
   name: "linkly",
-  wasp: { version: "^0.27.0" },
   title: "Linkly",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {

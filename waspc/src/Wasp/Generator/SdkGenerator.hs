@@ -26,21 +26,6 @@ import Wasp.Generator.Common
   )
 import Wasp.Generator.DbGenerator (getEntitiesForPrismaSchema)
 import Wasp.Generator.DbGenerator.Auth qualified as DbAuth
-import Wasp.Generator.DepVersions
-  ( expressTypesVersionRange,
-    expressVersionRange,
-    kyVersionRange,
-    prismaVersionRange,
-    reactDomTypesVersionRange,
-    reactDomVersionRange,
-    reactQueryVersionRange,
-    reactRouterVersionRange,
-    reactTypesVersionRange,
-    reactVersionRange,
-    superjsonVersionRange,
-    typescriptVersionRange,
-    viteVersionRange,
-  )
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.NodeCommand qualified as NodeCommand
@@ -179,7 +164,6 @@ genPackageJson spec = do
           [ "sdkPackageName" .= C.sdkPackageName,
             "depsChunk" .= N.getDependenciesPackageJsonEntry (npmDepsForSdk spec),
             "devDepsChunk" .= N.getDevDependenciesPackageJsonEntry (npmDepsForSdk spec),
-            "peerDepsChunk" .= N.getPeerDependenciesPackageJsonEntry (npmDepsForSdk spec),
             "isMcpEnabled" .= AS.Valid.isMcpEnabled spec
           ]
       )
@@ -187,21 +171,16 @@ genPackageJson spec = do
 npmDepsForSdk :: AppSpec -> N.NpmDepsForPackage
 npmDepsForSdk spec =
   N.NpmDepsForPackage
-    { N.dependencies =
-        Npm.Dependency.fromList
-          [ ("@prisma/client", show prismaVersionRange),
-            ("prisma", show prismaVersionRange),
-            ("express", show expressVersionRange),
-            ("ky", show kyVersionRange),
-            ("react", show reactVersionRange),
-            ("react-dom", show reactDomVersionRange),
-            ("@tanstack/react-query", show reactQueryVersionRange),
-            ("react-router", show reactRouterVersionRange),
-            ("react-hook-form", "^7.45.4"),
-            ("superjson", show superjsonVersionRange),
-            ("@vitejs/plugin-react", "^6.0.3")
-          ]
-          ++ depsRequiredByOAuth spec
+    { -- TODO(#4824): The generated SDK stops being an npm workspace once it
+      -- lists no dependencies. For that, the optional ones (e.g. for email or
+      -- WebSockets) move to the user's project, and the rest to the packages
+      -- that @wasp/wasp brings.
+      --
+      -- The dependencies that depend on the app, plus zod and the Wasp libs.
+      -- The other core ones are peer dependencies of the packages that
+      -- @wasp/wasp brings.
+      N.dependencies =
+        depsRequiredByOAuth spec
           ++ ServerAuthG.depsRequiredByAuth spec
           ++ depsRequiredByEmail spec
           ++ depsRequiredByWebSockets spec
@@ -210,19 +189,7 @@ npmDepsForSdk spec =
           ++ waspLibsNpmDeps,
       N.devDependencies =
         Npm.Dependency.fromList
-          [ -- Should @types/* go into their package.json?
-            ("typescript", show typescriptVersionRange),
-            ("@types/express", show expressTypesVersionRange),
-            ("@types/express-serve-static-core", show expressTypesVersionRange),
-            ("@types/node", show $ NodeVersion.nodeTypesVersionRangeMatchingNodeMajor $ getLowestNodeVersionUserAllows spec),
-            ("@types/react", show reactTypesVersionRange),
-            ("@types/react-dom", show reactDomTypesVersionRange)
-          ],
-      -- The SDK imports `vite` at runtime, but it must be the same instance
-      -- the user's project uses, so the user's package.json provides it.
-      N.peerDependencies =
-        Npm.Dependency.fromList
-          [ ("vite", show viteVersionRange)
+          [ ("@types/node", show $ NodeVersion.nodeTypesVersionRangeMatchingNodeMajor $ getLowestNodeVersionUserAllows spec)
           ]
     }
   where
