@@ -11,7 +11,7 @@
     "test:e2e:install-deps": "playwright install ${WASP_PLAYWRIGHT_INSTALL_FLAGS---with-deps}"
   },
   "dependencies": {
-    "express": "~5.1.0",
+    "express": "~5.3.0",
     "flowbite": "^4.0.1",
     "flowbite-react": "^0.12.15",
     "react": "^19.2.1",
@@ -30,6 +30,6 @@
     "@wasp/wasp-app-runner": "^0.0.19",
     "prisma": "6.19.3",
     "typescript": "6.0.3",
-    "vite": "^8.4.0"
+    "vite": "^8.4.4"
   }
 }
