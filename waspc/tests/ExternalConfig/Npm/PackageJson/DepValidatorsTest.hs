@@ -12,7 +12,7 @@ import Wasp.ExternalConfig.Npm.PackageJson.DepValidators
     makeOptionalDepValidator,
     makeRequiredDepValidator,
   )
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 import Wasp.Validator qualified as V
 import Prelude hiding (fail)
 
@@ -91,7 +91,7 @@ spec_PackageJson = do
           fieldName = depTypeToFieldName depType
       makeRequiredDepValidator depType ("required-pkg", "1.0.0")
         <-- (pkgJson `withDep` (oppositeDepType, ("required-pkg", "1.0.0")))
-        ~> ["Wasp requires package " <> styleLiteral "required-pkg" <> " to be in " <> styleLiteral fieldName <> "."]
+        ~> ["Wasp requires package " <> styleLiteral "required-pkg" <> " to be in " <> styleCode fieldName <> "."]
 
     itEach "sets the correct field path in errors" $ \depType pkgJson -> do
       let fieldName = depTypeToFieldName depType
@@ -120,7 +120,7 @@ spec_PackageJson = do
                 `withDep` (oppositeDepType, ("required-pkg", "2.0.0"))
                 `withOverriddenDep` ("required-pkg", "2.0.0")
             )
-        ~> ["Wasp requires package " <> styleLiteral "required-pkg" <> " to be in " <> styleLiteral fieldName <> "."]
+        ~> ["Wasp requires package " <> styleLiteral "required-pkg" <> " to be in " <> styleCode fieldName <> "."]
 
     it "override works for both runtime and dev dependencies" $ do
       let pkgJson =
@@ -146,7 +146,7 @@ spec_PackageJson = do
       let fieldName = depTypeToFieldName depType
       makeForbiddenDepValidator depType "forbidden-pkg"
         <-- (pkgJson `withDep` (depType, ("forbidden-pkg", "1.0.0")))
-        ~> ["Wasp doesn't allow a package named " <> styleLiteral "forbidden-pkg" <> " to be present in " <> styleLiteral fieldName <> "."]
+        ~> ["Wasp doesn't allow a package named " <> styleLiteral "forbidden-pkg" <> " to be present in " <> styleCode fieldName <> "."]
 
     itEach "sets the correct field path in errors" $ \depType pkgJson -> do
       let fieldName = depTypeToFieldName depType
