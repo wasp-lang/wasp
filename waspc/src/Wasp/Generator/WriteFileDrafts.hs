@@ -4,11 +4,12 @@ module Wasp.Generator.WriteFileDrafts
     fileDraftsToWriteAndFilesToDelete, -- Exported for testing.
     assertDstPathsAreUnique, -- Exported for testing.
     removeFromChecksumFile,
+    removeIfPresent,
   )
 where
 
 import Control.Arrow (Arrow (first))
-import Control.Monad (unless)
+import Control.Monad (unless, when)
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Encode.Pretty qualified as AesonPretty
 import Data.ByteString.Lazy qualified as BSL
@@ -18,7 +19,7 @@ import Data.HashSet qualified as Set
 import Data.List (sortBy)
 import StrongPath (Abs, Dir, File', Path', Rel, relfile, (</>))
 import StrongPath qualified as SP
-import System.Directory (removeDirectoryRecursive, removeFile)
+import System.Directory (doesPathExist, removeDirectoryRecursive, removeFile)
 import System.IO.Error (isDoesNotExistError)
 import UnliftIO.Exception (catch, throwIO)
 import Wasp.Generator.Common (GeneratedAppDir)
@@ -41,9 +42,7 @@ synchronizeFileDraftsWithDisk dstDir fileDrafts = do
     -- to remain after we write the new file drafts.
     -- Normally we delete redundant left-over files based on the checksum file, but since we don't have it,
     -- the only way to be sure is just to delete everything.
-    Nothing -> do
-      removeDirectoryRecursive (SP.fromAbsDir dstDir)
-        `catch` \e -> unless (isDoesNotExistError e) $ throwIO e
+    Nothing -> removeIfPresent removeDirectoryRecursive (SP.fromAbsDir dstDir)
     -- We remove checksum file even if it is valid, so in case we fail in the middle writing on the disk
     -- and don't get an opportunity to successfully create a new checksum file (reflecting new state on the disk),
     -- it is clear that something went wrong. Otherwise old checksums file could be accidentally used
@@ -176,6 +175,13 @@ dirFsEntityLabel = "dir"
 deleteFilesAndDirs :: Path' Abs (Dir GeneratedAppDir) -> [FileOrDirPathRelativeTo GeneratedAppDir] -> IO ()
 deleteFilesAndDirs dstDir filesAndDirs = do
   let absFileFPs = map (\relSP -> SP.fromAbsFile $ dstDir </> relSP) (lefts filesAndDirs)
-  mapM_ removeFile absFileFPs
+  mapM_ (removeIfPresent removeFile) absFileFPs
   let absDirFPs = map (\relSP -> SP.fromAbsDir $ dstDir </> relSP) (rights filesAndDirs)
-  mapM_ removeDirectoryRecursive absDirFPs
+  mapM_ (removeIfPresent removeDirectoryRecursive) absDirFPs
+
+removeIfPresent :: (FilePath -> IO ()) -> FilePath -> IO ()
+removeIfPresent remove path =
+  remove path `catch` \e -> do
+    unless (isDoesNotExistError e) $ throwIO e
+    stillExists <- doesPathExist path
+    when stillExists $ throwIO e
