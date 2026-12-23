@@ -23,3 +23,5 @@ data TaskMessage
   = TaskStarted String
   | TaskSucceeded String
   | TaskFailed String
+  | -- | The task was stopped from the outside (e.g. Ctrl+C).
+    TaskInterrupted

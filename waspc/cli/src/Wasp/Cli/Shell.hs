@@ -18,6 +18,13 @@ module Wasp.Cli.Shell
     getInteractiveTerminal,
     displayLine,
     ask,
+    LiveTerminal,
+    getLiveTerminal,
+    writeLineAboveLiveLine,
+    showLiveLine,
+    hideLiveLine,
+    suspendLiveLine,
+    resumeLiveLine,
     PromptInputEnded (..),
   )
 where

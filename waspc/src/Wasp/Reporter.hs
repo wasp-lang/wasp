@@ -42,7 +42,7 @@ runTaskWithEndDescription reporter taskText describeTaskEnd task =
         TaskFailed details -> reporter.send $ Msg.Task $ Msg.TaskFailed $ taskText `withDetails` details
       ExitCaseException exception
         -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
-        | isJust (fromException exception :: Maybe SomeAsyncException) -> return ()
+        | isJust (fromException exception :: Maybe SomeAsyncException) -> reporter.send $ Msg.Task Msg.TaskInterrupted
       _failed -> reporter.send $ Msg.Task $ Msg.TaskFailed taskText
 
 -- | How a task ended, with the details to show for it. They can be empty.

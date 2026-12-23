@@ -1,12 +1,13 @@
 module Wasp.Cli.Console.Internal.TerminalReporter
-  ( makeTerminalReporter,
+  ( makeLiveLineReporter,
+    makeLineByLineReporter,
     renderMessage,
   )
 where
 
 import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate)
-import Wasp.Cli.Shell (Shell)
+import Wasp.Cli.Shell (LiveTerminal, Shell)
 import Wasp.Cli.Shell qualified as Shell
 import Wasp.Message qualified as Msg
 import Wasp.Reporter (Reporter (..))
@@ -14,8 +15,29 @@ import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream)
 import Wasp.Util.TextStyle qualified as TextStyle
 
-makeTerminalReporter :: Shell -> OutputStream -> Reporter
-makeTerminalReporter shell messageStream = Reporter {send = Shell.writeLine shell messageStream . renderMessage}
+-- | For a person watching a terminal: a running task is on the live line,
+-- which leaves nothing behind.
+makeLiveLineReporter :: LiveTerminal -> Reporter
+makeLiveLineReporter terminal = Reporter {send = sendMessage}
+  where
+    sendMessage :: Msg.Message -> IO ()
+    sendMessage = \case
+      Msg.Task taskMessage -> reportTask taskMessage
+      message -> writeMessage message
+
+    reportTask :: Msg.TaskMessage -> IO ()
+    reportTask = \case
+      Msg.TaskStarted taskText -> Shell.showLiveLine terminal taskText
+      Msg.TaskInterrupted -> Shell.hideLiveLine terminal
+      taskMessage@(Msg.TaskSucceeded _) -> Shell.hideLiveLine terminal >> writeMessage (Msg.Task taskMessage)
+      taskMessage@(Msg.TaskFailed _) -> Shell.hideLiveLine terminal >> writeMessage (Msg.Task taskMessage)
+
+    writeMessage = Shell.writeLineAboveLiveLine terminal . renderMessage
+
+-- | For a file, a pipe, CI or a terminal that can't redraw a line: every
+-- message is a line that stays.
+makeLineByLineReporter :: Shell -> OutputStream -> Reporter
+makeLineByLineReporter shell messageStream = Reporter {send = Shell.writeLine shell messageStream . renderMessage}
 
 renderMessage :: Msg.Message -> String
 renderMessage = \case
@@ -38,6 +60,8 @@ renderTaskMessage = \case
   Msg.TaskStarted text -> "▶ " ++ text
   Msg.TaskSucceeded text -> TextStyle.styleSuccess "✔ DONE" ++ " " ++ text
   Msg.TaskFailed text -> TextStyle.styleError "✖ FAILED" ++ " " ++ text
+  -- An interrupted task leaves no line.
+  Msg.TaskInterrupted -> ""
 
 renderLabeledMessage :: String -> String -> String -> String
 renderLabeledMessage label headline details =
