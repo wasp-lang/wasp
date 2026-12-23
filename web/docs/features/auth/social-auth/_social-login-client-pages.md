@@ -5,15 +5,15 @@ import TailwindNote from "../_tailwind-note.md"
 Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the following to it:
 
 ```tsx title="src/pages/auth.tsx" auto-js
-import type { ReactNode } from 'react'
-import { LoginForm } from 'wasp/client/auth'
+import type { ReactNode } from "react";
+import { LoginForm } from "wasp/client/auth";
 
 export function LoginPage() {
   return (
     <Layout>
       <LoginForm />
     </Layout>
-  )
+  );
 }
 
 // A layout component to center the content
@@ -26,7 +26,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </div>
     </div>
-  )
+  );
 }
 ```
 
