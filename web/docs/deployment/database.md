@@ -28,7 +28,7 @@ The benefit of migrations is that you can apply the same change to multiple data
 
 After you made a change in the Prisma schema, you can create a migration by running the following command:
 
-```bash
+```shell auto-cli
 wasp db migrate-dev
 ```
 
@@ -36,7 +36,7 @@ This command will create a new migration in the `migrations` directory. The migr
 
 ### Applying migrations
 
-**In development**, you apply the migrations by running the `wasp db migrate-dev` command. The `wasp dev` command doesn't apply them, but it warns you when your Prisma schema has changes you haven't migrated yet.
+**In development**, you apply the migrations by running the <InlineWaspCommand command="wasp db migrate-dev" /> command. The `wasp dev` command doesn't apply them, but it warns you when your Prisma schema has changes you haven't migrated yet.
 
 **In production**, the server app first checks if there are any new migrations that need to be applied, and if there are, it applies them before starting the server. This way, the database schema is always in sync with the Prisma schema.
 

@@ -26,7 +26,7 @@ The workflow needs to include the following steps:
 
 1. Check out the code from the repository
 2. Install Node.js and the Wasp CLI
-3. Install your app's dependencies with `wasp install`
+3. Install your app's dependencies with <InlineWaspCommand command="wasp install" />
 4. Install any provider-specific dependencies
 5. Deploy the application using <InlineWaspCommand command="wasp deploy <provider> deploy" />
 
