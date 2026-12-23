@@ -13,7 +13,6 @@ module Wasp.Cli.DevStatus.Internal
     makeInitialDevStatus,
     initialGeneratedAppStatus,
     makeDevUrls,
-    applyEvent,
     -- Exported for tests
     devStatusFileInWaspProjectDir,
     writeDevStatusFile,
