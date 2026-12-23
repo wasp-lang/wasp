@@ -5,7 +5,6 @@ module Wasp.Cli.DevStatus
     DevStatusEvent (..),
     DevStatusReporter (..),
     GeneratedAppStatus (..),
-    CompileVersion (..),
     DevUrls (..),
     isServerUpToDate,
     withDevStatusReporting,
@@ -19,8 +18,7 @@ import System.Process (getCurrentPid)
 import Wasp.Cli.Command (Command, require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.DevStatus.Internal
-  ( CompileVersion (..),
-    DevStatus (..),
+  ( DevStatus (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
     DevUrls (..),
