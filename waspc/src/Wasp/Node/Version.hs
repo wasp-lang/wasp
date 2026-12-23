@@ -64,9 +64,9 @@ checkUserToolVersion commandName commandArgs oldestSupportedToolVersion =
 
     makeVersionMismatchErrorMessage version =
       unlines
-        [ "Your " ++ commandName ++ " version does not meet Wasp's requirements!",
-          "You are running " ++ commandName ++ " " ++ show version ++ ".",
-          "Wasp requires " ++ commandName ++ " version " ++ show oldestSupportedToolVersion ++ " or higher."
+        [ "Your " ++ styleLiteral commandName ++ " version does not meet Wasp's requirements!",
+          "You are running " ++ styleLiteral commandName ++ " " ++ styleLiteral (show version) ++ ".",
+          "Wasp requires " ++ styleLiteral commandName ++ " version " ++ styleLiteral (show oldestSupportedToolVersion) ++ " or higher."
         ]
 
 getUserNodeVersion :: IO (Either ErrorMessage SV.Version)
