@@ -24,7 +24,6 @@ import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.Setup (allSetupGoals)
 import Wasp.Message qualified as Msg
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), getInstallablePackageName)
-import Wasp.Problem (problem)
 import Wasp.Project (compileResultWarningsAndErrors)
 import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common
@@ -66,7 +65,7 @@ build = ProjectLock.acquireExclusive $ do
   console <- getConsole
   runTaskC "Building wasp project" $ do
     (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
-    addWarnings $ map problem warnings
+    addWarnings warnings
     unless (null errors) $ throwError $ makeCompileError errors
 
     liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
@@ -149,6 +148,5 @@ buildIO console waspProjectDir buildDir = compileResultWarningsAndErrors <$> com
         { waspProjectDir,
           buildType = BuildType.Production,
           reporter = console.reporter,
-          writeJobOutput = console.writeRawOutput,
           setupGoals = allSetupGoals
         }

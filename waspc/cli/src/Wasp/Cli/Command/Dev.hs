@@ -12,9 +12,9 @@ import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.Valid (isMcpEnabled)
-import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
+import Wasp.Cli.Command (Command, getConsole, reportWarnings, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, reportWarningsIfAny, reportWarningsThenErrors)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, reportWarningsThenErrors)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
@@ -77,7 +77,7 @@ dev = withArguments devArgsParser $ \args ->
       assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
       throwIfDbConnectionNotEstablished projectRunConfig
-      dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+      dbWarnings <- liftIO $ warnIfDbNeedsMigration appSpec outDir
       let warnings = compileWarnings ++ dbWarnings
 
       cliSendMessageC $ Msg.Info "Listening for file changes..."
@@ -158,7 +158,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
         let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
         case compileResult.compileOutcome of
           Right appSpec -> do
-            dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+            dbWarnings <- liftIO $ warnIfDbNeedsMigration appSpec outDir
             return (appSpec, compileWarnings ++ dbWarnings, compileResult.compileChangedGeneratedAppPaths)
           Left _ -> throwError (compileWarnings, errors)
       let notifyRecompileOutcome warnings errors watcherStatus compileOutcome = do
@@ -174,7 +174,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
                     changedProjectFiles,
                     changedGeneratedAppPaths
                   }
-          reportWarningsIfAny console.reporter warnings
+          reportWarnings console.reporter warnings
           notifyRecompileOutcome
             warnings
             []

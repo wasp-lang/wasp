@@ -10,6 +10,7 @@ import Data.List (dropWhileEnd, intercalate)
 import Wasp.Cli.Shell (LiveTerminal, Shell)
 import Wasp.Cli.Shell qualified as Shell
 import Wasp.Message qualified as Msg
+import Wasp.Problem (ToolOutput (..))
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream)
@@ -43,8 +44,10 @@ renderMessage :: Msg.Message -> String
 renderMessage = \case
   Msg.Info text -> text
   Msg.Task taskMessage -> renderTaskMessage taskMessage
-  Msg.Failure headline details -> renderLabeledMessage errorLabel headline details
-  Msg.Warning headline details -> renderLabeledMessage warningLabel headline details
+  Msg.Failure headline details maybeToolOutput ->
+    renderLabeledMessage errorLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleError) maybeToolOutput
+  Msg.Warning headline details maybeToolOutput ->
+    renderLabeledMessage warningLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleWarning) maybeToolOutput
   where
     errorLabel = renderProblemLabel styleErrorSymbol styleErrorLabel "ERROR"
     warningLabel = renderProblemLabel styleWarningSymbol styleWarningLabel "WARNING"
@@ -54,6 +57,10 @@ renderMessage = \case
 
     styleErrorLabel = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, TextStyle.Red]
     styleWarningLabel = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, TextStyle.Yellow]
+
+    followedBy "" text = text
+    followedBy text "" = text
+    followedBy text moreText = text ++ "\n" ++ moreText
 
 renderTaskMessage :: Msg.TaskMessage -> String
 renderTaskMessage = \case
@@ -70,6 +77,18 @@ renderLabeledMessage label headline details =
     -- Details that come from a tool or an exception often end with a line
     -- break, which would show up as an empty line after the message.
     trimmedDetails = dropWhileEnd isSpace details
+
+-- | Shows what the tool printed behind a gutter, which sets it apart from what
+-- Wasp itself says.
+renderToolOutput :: (String -> String) -> ToolOutput -> String
+renderToolOutput styleGutter failedToolOutput =
+  intercalate "\n" $
+    ("Output of " ++ TextStyle.styleCode failedToolOutput.command ++ ":")
+      : map renderOutputLine (lines failedToolOutput.output)
+      ++ [styleGutter "└─" ++ " exited with code " ++ show failedToolOutput.exitCode]
+  where
+    renderOutputLine "" = styleGutter "│"
+    renderOutputLine outputLine = styleGutter "│" ++ " " ++ outputLine
 
 -- | The spaces around the name widen the background that @styleLabel@ gives it.
 renderProblemLabel :: (String -> String) -> (String -> String) -> String -> String

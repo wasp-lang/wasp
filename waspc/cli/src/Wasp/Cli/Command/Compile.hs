@@ -32,7 +32,6 @@ import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator qualified
 import Wasp.Generator.Setup (SetupGoal, allSetupGoals)
 import Wasp.Generator.WaspInfo qualified as WaspInfo
-import Wasp.Problem (problem)
 import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import Wasp.Project qualified
 import Wasp.Project.BuildType qualified as BuildType
@@ -84,14 +83,14 @@ compileWithOptions options = do
   runTaskC "Compiling wasp project" $ do
     compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
     let (warnings, errors) = compileResultWarningsAndErrors compileResult
-    addWarnings $ map problem warnings
+    addWarnings warnings
     case compileResult.compileOutcome of
       Right appSpec -> return (warnings, appSpec)
       Left _ -> throwError $ makeCompileError errors
 
 -- | A failed compile fails the command with all of its errors.
 makeCompileError :: [CompileError] -> CommandError
-makeCompileError errors = CommandError {errors = map problem errors}
+makeCompileError errors = CommandError {errors}
 
 reportWarningsThenErrors :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportWarningsThenErrors reporter (warns, errs) = do
@@ -99,10 +98,10 @@ reportWarningsThenErrors reporter (warns, errs) = do
   reportErrorsIfAny reporter errs
 
 reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
-reportWarningsIfAny reporter = reportWarnings reporter . map problem
+reportWarningsIfAny = reportWarnings
 
 reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
-reportErrorsIfAny reporter = reportErrors reporter . map problem
+reportErrorsIfAny = reportErrors
 
 -- | Compiles Wasp source code in waspProjectDir directory and generates a project
 --   in given outDir directory.
@@ -128,7 +127,6 @@ defaultCompileOptions console waspProjectDir =
     { waspProjectDir,
       buildType = BuildType.Development,
       reporter = console.reporter,
-      writeJobOutput = console.writeRawOutput,
       setupGoals = allSetupGoals
     }
 
@@ -146,7 +144,7 @@ analyze waspProjectDir = do
 analyzeWithOptions :: Path' Abs (Dir WaspProjectDir) -> CompileOptions -> Command AS.AppSpec
 analyzeWithOptions waspProjectDir options = reportWarningsAddedBy $ do
   (appSpecOrErrors, warnings) <- liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir options
-  addWarnings $ map problem warnings
+  addWarnings warnings
   case appSpecOrErrors of
     Left errors -> throwError $ makeCompileError errors
     Right spec -> return spec

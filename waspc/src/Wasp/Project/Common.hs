@@ -38,12 +38,13 @@ import System.Directory (doesFileExist)
 import Wasp.ExternalConfig.Npm.PackageJson (PackageJsonFile)
 import Wasp.ExternalConfig.TsConfig (TsConfigFile)
 import Wasp.Generator.Common qualified as G.Common
+import Wasp.Problem (Problem)
 import Wasp.Util qualified as U
 import Wasp.Util.StrongPath (invertRelDir)
 
-type CompileError = String
+type CompileError = Problem
 
-type CompileWarning = String
+type CompileWarning = Problem
 
 data WaspProjectDir -- Root dir of Wasp project, containing source files.
 

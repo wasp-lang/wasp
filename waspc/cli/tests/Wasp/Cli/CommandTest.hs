@@ -76,8 +76,8 @@ describeMessage = \case
   Msg.Task (Msg.TaskSucceeded text) -> "succeeded: " ++ text
   Msg.Task (Msg.TaskFailed text) -> "failed: " ++ text
   Msg.Task Msg.TaskInterrupted -> "interrupted"
-  Msg.Failure headline _ -> "error: " ++ headline
-  Msg.Warning headline _ -> "warning: " ++ headline
+  Msg.Failure headline _ _ -> "error: " ++ headline
+  Msg.Warning headline _ _ -> "warning: " ++ headline
 
 sendInfo :: String -> Command ()
 sendInfo text = do
@@ -85,4 +85,4 @@ sendInfo text = do
   liftIO $ console.reporter.send $ Msg.Info text
 
 warning :: String -> Problem
-warning warningHeadline = Problem {headline = warningHeadline, details = ""}
+warning warningHeadline = Problem {headline = warningHeadline, details = "", toolOutput = Nothing}
