@@ -56,7 +56,7 @@ mailgun =
     }
   where
     mailgunVersionRange :: SV.Range
-    mailgunVersionRange = [SV.r|^10.2.3|]
+    mailgunVersionRange = [SV.r|^14.1.2|]
 
     mailgunDependency :: Npm.Dependency.Dependency
     mailgunDependency = Npm.Dependency.make ("mailgun.js", show mailgunVersionRange)
