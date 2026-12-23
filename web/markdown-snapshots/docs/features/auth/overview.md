@@ -12,7 +12,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "MyApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My app",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
