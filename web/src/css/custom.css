@@ -730,7 +730,9 @@ html.blog-wrapper[data-theme="dark"] .markdown blockquote {
 
 /******* CODE SNIPPET COMPONENTS ********/
 
-.code-snippet {
+/* Only the component's `div`, because Prism also puts the `code-snippet` class
+   on inline code in Markdown code blocks. */
+div.code-snippet {
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid #333;
