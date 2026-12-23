@@ -72,6 +72,8 @@ COMMANDS
       OPTIONS:
         -t|--template <template-name>
            Available starter templates are: basic, minimal, saas.
+        --no-install
+           Skips installing the project's dependencies.
 
     help                  Prints this help message.
     version               Prints current version of CLI.
@@ -119,7 +121,7 @@ Newsletter: https://wasp.sh/#signup
 
 ### Creating a New Project
 
-- Use `wasp new` to start the interactive mode for setting up a new Wasp project.
+Use `wasp new` to start the interactive mode for setting up a new Wasp project.
 
 This will prompt you to input the project name and to select a template. The chosen template will then be used to generate the project directory with the specified name.
 
@@ -156,7 +158,7 @@ To run your new app, do:
 Check the README.md for additional guidance!
 ```
 
-- To skip the interactive mode and create a new Wasp project with the default template, use `wasp new <project-name>`.
+To skip the interactive mode and create a new Wasp project with the default template, use `wasp new <project-name>`.
 
 ```
 $ wasp new MyFirstProject
@@ -180,7 +182,7 @@ To run your new app, do:
 Check the README.md for additional guidance!
 ```
 
-- `wasp new` runs `npm install` for you, which installs Wasp itself through the `@wasp/wasp` package. In a fresh clone, run `npm install` yourself. Until you do, the global Wasp CLI tells you to run it. Without a global Wasp CLI, the npm scripts fail with `wasp: command not found`.
+`wasp new` automatically runs `npm install` for you, which also installs Wasp itself through the `@wasp/wasp` package. Pass `--no-install` to skip it.
 
 ### Project Commands
 

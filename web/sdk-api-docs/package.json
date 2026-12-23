@@ -10,16 +10,13 @@
     "@types/express-serve-static-core": "^5.0.0",
     "@types/node": "^26.0.0",
     "@types/react": "^19.2.7",
-    "@wasp/lib-auth": "workspace:*",
-    "@wasp/lib-client": "workspace:*",
-    "@wasp/lib-mcp": "workspace:*",
-    "@wasp/lib-sdk-core": "workspace:*",
-    "@wasp/lib-server": "workspace:*",
-    "@wasp/lib-test-utils": "workspace:*",
+    "@wasp/client": "workspace:*",
+    "@wasp/mcp": "workspace:*",
+    "@wasp/sdk-core": "workspace:*",
+    "@wasp/server": "workspace:*",
     "react-router": "^8.5.3",
     "socket.io": "^4.8.4",
     "socket.io-client": "^4.8.4",
-    "vitest": "catalog:",
     "zod": "^4.6.7"
   }
 }

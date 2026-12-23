@@ -6,7 +6,7 @@
  * @module
  */
 
-import type { EmailFromField, SentMessageInfo } from "@wasp/lib-server";
+import type { EmailFromField, SentMessageInfo } from "@wasp/server";
 
 /**
  * Sends emails with the provider you set up in the `emailSender` field of the
@@ -71,11 +71,11 @@ export type Email = {
  *
  * It has the sender's `email` address, and optionally their `name`.
  */
-export type { EmailFromField } from "@wasp/lib-server";
+export type { EmailFromField } from "@wasp/server";
 
 /**
  * The status of a sent email, returned by
  * {@linkcode EmailSender.send | emailSender.send}. It varies depending on the
  * provider you use.
  */
-export type { SentMessageInfo } from "@wasp/lib-server";
+export type { SentMessageInfo } from "@wasp/server";

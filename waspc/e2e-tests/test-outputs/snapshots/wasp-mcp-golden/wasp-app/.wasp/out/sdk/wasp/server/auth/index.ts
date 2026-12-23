@@ -37,4 +37,4 @@ export type {
 
 
 
-export { ensureValidUsername } from '@wasp/lib-sdk-core'
+export { ensureValidUsername } from '@wasp/sdk-core'

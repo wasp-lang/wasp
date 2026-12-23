@@ -103,31 +103,31 @@
                 "version": "^4.6.7"
             },
             {
-                "name": "@wasp/lib-auth",
+                "name": "@wasp/auth",
                 "version": "file:../../libs/auth/wasp-lib-auth-0.27.0.tgz"
             },
             {
-                "name": "@wasp/lib-client",
+                "name": "@wasp/client",
                 "version": "file:../../libs/client/wasp-lib-client-0.27.0.tgz"
             },
             {
-                "name": "@wasp/lib-sdk-core",
+                "name": "@wasp/sdk-core",
                 "version": "file:../../libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
             },
             {
-                "name": "@wasp/lib-server",
+                "name": "@wasp/server",
                 "version": "file:../../libs/server/wasp-lib-server-0.27.0.tgz"
             },
             {
-                "name": "@wasp/lib-test-utils",
+                "name": "@wasp/test-utils",
                 "version": "file:../../libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
             },
             {
-                "name": "@wasp/lib-vite-ssr",
+                "name": "@wasp/vite-ssr",
                 "version": "file:../../libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
             },
             {
-                "name": "@wasp/lib-mcp",
+                "name": "@wasp/mcp",
                 "version": "file:../../libs/mcp/wasp-lib-mcp-0.27.0.tgz"
             }
         ],
@@ -195,7 +195,7 @@
                 "version": "^2.2.3"
             },
             {
-                "name": "@wasp/lib-mcp",
+                "name": "@wasp/mcp",
                 "version": "file:../libs/mcp/wasp-lib-mcp-0.27.0.tgz"
             }
         ],

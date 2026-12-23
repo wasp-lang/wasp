@@ -1,6 +1,6 @@
 {{={= =}=}}
-import type { McpAppCall } from '@wasp/lib-mcp'
-import { createMcpComponents, createMcpHooks } from '@wasp/lib-mcp/browser'
+import type { McpAppCall } from '@wasp/mcp'
+import { createMcpComponents, createMcpHooks } from '@wasp/mcp/browser'
 import { api, handleApiError } from '../../api/index.js'
 import { config } from '../config.js'
 
@@ -54,4 +54,4 @@ export type {
   McpConnectionsState,
   McpConsentState,
   McpCustomizationOptions,
-} from '@wasp/lib-mcp/browser'
+} from '@wasp/mcp/browser'

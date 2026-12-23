@@ -3,12 +3,12 @@ import {
   type SpecificOptimisticUpdateDefinition,
   registerActionInProgress,
   registerActionDone,
-} from '@wasp/lib-client'
+} from '@wasp/client'
 import {
   makeOperationRoute,
   type OperationRpcFor,
   type GenericBackendOperation,
-} from '@wasp/lib-sdk-core'
+} from '@wasp/sdk-core'
 import { callOperation } from '../internal/index.js'
 
 // PRIVATE API

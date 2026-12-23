@@ -4,6 +4,7 @@ module Wasp.NpmPackageNames
   ( waspNpmPackageName,
     waspCliNpmPackageName,
     waspSpecNpmPackageName,
+    waspMcpNpmPackageName,
   )
 where
 
@@ -18,3 +19,6 @@ waspCliNpmPackageName = waspNpmScope ++ "cli"
 
 waspSpecNpmPackageName :: String
 waspSpecNpmPackageName = waspNpmScope ++ "spec"
+
+waspMcpNpmPackageName :: String
+waspMcpNpmPackageName = waspNpmScope ++ "mcp"

@@ -1,12 +1,12 @@
 import {
   PG_BOSS_EXECUTOR_NAME,
   reportUnexpectedServerError,
-} from "@wasp/lib-server";
-export { PG_BOSS_EXECUTOR_NAME } from '@wasp/lib-server'
+} from "@wasp/server";
+export { PG_BOSS_EXECUTOR_NAME } from '@wasp/server'
 import PgBoss from 'pg-boss';
 import type { JSONObject, JSONValue } from '../../../../core/serialization/index.js';
 import type { PrismaDelegate } from '../../../_types/index.js';
-import { Job, SubmittedJob } from '@wasp/lib-sdk-core';
+import { Job, SubmittedJob } from '@wasp/sdk-core';
 import { pgBossStarted, queueJobSetup } from './pgBoss.js';
 import type { JobFn } from './types.js';
 

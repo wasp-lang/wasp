@@ -11,6 +11,7 @@ import StrongPath (reldir)
 import System.FilePath qualified as FP
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate (..), TemplateMetadata (..))
 import Wasp.Cli.GithubRepo qualified as GhRepo
+import Wasp.Node.PackageManager (PackageManager, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.SemanticVersion qualified as SV
 import Wasp.Util.TextStyle (styleCode, styleText)
 import Wasp.Version (waspVersion)
@@ -36,11 +37,11 @@ minimalStarterTemplate =
           { name = "minimal",
             description = "A minimal starter template that features just a single page.",
             migratesDbOnCreation = False,
-            buildStartingInstructions = \projectDirName ->
+            buildStartingInstructions = \packageManager projectDirName ->
               unlines
                 [ styleText $ "To run your new app, do:",
                   styleCode $ "    cd " <> projectDirName,
-                  styleCode $ "    npm run dev"
+                  styleCode $ "    " <> showRunScript packageManager "dev" []
                 ]
           }
     }
@@ -56,11 +57,11 @@ basicStarterTemplate =
           { name = "basic",
             description = "A basic starter template designed to help you get up and running quickly. It features examples covering the most common use cases.",
             migratesDbOnCreation = True,
-            buildStartingInstructions = \projectDirName ->
+            buildStartingInstructions = \packageManager projectDirName ->
               unlines
                 [ styleText $ "To run your new app, do:",
                   styleCode $ "    cd " <> projectDirName,
-                  styleCode $ "    npm run dev",
+                  styleCode $ "    " <> showRunScript packageManager "dev" [],
                   styleText $ "",
                   styleText $ "Check the " <> styleCode "README.md" <> " for additional guidance!"
                 ]
@@ -89,7 +90,7 @@ openSaasStarterTemplate =
                 "Everything a SaaS needs! Comes with Auth, ChatGPT API, Tailwind, Stripe payments and more."
                   <> " Check out https://opensaas.sh/ for more details.",
               migratesDbOnCreation = False,
-              buildStartingInstructions = \projectDirName ->
+              buildStartingInstructions = \packageManager projectDirName ->
                 unlines
                   [ styleText $
                       "To run your new app, follow the instructions below:",
@@ -98,14 +99,14 @@ openSaasStarterTemplate =
                     styleCode $ "    cd " <> projectDirName FP.</> "app",
                     styleText $ "",
                     styleText $ "  2. Apply initial database migrations:",
-                    styleCode $ "    npm run wasp -- db migrate-dev",
+                    styleCode $ "    " <> showRunScript packageManager "wasp" ["db", "migrate-dev"],
                     styleText $ "",
                     styleText $
                       "  3. Create initial dot env file from the template:",
                     styleCode $ "    cp .env.server.example .env.server",
                     styleText $ "",
                     styleText $ "  4. Last step: run the app!",
-                    styleCode $ "    npm run dev",
+                    styleCode $ "    " <> showRunScript packageManager "dev" [],
                     styleText $ "",
                     styleText $
                       "Check the README for additional guidance and the link to docs!"
@@ -119,3 +120,7 @@ openSaasStarterTemplate =
 waspVersionTemplateGitTag :: String
 waspVersionTemplateGitTag =
   "wasp-v" ++ show waspVersion.major ++ "." ++ show waspVersion.minor ++ "-template"
+
+showRunScript :: PackageManager -> String -> [String] -> String
+showRunScript packageManager scriptName scriptArgs =
+  showPackageManagerCommand $ makeRunScriptCommand packageManager scriptName scriptArgs

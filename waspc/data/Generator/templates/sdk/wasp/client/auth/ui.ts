@@ -7,7 +7,7 @@ export { ForgotPasswordForm } from '../../auth/forms/ForgotPassword'
 export { VerifyEmailForm } from '../../auth/forms/VerifyEmail'
 export { ResetPasswordForm } from '../../auth/forms/ResetPassword'
 {=/ isEmailAuthEnabled =}
-export type { CustomizationOptions } from '@wasp/lib-client'
+export type { CustomizationOptions } from '@wasp/client'
 {=# isSlackAuthEnabled =}
 export { SignInButton as SlackSignInButton } from '../../auth/helpers/Slack'
 {=/ isSlackAuthEnabled =}
@@ -33,4 +33,4 @@ export {
   FormTextarea,
   FormItemGroup,
   FormLabel,
-} from '@wasp/lib-client'
+} from '@wasp/client'

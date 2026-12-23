@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE DuplicateRecordFields #-}
 
 module Wasp.ExternalConfig.Npm.PackageJson
@@ -6,13 +5,9 @@ module Wasp.ExternalConfig.Npm.PackageJson
     Workspaces (..),
     DevEngines (..),
     DevEnginePackageManager (..),
-    WaspConfig (..),
     DependenciesMap,
     PackageName,
     PackageVersion,
-    getDependencies,
-    getDevDependencies,
-    getOverriddenDeps,
     PackageJsonFile,
     parsePackageJsonFile,
   )
@@ -25,10 +20,7 @@ import Data.Bifunctor (first)
 import Data.Map (Map)
 import Data.Map qualified as M
 import Data.Maybe (fromMaybe)
-import GHC.Generics (Generic)
 import StrongPath (Abs, File, Path')
-import Wasp.ExternalConfig.Npm.Dependency (Dependency)
-import Wasp.ExternalConfig.Npm.Dependency qualified as D
 import Wasp.Util.IO qualified as IOUtil
 
 data PackageJson = PackageJson
@@ -36,10 +28,10 @@ data PackageJson = PackageJson
     version :: !(Maybe String),
     dependencies :: !DependenciesMap,
     devDependencies :: !DependenciesMap,
+    peerDependencies :: !DependenciesMap,
     workspaces :: !(Maybe Workspaces),
     packageManager :: !(Maybe String),
-    devEngines :: !(Maybe DevEngines),
-    wasp :: !(Maybe WaspConfig)
+    devEngines :: !(Maybe DevEngines)
   }
   deriving (Show)
 
@@ -53,10 +45,10 @@ instance FromJSON PackageJson where
       -- from dealing with two "empty" states (Nothing + an empty map).
       <*> v .:? "dependencies" .!= M.empty
       <*> v .:? "devDependencies" .!= M.empty
+      <*> v .:? "peerDependencies" .!= M.empty
       <*> v .:? "workspaces"
       <*> v .:? "packageManager"
       <*> v .:? "devEngines"
-      <*> v .:? "wasp"
 
 data Workspaces
   = -- | E.g. @"workspaces": ["apps/*"]@.
@@ -97,33 +89,11 @@ parseOneOrMany = \case
   array@(Aeson.Array _) -> Aeson.parseJSON array
   single -> (: []) <$> Aeson.parseJSON single
 
--- | Configuration for Wasp-specific features in package.json.
-data WaspConfig = WaspConfig
-  { -- | Users can provide a map of dependencies they want to override. We
-    -- require them to specify which existing Wasp-required version they want to
-    -- override -- their desired version is instead defined in the
-    -- `package.json#dependencies`. This ensures users consciously acknowledge
-    -- they're deviating from tested versions, and must update their overrides
-    -- when Wasp's requirements change.
-    overriddenDeps :: !(Maybe DependenciesMap)
-  }
-  deriving (Show, Generic, FromJSON)
-
 type DependenciesMap = Map PackageName PackageVersion
 
 type PackageName = String
 
 type PackageVersion = String
-
-getDependencies :: PackageJson -> [Dependency]
-getDependencies packageJson = D.fromList . M.toList $ packageJson.dependencies
-
-getDevDependencies :: PackageJson -> [Dependency]
-getDevDependencies packageJson = D.fromList . M.toList $ packageJson.devDependencies
-
-getOverriddenDeps :: PackageJson -> [Dependency]
-getOverriddenDeps pkgJson =
-  maybe [] (D.fromList . M.toList) $ overriddenDeps =<< pkgJson.wasp
 
 class PackageJsonFile f
 

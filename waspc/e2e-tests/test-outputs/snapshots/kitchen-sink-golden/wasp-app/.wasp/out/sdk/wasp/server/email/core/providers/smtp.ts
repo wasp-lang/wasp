@@ -1,5 +1,5 @@
 import { createTransport } from "nodemailer";
-import { formatFromField } from '@wasp/lib-server'
+import { formatFromField } from '@wasp/server'
 import { getDefaultFromField } from "../helpers.js";
 import type { SMTPEmailProvider, EmailSender } from "../types";
 

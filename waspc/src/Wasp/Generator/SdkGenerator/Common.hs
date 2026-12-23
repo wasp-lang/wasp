@@ -4,14 +4,14 @@ import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
 import StrongPath
 import StrongPath qualified as SP
+import System.FilePath.Posix qualified as FP.Posix
 import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.FileDraft (FileDraft, createTemplateFileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.Templates (TemplatesDir)
-import Wasp.Generator.WaspLibs.Common qualified as WaspLibsC
+import Wasp.Project.Common (dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir)
 import Wasp.Util (toUpperFirst)
-import Wasp.Util.StrongPath (invertRelDir)
 
 data SdkRootDir
 
@@ -84,5 +84,12 @@ viteDirInSdkRootDir = SP.castRel viteDirInSdkTemplatesDir
 sdkPackageName :: String
 sdkPackageName = "wasp"
 
-libsRootDirFromSdkDir :: Path' (Rel SdkRootDir) (Dir WaspLibsC.LibsRootDir)
-libsRootDirFromSdkDir = invertRelDir sdkRootDirInGeneratedAppDir </> WaspLibsC.libsRootDirInGeneratedAppDir
+sdkPackageSpecifier :: String
+sdkPackageSpecifier = "file:" ++ sdkRootDirInWaspProjectDirPosix
+  where
+    sdkRootDirInWaspProjectDirPosix =
+      FP.Posix.dropTrailingPathSeparator
+        $ SP.fromRelDirP
+        $ fromJust
+        $ SP.relDirToPosix
+        $ dotWaspDirInWaspProjectDir </> generatedAppDirInDotWaspDir </> sdkRootDirInGeneratedAppDir

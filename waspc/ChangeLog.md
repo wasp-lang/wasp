@@ -10,8 +10,12 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.28/migration-
 - Removed the `wasp install` command. Run `npm install` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - Removed the `wasp deps` command. The packages Wasp uses are regular npm packages of your project now, so `npm ls` shows them. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - `app()` in `main.wasp.ts` no longer takes a `wasp: { version }` field. The `@wasp/wasp` version in `package.json` decides which Wasp a project runs. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
-- `wasp.overriddenDeps` no longer works for packages that come with `@wasp/wasp`, like React, Vite or Express. Use npm's `overrides` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
+- `wasp.overriddenDeps` no longer works. Use npm's `overrides` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238), [#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - React, Vite, Express and the other packages that come with `@wasp/wasp` are now peer dependencies, so Wasp projects no longer work with npm's `legacy-peer-deps` or `omit=peer` settings. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
+- Wasp projects no longer use npm workspaces, and depend on the generated `wasp` package through `"wasp": "file:.wasp/out/sdk/wasp"` in `package.json` instead. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- Wasp projects now need to list the packages that optional features use in their own `package.json` (e.g. `pg-boss` for jobs). ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- Wasp no longer runs `npm install` after compiling a project (no more double `npm install`). ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- The testing helpers from `wasp/client/test` (`renderInContext` and `mockServer`) and `wasp/test` (`waspTestConfig`) moved to the `@wasp/test-utils` package. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 
 ### 🎉 New Features
 
@@ -21,6 +25,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.28/migration-
 
 ### 🔧 Small improvements
 
+- `wasp new` now takes `--no-install`, which skips installing the project's dependencies. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - The Wasp CLI no longer checks for a Wasp that the old installer script installed (Wasp <= 0.20). ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 
 ## Unreleased

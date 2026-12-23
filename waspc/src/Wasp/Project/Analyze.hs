@@ -93,8 +93,9 @@ constructAppSpec waspDir compileOptions externalConfigs parsedPrismaSchema decls
             AS.devEnvVarsClient = clientEnvVars,
             AS.buildType = compileOptions.buildType,
             AS.userDockerfileContents = maybeUserDockerfileContents,
-            AS.packageJson = externalConfigs.packageJson,
-            AS.srcTsConfigPath
+            AS.userPackageJson = externalConfigs.userPackageJson,
+            AS.waspPackageJson = externalConfigs.waspPackageJson,
+            AS.srcTsConfigPath = srcTsConfigPath
           }
 
   return $ runValidation ASV.validateAppSpec appSpec

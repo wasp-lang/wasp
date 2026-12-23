@@ -54,7 +54,7 @@ genDockerfile spec = do
     -- npm packages next to its package.json.
     installInputFileNames =
       ["package.json", "package-lock.json"]
-        ++ [devTarballFilePattern | dependsOnDevWaspNpmPackages spec.packageJson]
+        ++ [devTarballFilePattern | dependsOnDevWaspNpmPackages spec.userPackageJson]
 
 genDockerignore :: AppSpec -> Generator FileDraft
 genDockerignore _ =

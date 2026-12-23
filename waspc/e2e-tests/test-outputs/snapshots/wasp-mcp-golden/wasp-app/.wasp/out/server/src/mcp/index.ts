@@ -1,4 +1,4 @@
-import { createWaspMcp, defineMcpToolFor } from '@wasp/lib-mcp/node'
+import { createWaspMcp, defineMcpToolFor } from '@wasp/mcp/node'
 import type { AuthUser } from 'wasp/auth'
 import { makeAuthUserIfPossible } from 'wasp/auth/user'
 import { config, env, prisma } from 'wasp/server'

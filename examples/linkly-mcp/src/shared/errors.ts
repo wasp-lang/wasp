@@ -1,6 +1,6 @@
 // Domain errors are the only errors services throw. Each adapter maps them
 // to its own shape: a Wasp HttpError for the dashboard (see waspErrors.ts),
-// or a tool error for MCP. @wasp/lib-mcp maps any error with a `statusCode`
+// or a tool error for MCP. @wasp/mcp maps any error with a `statusCode`
 // (Wasp's HttpError convention) to a tool error, so DomainError exposes one.
 
 export type DomainErrorCode =

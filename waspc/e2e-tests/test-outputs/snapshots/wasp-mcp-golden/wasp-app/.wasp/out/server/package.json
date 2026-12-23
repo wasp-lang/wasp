@@ -1,7 +1,7 @@
 {
   "comment-filip": "The server.js location changed because we have now included client source files above .wasp/out/server/src.",
   "dependencies": {
-    "@wasp/lib-mcp": "file:../libs/mcp/wasp-lib-mcp-0.27.0.tgz",
+    "@wasp/mcp": "file:../libs/mcp/wasp-lib-mcp-0.27.0.tgz",
     "cookie-parser": "~1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",

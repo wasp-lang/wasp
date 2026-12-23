@@ -7,10 +7,7 @@
  * @module
  */
 
-import type {
-  McpDescribeResult,
-  McpOperationContext,
-} from "@wasp/lib-mcp/node";
+import type { McpDescribeResult, McpOperationContext } from "@wasp/mcp/node";
 import type { AuthUser } from "../auth";
 
 /**
@@ -20,7 +17,7 @@ import type { AuthUser } from "../auth";
  * @experimental
  * @see [Knowing who's calling](https://wasp.sh/docs/advanced/mcp#knowing-whos-calling)
  */
-export type { McpCallContext } from "@wasp/lib-mcp/node";
+export type { McpCallContext } from "@wasp/mcp/node";
 
 /**
  * Formats the title and details shown on the confirmation page for a

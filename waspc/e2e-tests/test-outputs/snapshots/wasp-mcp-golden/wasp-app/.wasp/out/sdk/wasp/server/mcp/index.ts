@@ -1,8 +1,8 @@
-import type { McpDescribeResult, McpOperationContext } from '@wasp/lib-mcp/node'
+import type { McpDescribeResult, McpOperationContext } from '@wasp/mcp/node'
 import type { AuthUser } from '../../auth/index.js'
 
 // PUBLIC API
-export type { McpCallContext } from '@wasp/lib-mcp/node'
+export type { McpCallContext } from '@wasp/mcp/node'
 
 // PUBLIC API
 /**

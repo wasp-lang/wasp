@@ -1,15 +1,26 @@
-# @wasp/sdk-core
+# The Wasp SDK core
 
-The npm packages that the SDK of every Wasp app needs.
+Contains the API that Wasp's users interact with to build Wasp applications.
 
 This package is a part of [Wasp](https://wasp.sh/) and comes with `@wasp/wasp`, so you don't install it yourself.
-
-`@wasp/sdk-core` has no code of its own yet. It lists packages like `react` and `prisma` as peer dependencies, so npm installs them in your project and checks them against the versions in your `package.json`.
 
 - Learn more about Wasp: https://wasp.sh/
 - Read the docs: https://wasp.sh/docs
 - Join our community: https://discord.gg/rzdnErX
 
+## What's inside
+
+Entry points:
+
+- `@wasp/sdk-core`
+
+Read more about the naming convention for exports in the parent [README](../README.md#exports-naming-convention).
+
+`@wasp/sdk-core` carries peer dependencies for the Wasp SDK. Also read more about it in the parent [README](../README.md#the-peer-dependencies-of-wasp).
+
 ## Development
 
-See the parent [README](../README.md#the-peer-dependencies-of-wasp) for details.
+See the parent [README](../README.md#packages-the-generated-code-imports) for development and packaging.
+
+> [!NOTE]
+> The process of moving SDK related logic to this package is still ongoing.

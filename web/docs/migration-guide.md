@@ -706,6 +706,8 @@ If it was, updating isn't enough, because it doesn't end sessions or remove logi
 
 That's it! Enjoy your updated Wasp app.
 
+import OptionalFeaturesPackages from './_optional-features-packages.md';
+
 # Migration from 0.27 to 0.28
 
 ## What's new in 0.28?
@@ -717,6 +719,16 @@ Your project now depends on Wasp through the `@wasp/wasp` npm package, which bri
 The `@wasp/wasp` version in `package.json` sets the project's Wasp version, so the `wasp: { version }` field in `main.wasp.ts` is gone. `npm install` installs Wasp and the packages it uses with the rest of your dependencies. So the `wasp install` and `wasp deps` commands are gone too, and you use `npm install` and `npm ls` instead.
 
 The global `wasp` command keeps working. Inside a project, it hands each command over to the project's own Wasp.
+
+### No npm workspaces and no automatic installs
+
+Wasp projects no longer depend on npm workspaces, which also means that Wasp no longer needs to run `npm install` when it compiles your project.
+
+The side effect is that now you need to list the dependencies of the optional Wasp features you are using in your own `package.json` (e.g. `pg-boss` if you are using Wasp jobs). Wasp stops with an error if any of the packages are missing, and names the command you can run to install them.
+
+### Testing helpers in their own package
+
+The helpers for rendering components, mocking queries and APIs, and configuring Vitest moved to the `@wasp/test-utils` package, and work the same.
 
 ## How to migrate to 0.28?
 
@@ -734,13 +746,21 @@ If you don't want a global Wasp CLI anymore, uninstall it with `npm uninstall -g
 
 Make these changes:
 
+- Remove Wasp's two entries from `workspaces`. If it has no other entries, remove the field.
 - Replace the `@wasp/spec` devDependency with the `@wasp/wasp` dependency.
+- Add the `"wasp": "file:.wasp/out/sdk/wasp"` dependency.
 - Add the npm scripts that new projects come with, for example `npm run dev`. See [Running Wasp commands](./advanced/cli.md#running-wasp-commands) for more details.
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```json title="package.json"
     {
+      // highlight-start
+      "workspaces": [
+        ".wasp/out/*",
+        ".wasp/out/sdk/wasp"
+      ],
+      // highlight-end
       "dependencies": {
         "react-router": "^8.5.3"
       },
@@ -766,7 +786,9 @@ Make these changes:
       "dependencies": {
         // highlight-next-line
         "@wasp/wasp": "0.28.0",
-        "react-router": "^8.5.3"
+        "react-router": "^8.5.3",
+        // highlight-next-line
+        "wasp": "file:.wasp/out/sdk/wasp"
       },
       "devDependencies": {
         "prisma": "6.19.3"
@@ -776,13 +798,10 @@ Make these changes:
   </TabItem>
 </Tabs>
 
-You'll install the packages in [step 7](#reinstall-dependencies).
+##### If you have `wasp.overriddenDeps`
 
-#### 3. Move your overrides of Wasp's dependencies to npm `overrides`
-
-> Skip this step if your `package.json` has no `wasp.overriddenDeps` field.
-
-If `wasp.overriddenDeps` lists React, Vite, Express, or another package that comes with `@wasp/wasp`, override it with npm's `overrides` field instead. Wasp reports such `overriddenDeps` entries as errors.
+Wasp no longer needs the `wasp.overriddenDeps` field.
+Override a package with npm's `overrides` field instead, and remove `wasp.overriddenDeps`.
 
 The two fields take different versions. `wasp.overriddenDeps` lists the version Wasp requires, while `overrides` lists the version you want. So don't copy the value over. Set the override to the version from your `dependencies`, since npm fails with `EOVERRIDE` when the two don't match exactly:
 
@@ -825,7 +844,7 @@ The two fields take different versions. `wasp.overriddenDeps` lists the version 
 
 Read more in [Overriding Wasp's dependencies](./advanced/dependencies.md#overriding-wasps-dependencies-advanced).
 
-#### 4. Check your `.npmrc`
+#### 3. Check your `.npmrc`
 
 > Skip this step if your project has no `.npmrc` file.
 
@@ -839,7 +858,7 @@ min-release-age=7
 min-release-age-exclude[]=@wasp/*
 ```
 
-#### 5. Update your `main.wasp.ts`
+#### 4. Update your `main.wasp.ts`
 
 Remove the `wasp` field, because `package.json` now sets the Wasp version:
 
@@ -866,11 +885,11 @@ Remove the `wasp` field, because `package.json` now sets the Wasp version:
   </TabItem>
 </Tabs>
 
-#### 6. Update your `AGENTS.md`
+#### 5. Update your `AGENTS.md`
 
 If your project has an `AGENTS.md` or `CLAUDE.md` from a Wasp starter, replace it with the [`AGENTS.md` of the latest Wasp release](https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/Cli/starters/skeleton/AGENTS.md), so coding agents don't follow outdated instructions. Keep any lines you added yourself.
 
-#### 7. Reinstall your dependencies {#reinstall-dependencies}
+#### 6. Reinstall your dependencies {#reinstall-dependencies}
 
 :::caution Back up your SQLite development database
 If your app uses SQLite in development, its database is `.wasp/out/db/dev.db`, so deleting `.wasp` deletes your development data too. Copy the file somewhere outside `.wasp` first if you want to keep it.
@@ -883,7 +902,76 @@ rm -rf .wasp node_modules
 npm install
 ```
 
-#### 8. Check your scripts, CI workflows, and custom Dockerfile
+#### 7. Install the packages of the optional features you use {#optional-features-packages}
+
+Wasp used to install the packages that only some optional features need for you.
+Now you install them yourself. Run the command of each optional feature your app uses:
+
+<OptionalFeaturesPackages />
+
+You don't have to get the list right. If a package is missing, Wasp stops with an error that names the package and the command that installs it.
+
+#### 8. Import the testing helpers from `@wasp/test-utils`
+
+> Skip this step if you don't use Wasp's testing helpers.
+
+1. Install the `@wasp/test-utils` package:
+
+   <PackageManagerCommand npm="npm install -D @wasp/test-utils" />
+
+2. Import `waspTestConfig` from `@wasp/test-utils/config` instead of `wasp/test`:
+
+   <Tabs sideBySide>
+     <TabItem value="before" label="Before">
+       ```ts title="vite.config.ts"
+       import { defineConfig } from "vitest/config";
+       import { wasp } from "wasp/client/vite";
+       // highlight-next-line
+       import { waspTestConfig } from "wasp/test";
+       ```
+     </TabItem>
+     <TabItem value="after" label="After">
+       ```ts title="vite.config.ts"
+       // highlight-next-line
+       import { waspTestConfig } from "@wasp/test-utils/config";
+       import { defineConfig } from "vitest/config";
+       import { wasp } from "wasp/client/vite";
+       ```
+     </TabItem>
+   </Tabs>
+
+3. Import the other testing helpers from `@wasp/test-utils` instead of `wasp/client/test`:
+
+   <Tabs sideBySide>
+     <TabItem value="before" label="Before">
+       ```ts title="src/TaskList.test.tsx"
+       // highlight-next-line
+       import { mockServer, renderInContext } from "wasp/client/test";
+       ```
+     </TabItem>
+     <TabItem value="after" label="After">
+       ```ts title="src/TaskList.test.tsx"
+       // highlight-next-line
+       import { mockServer, renderInContext } from "@wasp/test-utils";
+       ```
+     </TabItem>
+   </Tabs>
+
+#### 9. Compile your app and install once more
+
+Compile your app, so that Wasp generates its code:
+
+<WaspCommand command="wasp compile" />
+
+Then run `npm install` once more. npm now removes the old workspace entries from your `package-lock.json`:
+
+```sh
+npm install
+```
+
+Commit the `package-lock.json`.
+
+#### 10. Check your scripts, CI workflows, and custom Dockerfile
 
 - Replace `wasp install` with `npm install`, or with `npm ci` in CI workflows and deployment scripts.
 - Replace `wasp deps` with `npm ls`.

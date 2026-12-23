@@ -1,5 +1,5 @@
 import Auth from './Auth'
-import type { CustomizationOptions } from '@wasp/lib-client'
+import type { CustomizationOptions } from '@wasp/client'
 import { State } from './types'
 
 // PUBLIC API

@@ -14,7 +14,7 @@ import type {
   McpConnectionsState,
   McpConsentState,
   McpCustomizationOptions,
-} from "@wasp/lib-mcp/browser";
+} from "@wasp/mcp/browser";
 import type { JSX } from "react";
 
 /**

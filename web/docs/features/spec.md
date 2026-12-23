@@ -169,6 +169,8 @@ export default app({
 });
 ```
 
+The SMTP provider needs [its package](./email.md#smtp) installed, also when only production uses it.
+
 ## Reference
 
 <CardLink to="../api/@wasp/spec" kind="api" title="@wasp/spec" description="A complete overview of all the available configuration options in the Wasp Spec." />

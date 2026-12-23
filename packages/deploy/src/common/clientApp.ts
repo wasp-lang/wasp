@@ -15,10 +15,7 @@ export async function buildClient(
   waspSays("Building web client for production...");
 
   const clientBuildDir = getClientBuildDir(waspProjectDir);
-  const npmCli = createCommandWithCwd("npm", clientBuildDir);
   const npxCli = createCommandWithCwd("npx", clientBuildDir);
-
-  await npmCli(["install"]);
 
   await npxCli(["vite", "build"], {
     env: {

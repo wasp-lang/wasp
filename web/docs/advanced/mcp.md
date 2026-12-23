@@ -22,7 +22,9 @@ With Wasp's built-in MCP support, you can expose your existing [operations](../f
 
 ## Setting it up
 
-MCP requires [auth](../features/auth/overview.md) because every tool runs as a logged-in user.
+MCP requires [auth](../features/auth/overview.md) because every tool runs as a logged-in user. It also needs the `@wasp/mcp` package in your project, so install it first:
+
+<PackageManagerCommand npm="npm install @wasp/mcp" />
 
 ### 1. Enable `app.mcp`
 

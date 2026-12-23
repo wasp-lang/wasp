@@ -1,7 +1,7 @@
 // PUBLIC API
 export { LoginForm } from '../../auth/forms/Login'
 export { SignupForm } from '../../auth/forms/Signup'
-export type { CustomizationOptions } from '@wasp/lib-client'
+export type { CustomizationOptions } from '@wasp/client'
 export {
   FormError,
   FormInput,
@@ -9,4 +9,4 @@ export {
   FormTextarea,
   FormItemGroup,
   FormLabel,
-} from '@wasp/lib-client'
+} from '@wasp/client'

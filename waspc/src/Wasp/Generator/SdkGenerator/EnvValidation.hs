@@ -1,6 +1,5 @@
 module Wasp.Generator.SdkGenerator.EnvValidation
   ( genEnvValidation,
-    depsRequiredByEnvValidation,
   )
 where
 
@@ -12,7 +11,6 @@ import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Client qualified as AS.App.Client
 import Wasp.AppSpec.App.Server qualified as AS.App.Server
 import Wasp.AppSpec.Valid (getApp, isMcpEnabled)
-import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.AuthProviders qualified as AuthProviders
 import Wasp.Generator.EmailSenders qualified as EmailSenders
 import Wasp.Generator.FileDraft (FileDraft)
@@ -81,9 +79,3 @@ genClientEnvSchema spec = return $ mkTmplFdWithData tmplPath tmplData
         ]
     maybeEnvValidationSchema = app.client >>= AS.App.Client.envValidationSchema
     app = getApp spec
-
-depsRequiredByEnvValidation :: [Npm.Dependency.Dependency]
-depsRequiredByEnvValidation =
-  Npm.Dependency.fromList
-    [ ("zod", "^4.6.7")
-    ]

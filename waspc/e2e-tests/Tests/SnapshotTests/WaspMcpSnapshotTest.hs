@@ -7,11 +7,14 @@ import ShellCommands
     createFileInWaspProjectDir,
     createSnapshotWaspProjectFromMinimalStarter,
     inSnapshotWaspProjectDir,
+    installOptionalFeaturePackagesCommand,
     replaceMainWaspTsFile,
     waspCliCompile,
   )
 import SnapshotTest (SnapshotTest, makeSnapshotTest)
 import StrongPath (relfile)
+import Wasp.Generator.SdkGenerator.McpG (mcpFeature)
+import Wasp.Generator.SdkGenerator.Server.AuthG (authFeature)
 
 -- | An app with the experimental MCP feature: `app.mcp` with scopes,
 -- initialScopes, confirmations and a rate limit; tools from `expose.mcp` on
@@ -33,6 +36,7 @@ waspMcpSnapshotTest =
           createFileInWaspProjectDir [relfile|src/mcp/ConnectionsPage.tsx|] connectionsPageFile,
           createFileInWaspProjectDir [relfile|src/mcp/ConfirmPage.tsx|] confirmPageFile,
           createFileInWaspProjectDir [relfile|src/auth/AuthPages.tsx|] authPagesFile,
+          return $ installOptionalFeaturePackagesCommand [authFeature, mcpFeature],
           waspCliCompile
         ]
     ]

@@ -33,7 +33,7 @@ describe("toErrorResponse", () => {
 });
 
 describe("DomainError", () => {
-  it("exposes an HTTP status, so @wasp/lib-mcp maps it to a tool error", () => {
+  it("exposes an HTTP status, so @wasp/mcp maps it to a tool error", () => {
     const e = new DomainError("conflict", "Taken.");
     expect(e.statusCode).toBe(409);
   });

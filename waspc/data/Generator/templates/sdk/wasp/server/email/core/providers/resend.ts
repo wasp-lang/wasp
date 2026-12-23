@@ -1,5 +1,5 @@
 import { Resend } from 'resend';
-import { formatFromField } from '@wasp/lib-server'
+import { formatFromField } from '@wasp/server'
 import { getDefaultFromField } from "../helpers.js";
 import type { ResendEmailProvider, EmailSender } from "../types";
 

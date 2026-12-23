@@ -1,4 +1,4 @@
-import { reportUnexpectedServerError } from "@wasp/lib-server";
+import { reportUnexpectedServerError } from "@wasp/server";
 import PgBoss from "pg-boss";
 import { config, env } from "../../../index.js";
 

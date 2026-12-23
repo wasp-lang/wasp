@@ -1,18 +1,16 @@
 module Wasp.Generator.SdkGenerator.Server.EmailSenderG
   ( genEmailSenderApi,
-    depsRequiredByEmail,
   )
 where
 
 import Data.Aeson (object, (.=))
-import Data.Maybe (fromMaybe, isJust, maybeToList)
+import Data.Maybe (fromMaybe, isJust)
 import StrongPath (Dir', Path', Rel, reldir, relfile, (</>))
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.EmailSender (EmailSender)
 import Wasp.AppSpec.App.EmailSender qualified as AS.EmailSender
 import Wasp.AppSpec.Valid (getApp)
-import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.EmailSenders qualified as EmailSenders
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
@@ -101,13 +99,7 @@ genEmailSenderProviderSetupFn :: AS.EmailSender.EmailSender -> Generator FileDra
 genEmailSenderProviderSetupFn emailSender =
   genFileCopy ([reldir|server/email/core/providers|] </> setupFnFromProvidersDir)
   where
-    setupFnFromProvidersDir = (Providers.getEmailSenderProvider emailSender).setupFnFile
-
-depsRequiredByEmail :: AppSpec -> [Npm.Dependency.Dependency]
-depsRequiredByEmail spec = maybeToList $ getEmailSenderProvider spec >>= Providers.npmDependency
-
-getEmailSenderProvider :: AppSpec -> Maybe Providers.EmailSenderProvider
-getEmailSenderProvider spec = Providers.getEmailSenderProvider <$> (getApp spec).emailSender
+    setupFnFromProvidersDir = (Providers.getEmailSenderProvider emailSender.provider).setupFnFile
 
 serverEmailDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 serverEmailDirInSdkTemplatesDir = [reldir|server/email|]

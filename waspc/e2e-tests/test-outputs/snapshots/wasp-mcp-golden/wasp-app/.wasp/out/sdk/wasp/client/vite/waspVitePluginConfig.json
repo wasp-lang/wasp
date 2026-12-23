@@ -16,7 +16,7 @@
     "srcDir": "src/",
     "srcTsConfigPath": "tsconfig.src.json",
     "ssrNoExternal": [
-        "@wasp/lib-mcp"
+        "@wasp/mcp"
     ],
     "virtualUserModuleMap": {},
     "virtualWaspModuleIds": {

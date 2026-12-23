@@ -1,8 +1,8 @@
-import { type ProviderConfig, type RequestWithWasp } from '@wasp/lib-server'
-export { type ProviderConfig, type RequestWithWasp } from '@wasp/lib-server'
+import { type ProviderConfig, type RequestWithWasp } from '@wasp/server'
+export { type ProviderConfig, type RequestWithWasp } from '@wasp/server'
 
 import type { Prisma } from '@prisma/client'
-import type { Exact, Expand, ProviderName } from '@wasp/lib-sdk-core'
+import type { Exact, Expand, ProviderName } from '@wasp/sdk-core'
 import type { FromRegister } from '../../types/register'
 
 // PUBLIC API

@@ -40,9 +40,7 @@ waspDevTest =
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir $
                 runWaspDevAndStopIt "INT" (makeTestPorts 31000)
-                  ++ [ return $ assertDirectoryExists ".wasp",
-                       return $ assertDirectoryExists "node_modules"
-                     ]
+                  ++ [return $ assertDirectoryExists ".wasp"]
             ]
         ),
       TestCase

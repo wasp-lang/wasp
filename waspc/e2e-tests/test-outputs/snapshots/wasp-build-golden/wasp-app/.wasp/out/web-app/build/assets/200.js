@@ -6,7 +6,7 @@ import { RouterProvider } from "react-router/dom";
 import { jsx, jsxs } from "react/jsx-runtime";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import mitt from "mitt";
-import { HttpError, ensureEnvSchema, interpolatePath, stripTrailingSlash } from "@wasp/lib-sdk-core";
+import { HttpError, ensureEnvSchema, interpolatePath, stripTrailingSlash } from "@wasp/sdk-core";
 import ky, { isHTTPError } from "ky";
 import * as z from "zod";
 import "superjson";
@@ -140,7 +140,7 @@ async function callClientOnErrorFn(error, context) {
 		console.error("The `client.onError` function failed:", onErrorFnError);
 	}
 }
-// node_modules/@wasp/lib-client/dist/app/FullPageWrapper.mjs
+// node_modules/@wasp/client/dist/app/FullPageWrapper.mjs
 var wrapperStyles = {
 	display: "flex",
 	minHeight: "80vh",
@@ -154,7 +154,7 @@ function FullPageWrapper({ children, className }) {
 		children
 	});
 }
-// node_modules/@wasp/lib-client/dist/app/DefaultRootErrorBoundary.mjs
+// node_modules/@wasp/client/dist/app/DefaultRootErrorBoundary.mjs
 function DefaultRootErrorBoundary() {
 	const error = useRouteError();
 	useEffect(() => {
@@ -162,9 +162,9 @@ function DefaultRootErrorBoundary() {
 	}, [error]);
 	return /* @__PURE__ */ jsx(FullPageWrapper, { children: /* @__PURE__ */ jsxs("div", { children: ["There was an error rendering this page. Check the browser console for more information.", false] }) });
 }
-// node_modules/@wasp/lib-client/dist/auth/events.mjs
+// node_modules/@wasp/client/dist/auth/events.mjs
 var apiEventsEmitter = mitt();
-// node_modules/@wasp/lib-client/dist/storage.mjs
+// node_modules/@wasp/client/dist/storage.mjs
 var storage = (typeof window === "undefined" || !window.localStorage ? createMemoryDataStore : createLocalStorageDataStore)("wasp");
 function createMemoryDataStore(prefix) {
 	const store = /* @__PURE__ */ new Map();
@@ -215,7 +215,7 @@ function createLocalStorageDataStore(prefix) {
 		}
 	};
 }
-// node_modules/@wasp/lib-client/dist/operations/queryClient.mjs
+// node_modules/@wasp/client/dist/operations/queryClient.mjs
 var MAX_QUERY_RETRIES = 3;
 var RETRYABLE_CLIENT_ERROR_STATUS_CODES = /* @__PURE__ */ new Set([408, 429]);
 var resolveQueryClientInitialized;
@@ -242,7 +242,7 @@ function shouldRetryQuery(failureCount, error) {
 	if (failureCount >= MAX_QUERY_RETRIES) return false;
 	return !(error instanceof HttpError && error.status >= 400 && error.status < 500 && !RETRYABLE_CLIENT_ERROR_STATUS_CODES.has(error.status));
 }
-// node_modules/@wasp/lib-client/dist/auth/session.mjs
+// node_modules/@wasp/client/dist/auth/session.mjs
 var WASP_APP_AUTH_SESSION_ID_NAME = "sessionId";
 function getSessionId() {
 	return storage.get(WASP_APP_AUTH_SESSION_ID_NAME) ?? null;

@@ -1,7 +1,7 @@
-import { isEmailResendAllowed } from '@wasp/lib-sdk-core'
-import { reportUnexpectedServerError } from "@wasp/lib-server";
+import { isEmailResendAllowed } from '@wasp/sdk-core'
+import { reportUnexpectedServerError } from "@wasp/server";
 // PUBLIC API
-export { isEmailResendAllowed } from '@wasp/lib-sdk-core'
+export { isEmailResendAllowed } from '@wasp/sdk-core'
 
 import { createJWT, TimeSpan } from '../jwt.js'
 import { emailSender } from '../../email/index.js';

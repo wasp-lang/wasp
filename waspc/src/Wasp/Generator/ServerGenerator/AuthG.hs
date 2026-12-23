@@ -1,6 +1,5 @@
 module Wasp.Generator.ServerGenerator.AuthG
   ( genAuth,
-    depsRequiredByAuth,
     jwtSecretEnvVarName,
   )
 where
@@ -23,7 +22,6 @@ import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.AppSpec.Valid (getApp)
-import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.AuthProviders
   ( discordAuthProvider,
     emailAuthProvider,
@@ -131,15 +129,6 @@ genAuthHooks auth = return $ C.mkTmplFdWithData [relfile|src/auth/hooks.ts|] (Ju
 
     relPathToServerSrcDir :: Path Posix (Rel importLocation) (Dir C.ServerSrcDir)
     relPathToServerSrcDir = [reldirP|../|]
-
-depsRequiredByAuth :: AppSpec -> [Npm.Dependency.Dependency]
-depsRequiredByAuth spec = maybe [] (const authDeps) maybeAuth
-  where
-    maybeAuth = (getApp spec).auth
-    authDeps =
-      Npm.Dependency.fromList
-        [ ("lucia", "^3.0.1")
-        ]
 
 jwtSecretEnvVarName :: String
 jwtSecretEnvVarName = "JWT_SECRET"

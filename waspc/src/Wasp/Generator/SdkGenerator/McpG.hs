@@ -1,5 +1,6 @@
 module Wasp.Generator.SdkGenerator.McpG
   ( genMcp,
+    mcpFeature,
   )
 where
 
@@ -12,8 +13,10 @@ import Wasp.AppSpec.Expose.McpTool qualified as AS.McpTool
 import Wasp.AppSpec.Valid (getApp, isMcpEnabled)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
 import Wasp.Generator.SdkGenerator.Common (genFileCopy, mkTmplFdWithData)
 import Wasp.Generator.ServerGenerator.McpG (mcpAppRouteInRootRouter)
+import Wasp.NpmPackageNames (waspMcpNpmPackageName)
 import Wasp.Util.Js (makeJsStringLiteral)
 
 genMcp :: AppSpec -> Generator [FileDraft]
@@ -34,3 +37,12 @@ genMcp spec
         ]
   where
     app = getApp spec
+
+mcpFeature :: OptionalFeature
+mcpFeature =
+  OptionalFeature
+    { description = "the MCP server",
+      isFeatureUsed = isMcpEnabled,
+      dependencies = [waspMcpNpmPackageName],
+      devDependencies = []
+    }

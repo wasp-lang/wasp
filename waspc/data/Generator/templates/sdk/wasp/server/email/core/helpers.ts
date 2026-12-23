@@ -1,5 +1,5 @@
 {{={= =}=}}
-import type { EmailFromField } from '@wasp/lib-server'
+import type { EmailFromField } from '@wasp/server'
 
 {=# isDefaultFromFieldDefined =}
 // PRIVATE API

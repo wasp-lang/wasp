@@ -1,1 +1,1 @@
-export { type ServerSetupFn, type ServerSetupFnContext } from '@wasp/lib-server'
+export { type ServerSetupFn, type ServerSetupFnContext } from '@wasp/server'

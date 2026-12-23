@@ -1,3 +1,5 @@
+# Wasp Spec
+
 The Wasp Spec, as an npm package.
 
 ## For Wasp users

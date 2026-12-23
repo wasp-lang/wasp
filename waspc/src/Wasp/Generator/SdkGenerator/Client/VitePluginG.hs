@@ -16,10 +16,9 @@ import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesG (genVir
 import Wasp.Generator.SdkGenerator.Common (sdkPackageName)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.SdkGenerator.VirtualUserModules qualified as VUM
-import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
-import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Generator.WebAppGenerator (viteBuildDirPath)
 import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
+import Wasp.NpmPackageNames (waspMcpNpmPackageName)
 import Wasp.Project.Common
   ( generatedAppDirInWaspProjectDir,
     srcDirInWaspProjectDir,
@@ -28,7 +27,7 @@ import Wasp.Project.Env (dotEnvClient)
 import Wasp.Util ((<++>))
 import Wasp.Util.Aeson (encodePrettyToText)
 
--- | The Vite plugin itself is static code in the \@wasp/lib-client package.
+-- | The Vite plugin itself is static code in the \@wasp/client package.
 -- Here we just generate its configuration and virtual files.
 genVitePlugin :: AppSpec -> Generator [FileDraft]
 genVitePlugin spec =
@@ -43,7 +42,7 @@ genViteIndex = return $ C.mkTmplFd tmplPath
   where
     tmplPath = C.viteDirInSdkTemplatesDir </> [relfile|index.ts|]
 
--- | Keep in sync with the @WaspVitePluginConfig@ type in \@wasp/lib-client.
+-- | Keep in sync with the @WaspVitePluginConfig@ type in \@wasp/client.
 genWaspVitePluginConfigJson :: AppSpec -> Generator FileDraft
 genWaspVitePluginConfigJson spec =
   return $
@@ -87,8 +86,8 @@ genWaspVitePluginConfigJson spec =
         generatedAppDirInWaspProjectDir </> C.sdkRootDirInGeneratedAppDir </> [relfile|client/env.ts|]
 
     ssrNoExternal =
-      -- @wasp/lib-mcp/browser imports CSS, which Node can't load during SSR.
-      [WaspLibs.mcpLib.packageName | isMcpEnabled spec]
+      -- @wasp/mcp/browser imports CSS, which Node can't load during SSR.
+      [waspMcpNpmPackageName | isMcpEnabled spec]
 
     depsExcludedFromOptimization =
       -- Why do we exclude Wasp SDK from optimization?

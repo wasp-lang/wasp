@@ -13,6 +13,7 @@ import Wasp.Node.PackageManager.Command
     makeInstallCommand,
     makeLockedInstallCommand,
     makeRunScriptCommand,
+    showPackageManagerCommand,
   )
 import Wasp.Node.PackageManager.Detection
   ( UnsupportedPackageManager,
