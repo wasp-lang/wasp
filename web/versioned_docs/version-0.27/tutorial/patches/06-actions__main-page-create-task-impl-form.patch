@@ -1,0 +1,42 @@
+diff --git a/src/MainPage.tsx b/src/MainPage.tsx
+index 5600668..0b1f858 100644
+--- a/src/MainPage.tsx
++++ b/src/MainPage.tsx
+@@ -1,5 +1,6 @@
++import type { SubmitEvent } from "react";
+ import type { Task } from "wasp/entities";
+-import { getTasks, useQuery } from "wasp/client/operations";
++import { createTask, getTasks, useQuery } from "wasp/client/operations";
+ import Logo from "./assets/wasp-logo-rounded.svg";
+ import "./Main.css";
+ 
+@@ -47,3 +48,29 @@ const TasksList = ({ tasks }: { tasks: Task[] }) => {
+     </ul>
+   );
+ };
++
++const NewTaskForm = () => {
++  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    try {
++      const target = event.target as HTMLFormElement;
++      const description = target.description.value;
++      target.reset();
++      await createTask({ description });
++    } catch (err: any) {
++      window.alert("Error: " + err.message);
++    }
++  };
++
++  return (
++    <form className="new-task-form" onSubmit={handleSubmit}>
++      <input
++        name="description"
++        type="text"
++        placeholder="What needs to be done?"
++        defaultValue=""
++      />
++      <input type="submit" value="Create task" />
++    </form>
++  );
++};

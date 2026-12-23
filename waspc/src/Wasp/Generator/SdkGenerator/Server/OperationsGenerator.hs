@@ -58,7 +58,10 @@ genWrappers spec =
       (serverOpsDirInSdkTemplatesDir </> [relfile|wrappers.ts|])
       tmplData
   where
-    tmplData = object ["isAuthEnabled" .= isAuthEnabled spec]
+    tmplData =
+      object
+        [ "isAuthEnabled" .= isAuthEnabled spec
+        ]
 
 genQueriesIndex :: AppSpec -> Generator FileDraft
 genQueriesIndex spec =

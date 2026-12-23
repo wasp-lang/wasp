@@ -27,7 +27,7 @@ This guide shows you how to deploy your Wasp app's server and provision a databa
 To get started, follow these steps:
 
 1. Create a [Fly.io](https://fly.io/) account,
-1. Install the [`fly` CLI](https://fly.io/docs/flyctl/install/),
+1. Install the [`fly` CLI](https://docs.fly.io/flyctl/install),
 1. Log in with the `fly` CLI.
 
 You can check if you are logged in with `fly auth whoami`, and if you are not, you can log in with `fly auth login`.
@@ -59,7 +59,7 @@ This will ask you a series of questions, such as asking you to choose a region a
 
   We still need to set up several environment variables.
 
-Some apps need more database memory than the **Development** preset provides. If yours does, choose a database setup with more memory. See Fly.io's [VM size documentation](https://fly.io/docs/flyctl/platform-vm-sizes/) for the available options.
+Some apps need more database memory than the **Development** preset provides. If yours does, choose a database setup with more memory. See Fly.io's [VM size documentation](https://docs.fly.io/flyctl/cmd/fly_platform_vm-sizes) for the available options.
 
 :::info What if the database setup fails?
 If your attempts to initiate a new app fail for whatever reason, then you should run `fly apps destroy <app-name>` before trying again. Fly does not allow you to create multiple apps with the same name.

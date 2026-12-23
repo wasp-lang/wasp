@@ -162,14 +162,14 @@ app myApp {
 
 We are using Discord's API and its `/users/@me` endpoint to get the user data.
 
-The data we receive from Discord on the `/users/@me` endpoint looks something like this:
+Discord returns the `avatar` as a hash, and Wasp turns it into a full URL. The data you receive looks something like this:
 
 ```json
 {
   "id": "80351110224678912",
   "username": "Nelly",
   "discriminator": "1337",
-  "avatar": "8342729096ea3675442027381ff50dfe",
+  "avatar": "https://cdn.discordapp.com/avatars/80351110224678912/8342729096ea3675442027381ff50dfe.png",
   "verified": true,
   "flags": 64,
   "banner": "06c16474723fe537c283b8efa61a30c8",
