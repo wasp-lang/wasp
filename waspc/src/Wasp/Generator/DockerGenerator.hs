@@ -90,18 +90,21 @@ genDockerfile spec = do
         ++ unwords (showPackageManagerCommand (makeInstallCommand packageManager) : flags)
         ++ "; fi"
 
--- | The Node.js image only comes with npm. Installs the version that the
--- project's package.json asks for in its `packageManager` or
--- `devEngines.packageManager` field, or else the latest one.
+-- | Installs the version that the project's package.json asks for in its
+-- `packageManager` or `devEngines.packageManager` field. Without one, it keeps
+-- the npm that the Node.js image comes with, and installs the latest version of
+-- the other package managers.
 makeInstallPackageManagerCommand :: PackageManager -> PJ.PackageJson -> Maybe String
-makeInstallPackageManagerCommand packageManager packageJson
-  | packageManager == npmPackageManager = Nothing
-  | otherwise = Just $ unwords [showPackageManagerCommand (makeInstallCommand npmPackageManager), "--global", packageSpecifier]
+makeInstallPackageManagerCommand packageManager packageJson =
+  case pinnedVersion <|> devEnginesVersionRange of
+    -- A range can have characters that mean something else to the shell.
+    Just version -> Just $ makeGlobalInstallCommand $ "'" ++ packageManager.executableName ++ "@" ++ version ++ "'"
+    Nothing
+      | packageManager == npmPackageManager -> Nothing
+      | otherwise -> Just $ makeGlobalInstallCommand packageManager.executableName
   where
-    packageSpecifier = case pinnedVersion <|> devEnginesVersionRange of
-      -- A range can have characters that mean something else to the shell.
-      Just version -> "'" ++ packageManager.executableName ++ "@" ++ version ++ "'"
-      Nothing -> packageManager.executableName
+    makeGlobalInstallCommand packageSpecifier =
+      unwords [showPackageManagerCommand (makeInstallCommand npmPackageManager), "--global", packageSpecifier]
 
     pinnedVersion = packageJson.packageManager >>= getVersionPinnedFor
 

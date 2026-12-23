@@ -9,11 +9,15 @@ import Wasp.Node.PackageManager (bunPackageManager, npmPackageManager, pnpmPacka
 
 spec_makeInstallPackageManagerCommand :: Spec
 spec_makeInstallPackageManagerCommand = do
-  it "installs nothing for npm" $
-    commandFor npmPackageManager [trimming|{ "devEngines": { "packageManager": { "name": "npm", "version": "^11" } } }|]
+  it "keeps the npm of the Node.js image when package.json asks for no version" $
+    commandFor npmPackageManager [trimming|{ "devEngines": { "packageManager": { "name": "npm" } } }|]
       `shouldBe` Nothing
 
-  it "installs the latest version when package.json asks for none" $
+  it "installs the npm version that package.json asks for" $
+    commandFor npmPackageManager [trimming|{ "devEngines": { "packageManager": { "name": "npm", "version": "^11.0.0" } } }|]
+      `shouldBe` Just "npm install --global 'npm@^11.0.0'"
+
+  it "installs the latest version of another package manager when package.json asks for none" $
     commandFor bunPackageManager [trimming|{ "devEngines": { "packageManager": { "name": "bun" } } }|]
       `shouldBe` Just "npm install --global bun"
 
