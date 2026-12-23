@@ -11,8 +11,8 @@ import Data.Aeson (Value)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.Lens (key, _Object)
 import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
-import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
-import Wasp.Cli.Command.Compile (compileIOWithOptions, makeCompileError, reportWarningsIfAny)
+import Wasp.Cli.Command (Command, addWarnings, getConsole, require, singleProblemError)
+import Wasp.Cli.Command.Compile (compileIOWithOptions, makeCompileError)
 import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
@@ -24,6 +24,7 @@ import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.Setup (allSetupGoals)
 import Wasp.Message qualified as Msg
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), getInstallablePackageName)
+import Wasp.Problem (problem)
 import Wasp.Project (compileResultWarningsAndErrors)
 import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common
@@ -65,7 +66,7 @@ build = ProjectLock.acquireExclusive $ do
   runTaskC "Building wasp project" $ do
     console <- getConsole
     (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
-    liftIO $ reportWarningsIfAny console.reporter warnings
+    addWarnings $ map problem warnings
     unless (null errors) $ throwError $ makeCompileError errors
 
     liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case

@@ -21,7 +21,7 @@ import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec qualified as AS
-import Wasp.Cli.Command (Command, CommandError (..), getConsole, reportErrors, reportWarnings, require)
+import Wasp.Cli.Command (Command, CommandError (..), addWarnings, getConsole, reportErrors, reportWarnings, reportWarningsAddedBy, require)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
@@ -81,18 +81,13 @@ compileWithOptions options = do
     $ liftIO
     $ removeDirectory outDir
 
-  console <- getConsole
-  (warnings, appSpec) <-
-    runTaskC "Compiling wasp project" $ do
-      compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
-      let (warnings, errors) = compileResultWarningsAndErrors compileResult
-      case compileResult.compileOutcome of
-        Right appSpec -> return (warnings, appSpec)
-        Left _ -> do
-          liftIO $ reportWarningsIfAny console.reporter warnings
-          throwError $ makeCompileError errors
-  liftIO $ reportWarningsIfAny console.reporter warnings
-  return (warnings, appSpec)
+  runTaskC "Compiling wasp project" $ do
+    compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
+    let (warnings, errors) = compileResultWarningsAndErrors compileResult
+    addWarnings $ map problem warnings
+    case compileResult.compileOutcome of
+      Right appSpec -> return (warnings, appSpec)
+      Left _ -> throwError $ makeCompileError errors
 
 -- | A failed compile fails the command with all of its errors.
 makeCompileError :: [CompileError] -> CommandError
@@ -149,10 +144,9 @@ analyze waspProjectDir = do
 -- AppSpec. So same like compilation, but it stops before any code generation.
 -- Throws if there were any compilation errors.
 analyzeWithOptions :: Path' Abs (Dir WaspProjectDir) -> CompileOptions -> Command AS.AppSpec
-analyzeWithOptions waspProjectDir options = do
+analyzeWithOptions waspProjectDir options = reportWarningsAddedBy $ do
   (appSpecOrErrors, warnings) <- liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir options
-  console <- getConsole
-  liftIO $ reportWarningsIfAny console.reporter warnings
+  addWarnings $ map problem warnings
   case appSpecOrErrors of
     Left errors -> throwError $ makeCompileError errors
     Right spec -> return spec
