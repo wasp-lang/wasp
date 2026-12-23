@@ -1,7 +1,7 @@
 /*
 Turns a `shell` code block tagged with `auto-cli` meta into a command block
-component. Code with a line that runs `wasp` becomes a `WaspCommandBlock`, any
-other code becomes a `PackageManagerCommandBlock`.
+component. Code that runs `wasp` becomes a `WaspCommandBlock`, any other code
+becomes a `PackageManagerCommandBlock`.
 
 Input:
 

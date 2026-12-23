@@ -18,11 +18,12 @@ export function assertNonEmptyCode(
 }
 
 export function containsWaspCommand(code: string): boolean {
-  return code
-    .split("\n")
-    .some((line) => WASP_COMMAND_LINE_REGEX.test(line.trim()));
+  return WASP_COMMAND_REGEX.test(code);
 }
 
-// Environment variables set for the command, then `wasp` and its arguments,
-// e.g. `DATABASE_URL=... wasp db studio`.
-const WASP_COMMAND_LINE_REGEX = /^(?:\w+=\S+ )*wasp(?: .+)?$/;
+// Matches `wasp` where the shell would start a command:
+// - At the start of a line, or after `&&`, `||`, `;`, `|` or `(`.
+// - After any environment variables set for the command, e.g.
+//   `DATABASE_URL=... wasp db studio`.
+const WASP_COMMAND_REGEX =
+  /(?:^|&&|\|\||[;|(])\s*(?:\w+=(?:"[^"]*"|'[^']*'|\S+)\s+)*wasp(?=\s|$|[;)])/m;
