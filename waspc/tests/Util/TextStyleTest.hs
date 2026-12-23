@@ -11,7 +11,7 @@ spec_stripStyles = do
       stripStyles "Run wasp install" `shouldBe` "Run wasp install"
 
     it "removes the styles that this module's functions add" $ do
-      stripStyles ("Run " ++ styleCode "wasp install") `shouldBe` "Run wasp install"
+      stripStyles ("Run " ++ styleCode "wasp install") `shouldBe` "Run `wasp install`"
       stripStyles (styleTitle "Checking your environment") `shouldBe` "Checking your environment"
       stripStyles (applyStyles [Red] "Something went wrong") `shouldBe` "Something went wrong"
 
@@ -21,7 +21,7 @@ spec_stripStyles = do
         `shouldBe` "Docs: https://wasp.sh/docs"
 
     it "removes a style inside of another style" $ do
-      stripStyles (applyStyles [Red] ("Run " ++ styleCode "wasp install" ++ " first")) `shouldBe` "Run wasp install first"
+      stripStyles (applyStyles [Red] ("Run " ++ styleCode "wasp install" ++ " first")) `shouldBe` "Run `wasp install` first"
 
     it "gives back the text that was styled, whatever the text and the styles" $
       property $

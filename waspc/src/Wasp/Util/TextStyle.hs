@@ -1,6 +1,7 @@
 module Wasp.Util.TextStyle
   ( Style (..),
     styleCode,
+    styleLiteral,
     applyStyles,
     getAnsiCodeFor,
     ansiEscapeCode,
@@ -9,7 +10,6 @@ module Wasp.Util.TextStyle
     styleTitle,
     styleStrong,
     styleSubtle,
-    styleInfo,
     styleSuccess,
     styleError,
     styleWarning,
@@ -19,10 +19,21 @@ where
 
 import Data.List (stripPrefix)
 
--- | Applies the Wasp CLI standardized code styling to a string.
+-- | Applies the Wasp CLI standardized code styling to a string. Meant for a
+-- command or a piece of code that is mentioned in a sentence.
 styleCode :: String -> String
 styleCode "" = ""
-styleCode str = ansiEscapeCode ++ getAnsiCodeFor Bold ++ str ++ ansiEscapeCode ++ ansiResetBoldDimCode
+styleCode code = styleLiteral $ "`" ++ code ++ "`"
+
+-- | For something the user would type or look for exactly as it is written,
+-- like a file name, a URL or a value. Code that stands on its own line is
+-- styled with this too, because the backticks of 'styleCode' would get copied
+-- along with it.
+--
+-- It resets only the colour, so it can be used inside of a bold text.
+styleLiteral :: String -> String
+styleLiteral "" = ""
+styleLiteral str = ansiEscapeCode ++ getAnsiCodeFor Yellow ++ str ++ ansiEscapeCode ++ ansiResetForegroundCode
 
 -- | Applies the Wasp CLI standardized text styling to a string. Currently, this
 -- is a no-op, but it exists for future-proofing. And to make consecutive calls
@@ -41,9 +52,6 @@ styleStrong = applyStyles [Bold]
 styleSubtle :: String -> String
 styleSubtle = applyStyles [Grey]
 
-styleInfo :: String -> String
-styleInfo = applyStyles [Yellow]
-
 styleSuccess :: String -> String
 styleSuccess = applyStyles [Green]
 
@@ -51,7 +59,7 @@ styleError :: String -> String
 styleError = applyStyles [Red]
 
 styleWarning :: String -> String
-styleWarning = applyStyles [Magenta]
+styleWarning = applyStyles [Yellow]
 
 -- | Removes everything that the functions in this module add, so that only
 -- the text is left. For output that isn't shown in a terminal.
@@ -88,6 +96,7 @@ data Style
   | Bold
   | Underline
   | Blink
+  | Reverse
   deriving (Show, Eq)
 
 -- | Given a string, returns decorated string that when printed in terminal
@@ -120,6 +129,7 @@ getAnsiCodeFor WhiteBg = "[47m"
 getAnsiCodeFor Bold = "[1m"
 getAnsiCodeFor Underline = "[4m"
 getAnsiCodeFor Blink = "[5m" -- Blink does not work in all terminal emulators (e.g. on mac in iTerm2).
+getAnsiCodeFor Reverse = "[7m"
 
 ansiEscapeCode :: String
 ansiEscapeCode = "\ESC"
@@ -127,5 +137,5 @@ ansiEscapeCode = "\ESC"
 ansiResetAllCode :: String
 ansiResetAllCode = "[0m"
 
-ansiResetBoldDimCode :: String
-ansiResetBoldDimCode = "[22m"
+ansiResetForegroundCode :: String
+ansiResetForegroundCode = "[39m"

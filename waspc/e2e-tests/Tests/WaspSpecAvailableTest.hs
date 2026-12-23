@@ -118,4 +118,4 @@ waspSpecAvailableTest =
       ShellCommandBuilder WaspProjectContext ShellCommand ->
       ShellCommandBuilder WaspProjectContext ShellCommand
     assertCommandFailsWithInstallHint =
-      assertCommandFailsWith "Run wasp install"
+      assertCommandFailsWith "Run `wasp install`"
