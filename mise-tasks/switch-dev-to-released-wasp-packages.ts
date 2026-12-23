@@ -9,7 +9,7 @@ import { getPackageJson } from "../waspc/tools/utils.ts";
 
 const [_node, _filename, version] = process.argv;
 if (!version) {
-  throw new Error("Pass the Wasp version to switch to, e.g. 0.27.0.");
+  throw new Error("Pass the Wasp version to switch to, e.g. 0.28.0.");
 }
 
 const $ = execa({ stdio: "inherit", verbose: "short" });
