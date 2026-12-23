@@ -7,6 +7,7 @@ module Wasp.Cli.DevStatus.Internal
     GeneratedAppStatus (..),
     CompileVersion (..),
     DevUrls (..),
+    DevStatusEvent (..),
     DevStatusFile,
     DevStatusReporter (..),
     withDevStatusReportingInDir,
@@ -15,13 +16,7 @@ module Wasp.Cli.DevStatus.Internal
     initialGeneratedAppStatus,
     makeDevUrls,
     isServerUpToDate,
-    setDevUrls,
-    setGeneratedAppStatus,
-    setInitialCompileSucceeded,
-    setRecompileSucceeded,
-    setCompileFailed,
-    setServerStatus,
-    setDbMigrationStatus,
+    applyEvent,
     -- Exported for tests
     devStatusFileInWaspProjectDir,
     writeDevStatusFile,
@@ -79,14 +74,18 @@ data DevUrls = DevUrls
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
+data DevStatusEvent
+  = DevUrlsUpdated DevUrls
+  | DbMigrationChecked DbMigrationStatus
+  | CompileStarted
+  | InitialCompileSucceeded [CompileWarning]
+  | RecompileSucceeded CompileStartTime [CompileWarning] DbMigrationStatus
+  | CompileFailed [CompileWarning] [CompileError]
+  | ServerStatusChanged ServerStatus
+  deriving (Show, Eq)
+
 data DevStatusReporter = DevStatusReporter
-  { recordDevUrls :: DevUrls -> IO (),
-    recordCompileStarted :: IO (),
-    recordInitialCompileSucceeded :: [CompileWarning] -> IO (),
-    recordRecompileSucceeded :: CompileStartTime -> [CompileWarning] -> DbMigrationStatus -> IO (),
-    recordCompileFailed :: [CompileWarning] -> [CompileError] -> IO (),
-    recordServerStatus :: ServerStatus -> IO (),
-    recordDbMigrationStatus :: DbMigrationStatus -> IO (),
+  { recordEvent :: DevStatusEvent -> IO (),
     claimDevStatus :: IO (Maybe DevStatus)
   }
 
@@ -104,28 +103,17 @@ withDevStatusReportingInDir projectLock waspProjectDir pid action =
   withStatusFile $
     ProjectLock.Handle.withDevLock projectLock $ do
       devStatusMVar <- liftIO $ newMVar $ Claimed initialDevStatus
-      let updateState update =
-            -- Holding the 'MVar' while writing the file keeps concurrent updates from
-            -- overwriting each other's changes, in the value and in the file.
-            modifyMVar_ devStatusMVar $ \state -> do
-              let updatedState = update state
-                  updatedDevStatus = latest updatedState
-              when (updatedDevStatus /= latest state) $
-                writeDevStatusFile waspProjectDir updatedDevStatus
-              return updatedState
-          updateDevStatus = updateState . fmap
-          publishCompileResult f = updateState (Unclaimed . f . latest)
       action
         DevStatusReporter
-          { recordDevUrls = updateDevStatus . setDevUrls,
-            recordCompileStarted = updateDevStatus $ setGeneratedAppStatus Compiling,
-            recordInitialCompileSucceeded = publishCompileResult . setInitialCompileSucceeded,
-            recordRecompileSucceeded = \compileStartTime warnings dbMigrationStatus ->
-              publishCompileResult $ setRecompileSucceeded compileStartTime warnings dbMigrationStatus,
-            recordCompileFailed = \warnings errors ->
-              publishCompileResult $ setCompileFailed warnings errors,
-            recordServerStatus = updateDevStatus . setServerStatus,
-            recordDbMigrationStatus = updateDevStatus . setDbMigrationStatus,
+          { recordEvent = \event ->
+              -- Holding the 'MVar' while writing the file keeps concurrent updates from
+              -- overwriting each other's changes, in the value and in the file.
+              modifyMVar_ devStatusMVar $ \state -> do
+                let updatedState = applyEvent event state
+                    updatedDevStatus = latest updatedState
+                when (updatedDevStatus /= latest state) $
+                  writeDevStatusFile waspProjectDir updatedDevStatus
+                return updatedState,
             claimDevStatus = modifyMVar devStatusMVar (return . claim)
           }
   where
@@ -171,33 +159,30 @@ isServerUpToDate devStatus = case (devStatus.generatedApp, devStatus.server) of
     serverCompileStartTime >= compileStartTime
   _ -> False
 
-setDevUrls :: DevUrls -> DevStatus -> DevStatus
-setDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
-
-setGeneratedAppStatus :: GeneratedAppStatus -> DevStatus -> DevStatus
-setGeneratedAppStatus generatedAppStatus devStatus = devStatus {generatedApp = generatedAppStatus}
-
-setInitialCompileSucceeded :: [CompileWarning] -> DevStatus -> DevStatus
-setInitialCompileSucceeded warnings devStatus =
-  devStatus {generatedApp = UpToDate InitialCompile warnings}
-
-setRecompileSucceeded :: CompileStartTime -> [CompileWarning] -> DbMigrationStatus -> DevStatus -> DevStatus
-setRecompileSucceeded compileStartTime warnings dbMigrationStatus devStatus =
-  devStatus
-    { generatedApp = UpToDate (RecompiledAt compileStartTime) warnings,
-      database = Just dbMigrationStatus
-    }
-
-setCompileFailed :: [CompileWarning] -> [CompileError] -> DevStatus -> DevStatus
-setCompileFailed warnings errors devStatus =
-  devStatus {generatedApp = CompilationFailed warnings errors}
-
-setServerStatus :: ServerStatus -> DevStatus -> DevStatus
-setServerStatus serverStatus DevStatus {pid, urls, generatedApp, database} =
-  DevStatus {pid, urls, generatedApp, server = serverStatus, database}
-
-setDbMigrationStatus :: DbMigrationStatus -> DevStatus -> DevStatus
-setDbMigrationStatus dbMigrationStatus devStatus = devStatus {database = Just dbMigrationStatus}
+applyEvent :: DevStatusEvent -> Claimable DevStatus -> Claimable DevStatus
+applyEvent = \case
+  DevUrlsUpdated devUrls ->
+    updateInPlace $ \devStatus -> devStatus {urls = Just devUrls}
+  DbMigrationChecked dbStatus ->
+    updateInPlace $ \devStatus -> devStatus {database = Just dbStatus}
+  CompileStarted ->
+    updateInPlace $ \devStatus -> devStatus {generatedApp = Compiling}
+  InitialCompileSucceeded warnings ->
+    updateAsUnclaimed $ \devStatus -> devStatus {generatedApp = UpToDate InitialCompile warnings}
+  RecompileSucceeded compileStartTime warnings dbStatus ->
+    updateAsUnclaimed $ \devStatus ->
+      devStatus
+        { generatedApp = UpToDate (RecompiledAt compileStartTime) warnings,
+          database = Just dbStatus
+        }
+  CompileFailed warnings errors ->
+    updateAsUnclaimed $ \devStatus -> devStatus {generatedApp = CompilationFailed warnings errors}
+  ServerStatusChanged serverStatus ->
+    updateInPlace $ \DevStatus {pid, urls, generatedApp, database} ->
+      DevStatus {pid, urls, generatedApp, server = serverStatus, database}
+  where
+    updateInPlace = fmap
+    updateAsUnclaimed f = Unclaimed . f . latest
 
 -- | Mirrors the 'DevStatus' of the running `wasp dev` session, for other
 -- processes to read. It only exists while `wasp dev` runs.
