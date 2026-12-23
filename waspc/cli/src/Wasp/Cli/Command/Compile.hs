@@ -8,7 +8,6 @@ module Wasp.Cli.Command.Compile
     defaultCompileOptions,
     withSetupGoals,
     makeCompileError,
-    describeWarningsCount,
     reportWarningsIfAny,
     reportWarningsThenErrors,
     analyze,
@@ -22,8 +21,8 @@ import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec qualified as AS
-import Wasp.Cli.Command (Command, CommandError (..), getConsole, reportErrors, reportWarnings, require)
-import Wasp.Cli.Command.Message (describeProblemCounts, runTaskC, runTaskWithSuccessDetailsC)
+import Wasp.Cli.Command (Command, CommandError (..), addWarnings, getConsole, reportErrors, reportWarnings, reportWarningsAddedBy, require)
+import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
@@ -82,28 +81,17 @@ compileWithOptions options = do
     $ liftIO
     $ removeDirectory outDir
 
-  (warnings, appSpec) <-
-    runTaskWithSuccessDetailsC "Compiling the project" (describeWarningsCount . fst) $ do
-      compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
-      let (warnings, errors) = compileResultWarningsAndErrors compileResult
-      case compileResult.compileOutcome of
-        Right appSpec -> return (warnings, appSpec)
-        Left _ -> throwError $ makeCompileError errors warnings
-  console <- getConsole
-  liftIO $ reportWarningsIfAny console.reporter warnings
-  return (warnings, appSpec)
+  runTaskC "Compiling the project" $ do
+    compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
+    let (warnings, errors) = compileResultWarningsAndErrors compileResult
+    addWarnings warnings
+    case compileResult.compileOutcome of
+      Right appSpec -> return (warnings, appSpec)
+      Left _ -> throwError $ makeCompileError errors
 
-describeWarningsCount :: [CompileWarning] -> String
-describeWarningsCount = describeProblemCounts 0 . length
-
--- | A failed compile fails the command with all of its errors, and with its
--- warnings next to them.
-makeCompileError :: [CompileError] -> [CompileWarning] -> CommandError
-makeCompileError errors warnings =
-  CommandError
-    { errors,
-      warnings
-    }
+-- | A failed compile fails the command with all of its errors.
+makeCompileError :: [CompileError] -> CommandError
+makeCompileError errors = CommandError {errors}
 
 reportWarningsThenErrors :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportWarningsThenErrors reporter (warns, errs) = do
@@ -155,11 +143,9 @@ analyze waspProjectDir = do
 -- AppSpec. So same like compilation, but it stops before any code generation.
 -- Throws if there were any compilation errors.
 analyzeWithOptions :: Path' Abs (Dir WaspProjectDir) -> CompileOptions -> Command AS.AppSpec
-analyzeWithOptions waspProjectDir options = do
+analyzeWithOptions waspProjectDir options = reportWarningsAddedBy $ do
   (appSpecOrErrors, warnings) <- liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir options
+  addWarnings warnings
   case appSpecOrErrors of
-    Left errors -> throwError $ makeCompileError errors warnings
-    Right spec -> do
-      console <- getConsole
-      liftIO $ reportWarningsIfAny console.reporter warnings
-      return spec
+    Left errors -> throwError $ makeCompileError errors
+    Right spec -> return spec
