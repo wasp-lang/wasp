@@ -12,13 +12,13 @@ import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.Valid (isMcpEnabled)
-import Wasp.Cli.Command (Command, getConsole, reportCommandError, require, singleProblemError)
+import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, describeWarningsCount, makeCompileError, reportWarningsIfAny, reportWarningsThenErrors)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, reportWarningsIfAny, reportWarningsThenErrors)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
-import Wasp.Cli.Command.Message (cliSendMessageC, describeFailureProblemCounts)
+import Wasp.Cli.Command.Message (cliSendMessageC, describeFailureProblemCounts, describeProblemCounts)
 import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
@@ -182,7 +182,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
         Left (warnings, errors) -> do
           -- The command carries on, so the error is reported here and not thrown.
-          reportCommandError console.reporter $ makeCompileError errors warnings
+          reportWarningsThenErrors console.reporter (warnings, errors)
           notifyRecompileOutcome
             warnings
             errors
@@ -190,7 +190,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
             ServerGenerator.Start.FailedCompile
 
     describeRecompileEnd = \case
-      Right (_, warnings, _) -> TaskSucceeded $ describeWarningsCount warnings
+      Right (_, warnings, _) -> TaskSucceeded $ describeProblemCounts 0 (length warnings)
       Left (warnings, errors) -> TaskFailed $ describeFailureProblemCounts (length errors) (length warnings)
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
