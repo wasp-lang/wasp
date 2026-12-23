@@ -1,21 +1,17 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module Wasp.Cli.DevStatus.Internal
   ( DevStatus (..),
     GeneratedAppStatus (..),
     DevUrls (..),
     DevStatusEvent (..),
-    DevStatusFile,
     DevStatusReporter (..),
     withDevStatusReportingInDir,
     readDevStatusInDir,
     makeInitialDevStatus,
-    initialGeneratedAppStatus,
     makeDevUrls,
     -- Exported for tests
     applyEvent,
-    devStatusFileInWaspProjectDir,
     writeDevStatusFile,
     readDevStatusFile,
     removeDevStatusFile,
