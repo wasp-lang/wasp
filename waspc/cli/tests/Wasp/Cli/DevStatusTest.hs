@@ -1,9 +1,13 @@
+{-# LANGUAGE DuplicateRecordFields #-}
+
 module Wasp.Cli.DevStatusTest where
 
 import Control.Exception (ErrorCall (..), try)
 import Data.Aeson qualified as Aeson
+import Data.Maybe (fromJust)
 import Data.Time.Calendar (fromGregorian)
 import Data.Time.Clock (UTCTime (..), addUTCTime)
+import Network.URI (parseURI)
 import StrongPath qualified as SP
 import System.Exit (ExitCode (..))
 import Test.Hspec
@@ -12,6 +16,7 @@ import Wasp.Cli.DevStatus.Internal
     DevStatus (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
+    DevUrls (..),
     GeneratedAppStatus (..),
     applyEvent,
     isServerUpToDate,
@@ -34,7 +39,7 @@ spec_DevStatus = do
   describe "DevStatus JSON roundtrip" $
     mapM_
       ( \serverStatus -> it (show serverStatus) $ do
-          let devStatus = initialDevStatus {server = serverStatus}
+          let devStatus = devStatusWith Compiling serverStatus
           Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
       )
       [ ServerRunning compileTime,
@@ -62,16 +67,24 @@ spec_DevStatus = do
       applyEvent (InitialCompileSucceeded ["warn 1"]) (Claimed initialDevStatus)
         `shouldBe` Unclaimed initialDevStatus {generatedApp = UpToDate InitialCompile ["warn 1"]}
       applyEvent (RecompileSucceeded compileTime ["warn 1"] DbUpToDate) (Claimed initialDevStatus)
-        `shouldBe` Unclaimed initialDevStatus {generatedApp = UpToDate (RecompiledAt compileTime) ["warn 1"], database = Just DbUpToDate}
+        `shouldBe` Unclaimed
+          initialDevStatus
+            { generatedApp = UpToDate (RecompiledAt compileTime) ["warn 1"],
+              database = Just DbUpToDate
+            }
       applyEvent (CompileFailed ["warn 1"] ["err 1"]) (Claimed initialDevStatus)
         `shouldBe` Unclaimed initialDevStatus {generatedApp = CompilationFailed ["warn 1"] ["err 1"]}
 
     it "preserves Claimed and Unclaimed for non-compile-outcome events" $ do
       let runningServer = ServerRunning compileTime
+      applyEvent (DevUrlsUpdated devUrls) (Claimed initialDevStatus)
+        `shouldBe` Claimed initialDevStatus {urls = Just devUrls}
+      applyEvent (DbMigrationChecked DbUpToDate) (Claimed initialDevStatus)
+        `shouldBe` Claimed initialDevStatus {database = Just DbUpToDate}
       applyEvent (ServerStatusChanged runningServer) (Claimed initialDevStatus)
-        `shouldBe` Claimed initialDevStatus {server = runningServer}
+        `shouldBe` Claimed (devStatusWith Compiling runningServer)
       applyEvent (ServerStatusChanged runningServer) (Unclaimed initialDevStatus)
-        `shouldBe` Unclaimed initialDevStatus {server = runningServer}
+        `shouldBe` Unclaimed (devStatusWith Compiling runningServer)
       applyEvent CompileStarted (Claimed initialDevStatus)
         `shouldBe` Claimed initialDevStatus {generatedApp = Compiling}
 
@@ -134,10 +147,8 @@ spec_DevStatus = do
           devStatusReporter.recordEvent $ InitialCompileSucceeded ["warn 1"]
           devStatusReporter.recordEvent $ ServerStatusChanged $ ServerRunning compileTime
           let expectedStatus =
-                initialDevStatus
-                  { generatedApp = UpToDate InitialCompile ["warn 1"],
-                    server = ServerRunning compileTime,
-                    database = Just dbStatus
+                (devStatusWith (UpToDate InitialCompile ["warn 1"]) (ServerRunning compileTime))
+                  { database = Just dbStatus
                   }
           readDevStatusFile waspProjectDir `shouldReturn` Just expectedStatus
           devStatusReporter.claimDevStatus `shouldReturn` Just expectedStatus
@@ -168,10 +179,21 @@ spec_DevStatus = do
   where
     testPid = 42
     initialDevStatus = makeInitialDevStatus testPid
+    devUrls =
+      DevUrls
+        { client = fromJust $ parseURI "http://localhost:3000",
+          server = fromJust $ parseURI "http://localhost:3001"
+        }
     compileTime = UTCTime (fromGregorian 2026 1 1) 0
     laterCompileTime = addUTCTime 1 compileTime
     devStatusWith generatedApp serverStatus =
-      initialDevStatus {generatedApp, server = serverStatus}
+      DevStatus
+        { pid = testPid,
+          urls = Nothing,
+          generatedApp,
+          server = serverStatus,
+          database = Nothing
+        }
 
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withLockedWaspProjectDir action =
