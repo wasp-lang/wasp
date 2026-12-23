@@ -127,7 +127,7 @@ migrateDbForNewProject absWaspProjectDir =
       cliSendMessageC $
         Msg.Warning
           "The project was created, but its database wasn't migrated"
-          (intercalate "\n" (map describeProblem migrationError.errors) ++ "\n")
+          (intercalate "\n" (map describeProblem migrationError.errors))
       return False
 
 -- | This function assumes that the project dir was created inside the current working directory.
@@ -146,5 +146,5 @@ printExtraInstructionsForProject reporter steps =
     Msg.Warning
       "Manual setup required"
       ( "Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
-          ++ concatMap (\step -> indent 4 (styleLiteral step) ++ "\n") steps
+          ++ intercalate "\n" (map (indent 4 . styleLiteral) steps)
       )

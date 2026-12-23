@@ -36,6 +36,8 @@ renderLabeledMessage :: String -> String -> String -> String
 renderLabeledMessage label headline details =
   intercalate "\n" $ (label ++ " " ++ TextStyle.styleTitle headline) : [indent 2 trimmedDetails | not (null trimmedDetails)]
   where
+    -- Details that come from a tool or an exception often end with a line
+    -- break, which would show up as an empty line after the message.
     trimmedDetails = dropWhileEnd isSpace details
 
 -- | The label stands on a colored background.
