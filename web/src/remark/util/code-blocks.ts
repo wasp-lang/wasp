@@ -23,9 +23,20 @@ export function codeBlockMetaStringToMap(
   return result;
 }
 
+export function codeBlockMetaStringFromMap(
+  meta: Map<string, string | undefined>,
+): string {
+  return Array.from(meta.entries(), ([key, value]) => {
+    if (!value) return key;
+    // Only a single-quoted value can have a double quote in it.
+    return value.includes('"') ? `${key}='${value}'` : `${key}="${value}"`;
+  }).join(" ");
+}
+
 /**
  * Removes a boolean key from the meta string and leaves the rest of it as
- * written, e.g. `showLineNumbers=3`, which the map above can't round-trip.
+ * written. Going through the map would lose unquoted values, e.g.
+ * `showLineNumbers=3`.
  */
 export function removeFlagFromCodeBlockMetaString(
   metaString: string,
@@ -38,27 +49,6 @@ export function removeFlagFromCodeBlockMetaString(
     .trim();
 }
 
-// Matches `key="value"`, `key='value'` or `key`
-// Groups:
-// - Match 1: key
-// - Match 2: double-quoted value (optional, if present)
-// - Match 3: single-quoted value (optional, if present)
-const META_ENTRY_REGEX = /([^\s=]+)(?:="([^"]*)"|='([^']*)')?/g;
-const META_ENTRY_WITH_TRAILING_SPACE_REGEX = new RegExp(
-  `(?:${META_ENTRY_REGEX.source})\\s*`,
-  "g",
-);
-
-export function codeBlockMetaStringFromMap(
-  meta: Map<string, string | undefined>,
-): string {
-  return Array.from(meta.entries(), ([key, value]) => {
-    if (!value) return key;
-    // Only a single-quoted value can have a double quote in it.
-    return value.includes('"') ? `${key}='${value}'` : `${key}="${value}"`;
-  }).join(" ");
-}
-
 /**
  * Creates a "check fn" for `unist-util-visit` that checks if a node is a code
  * block with a specific meta flag.
@@ -66,7 +56,7 @@ export function codeBlockMetaStringFromMap(
 export function makeCheckForCodeWithMeta(metaFlagName: string) {
   return (node: md.Nodes): node is md.Code & { meta: string } =>
     node.type === "code" &&
-    node.meta &&
+    !!node.meta &&
     codeBlockMetaStringToMap(node.meta).has(metaFlagName);
 }
 
@@ -101,3 +91,14 @@ export async function formatCodeBlock(
   const newCode = await formatCode(node.value, options);
   return { ...node, value: newCode };
 }
+
+// Matches `key="value"`, `key='value'` or `key`
+// Groups:
+// - Match 1: key
+// - Match 2: double-quoted value (optional, if present)
+// - Match 3: single-quoted value (optional, if present)
+const META_ENTRY_REGEX = /([^\s=]+)(?:="([^"]*)"|='([^']*)')?/g;
+const META_ENTRY_WITH_TRAILING_SPACE_REGEX = new RegExp(
+  `(?:${META_ENTRY_REGEX.source})\\s*`,
+  "g",
+);

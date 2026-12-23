@@ -24,16 +24,18 @@ import { visit } from "unist-util-visit";
 import { containsWaspCommand } from "../components/Commands/command";
 import {
   assertCodeBlockIsInLanguage,
-  codeBlockMetaStringToMap,
+  makeCheckForCodeWithMeta,
   removeFlagFromCodeBlockMetaString,
 } from "./util/code-blocks";
 
 const META_FLAG = "auto-cli";
 const SUPPORTED_LANGS = ["shell"] as const;
 
-const autoCliCodePlugin: Plugin<[], md.Root> = () => (tree, file) => {
+const isCodeWithAutoCliFlag = makeCheckForCodeWithMeta(META_FLAG);
+
+const autoCLICodePlugin: Plugin<[], md.Root> = () => (tree, file) => {
   visit(tree, "code", (node, index, parent) => {
-    if (!hasAutoCliFlag(node) || !parent || index === undefined) {
+    if (!isCodeWithAutoCliFlag(node) || !parent || index === undefined) {
       return;
     }
     try {
@@ -41,7 +43,10 @@ const autoCliCodePlugin: Plugin<[], md.Root> = () => (tree, file) => {
       parent.children.splice(
         index,
         1,
-        createCommandBlockNode(node.value, getMetaWithoutAutoCliFlag(node)),
+        createCommandBlockNode(
+          node.value,
+          removeFlagFromCodeBlockMetaString(node.meta, META_FLAG),
+        ),
       );
     } catch (error) {
       file.fail(
@@ -52,15 +57,7 @@ const autoCliCodePlugin: Plugin<[], md.Root> = () => (tree, file) => {
   });
 };
 
-export default autoCliCodePlugin;
-
-function hasAutoCliFlag(node: md.Code): boolean {
-  return codeBlockMetaStringToMap(node.meta ?? "").has(META_FLAG);
-}
-
-function getMetaWithoutAutoCliFlag(node: md.Code): string {
-  return removeFlagFromCodeBlockMetaString(node.meta ?? "", META_FLAG);
-}
+export default autoCLICodePlugin;
 
 function createCommandBlockNode(
   code: string,
