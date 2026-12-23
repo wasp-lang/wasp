@@ -115,10 +115,10 @@ waspProjectLockTest =
     ]
   where
     -- The lock holder is a real Wasp process (`wasp install` or `wasp dev`)
-    -- that acquires its lock(s) and then runs `npm install` in the project
+    -- that acquires its lock and then runs `npm install` in the project
     -- dir, which this hook stalls until signaled (or ~120s pass). The hook
     -- also tells us, via the marker file, when the command is far enough along
-    -- to be holding the lock(s).
+    -- to be holding the lock.
     addBlockingNpmPreinstallHook :: ShellCommand
     addBlockingNpmPreinstallHook =
       "npm pkg set 'scripts.preinstall=" ++ preinstallHookScript ++ "'"

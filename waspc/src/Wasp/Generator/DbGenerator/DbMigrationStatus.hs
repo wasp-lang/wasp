@@ -1,5 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module Wasp.Generator.DbGenerator.DbMigrationStatus
   ( DbMigrationStatus (..),
