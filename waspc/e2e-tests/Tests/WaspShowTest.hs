@@ -23,7 +23,7 @@ import ShellCommands
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.DevStatus.Internal (DevStatus (..), GeneratedAppStatus (..), makeInitialDevStatus)
+import Wasp.Cli.DevStatus.Internal (CompileVersion (..), DevStatus (..), GeneratedAppStatus (..), makeInitialDevStatus)
 import Wasp.Version (waspVersion)
 import WaspDevHelpers
   ( TestPorts (..),
@@ -106,7 +106,7 @@ waspShowTest =
     writeStaleDevStatusFile =
       "mkdir -p .wasp"
         ~&& ( "printf %s '"
-                ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {generatedApp = UpToDate})
+                ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {generatedApp = UpToDate InitialCompile})
                 ++ "' > .wasp/dev-status.json"
             )
 
@@ -122,6 +122,8 @@ waspShowTest =
           "jq -e --argjson lockPid \"$(jq .pid .wasp/.projectlock)\" '"
             ++ ".pid == $lockPid"
             ++ " and .generatedApp == \"UpToDate\""
+            ++ " and .server.status == \"Running\""
+            ++ " and .server.upToDate == true"
             ++ " and .urls.client == \"http://localhost:"
             ++ show showStatusTestPorts.clientPort
             ++ "/\""

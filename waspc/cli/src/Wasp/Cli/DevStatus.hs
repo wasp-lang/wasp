@@ -1,9 +1,12 @@
+{-# LANGUAGE DuplicateRecordFields #-}
+
 module Wasp.Cli.DevStatus
   ( DevStatus (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
     GeneratedAppStatus (..),
     DevUrls (..),
+    isServerUpToDate,
     withDevStatusReporting,
     readDevStatus,
     makeDevUrls,
@@ -20,6 +23,7 @@ import Wasp.Cli.DevStatus.Internal
     DevStatusReporter (..),
     DevUrls (..),
     GeneratedAppStatus (..),
+    isServerUpToDate,
     makeDevUrls,
   )
 import Wasp.Cli.DevStatus.Internal qualified as Internal

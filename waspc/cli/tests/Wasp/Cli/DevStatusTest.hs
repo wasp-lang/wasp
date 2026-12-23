@@ -1,17 +1,23 @@
 module Wasp.Cli.DevStatusTest where
 
 import Control.Exception (ErrorCall (..), try)
+import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
+import Data.Time.Calendar (fromGregorian)
+import Data.Time.Clock (UTCTime (..), addUTCTime)
 import Network.URI (parseURI)
 import StrongPath qualified as SP
+import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Cli.DevStatus.Internal
-  ( DevStatus (..),
+  ( CompileVersion (..),
+    DevStatus (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
     DevUrls (..),
     GeneratedAppStatus (..),
     applyEvent,
+    isServerUpToDate,
     makeInitialDevStatus,
     readDevStatusFile,
     readDevStatusInDir,
@@ -21,20 +27,53 @@ import Wasp.Cli.DevStatus.Internal
   )
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
+import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Project.Common (WaspProjectDir)
 
 spec_DevStatus :: Spec
 spec_DevStatus = do
+  describe "DevStatus JSON roundtrip" $
+    mapM_
+      ( \serverStatus -> it (show serverStatus) $ do
+          let devStatus = devStatusWith Compiling serverStatus
+          Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
+      )
+      [ ServerRunning compileTime,
+        ServerUpdating,
+        ServerDown ServerCompilationFailed,
+        ServerDown ServerBundlingFailed,
+        ServerDown $ ServerProcessExited ExitSuccess,
+        ServerDown $ ServerProcessExited $ ExitFailure 1
+      ]
+
+  describe "isServerUpToDate" $ do
+    it "is true for a running server before the first recompile" $
+      isServerUpToDate (devStatusWith (UpToDate InitialCompile) $ ServerRunning compileTime) `shouldBe` True
+    it "is true for a running server built for the latest compile" $
+      isServerUpToDate (devStatusWith (UpToDate $ RecompiledAt compileTime) $ ServerRunning compileTime) `shouldBe` True
+    it "is false for a running server built for an older compile" $
+      isServerUpToDate (devStatusWith (UpToDate $ RecompiledAt laterCompileTime) $ ServerRunning compileTime) `shouldBe` False
+    it "is false while the generated app isn't up to date" $
+      isServerUpToDate (devStatusWith Compiling $ ServerRunning compileTime) `shouldBe` False
+    it "is false while the server is updating" $
+      isServerUpToDate (devStatusWith (UpToDate InitialCompile) ServerUpdating) `shouldBe` False
+
   describe "applyEvent" $ do
     it "updates dev URLs on DevUrlsUpdated" $
       applyEvent (DevUrlsUpdated devUrls) initialDevStatus
         `shouldBe` initialDevStatus {urls = Just devUrls}
 
     it "transitions generatedApp across compile events" $ do
-      let upToDateStatus = applyEvent CompileSucceeded initialDevStatus
-      upToDateStatus `shouldBe` initialDevStatus {generatedApp = UpToDate}
+      let upToDateStatus = applyEvent InitialCompileSucceeded initialDevStatus
+      upToDateStatus `shouldBe` initialDevStatus {generatedApp = UpToDate InitialCompile}
       applyEvent CompileStarted upToDateStatus `shouldBe` initialDevStatus {generatedApp = Compiling}
+      applyEvent (RecompileSucceeded compileTime) initialDevStatus
+        `shouldBe` initialDevStatus {generatedApp = UpToDate $ RecompiledAt compileTime}
       applyEvent CompileFailed upToDateStatus `shouldBe` initialDevStatus {generatedApp = CompilationFailed}
+
+    it "updates server on ServerStatusChanged" $
+      applyEvent (ServerStatusChanged $ ServerRunning compileTime) initialDevStatus
+        `shouldBe` devStatusWith Compiling (ServerRunning compileTime)
 
   describe "withDevStatusReportingInDir" $ do
     it "writes the initial dev status file" $
@@ -57,7 +96,7 @@ spec_DevStatus = do
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        let staleStatus = (makeInitialDevStatus 999) {generatedApp = UpToDate}
+        let staleStatus = (makeInitialDevStatus 999) {generatedApp = UpToDate InitialCompile}
         writeDevStatusFile waspProjectDir staleStatus
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
@@ -66,8 +105,8 @@ spec_DevStatus = do
     it "rewrites the file with the updated dev status" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
-          devStatusReporter.recordEvent CompileSucceeded
-          readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus {generatedApp = UpToDate}
+          devStatusReporter.recordEvent InitialCompileSucceeded
+          readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus {generatedApp = UpToDate InitialCompile}
 
     it "doesn't rewrite the file when the dev status doesn't change" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
@@ -88,6 +127,15 @@ spec_DevStatus = do
       DevUrls
         { client = fromJust $ parseURI "http://localhost:3000",
           server = fromJust $ parseURI "http://localhost:3001"
+        }
+    compileTime = UTCTime (fromGregorian 2026 1 1) 0
+    laterCompileTime = addUTCTime 1 compileTime
+    devStatusWith generatedApp serverStatus =
+      DevStatus
+        { pid = testPid,
+          urls = Nothing,
+          generatedApp,
+          server = serverStatus
         }
 
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a

@@ -1,8 +1,10 @@
 {-# LANGUAGE DeriveAnyClass #-}
+{-# LANGUAGE DuplicateRecordFields #-}
 
 module Wasp.Cli.DevStatus.Internal
   ( DevStatus (..),
     GeneratedAppStatus (..),
+    CompileVersion (..),
     DevUrls (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
@@ -10,6 +12,7 @@ module Wasp.Cli.DevStatus.Internal
     readDevStatusInDir,
     makeInitialDevStatus,
     makeDevUrls,
+    isServerUpToDate,
     -- Exported for tests
     applyEvent,
     writeDevStatusFile,
@@ -33,6 +36,7 @@ import System.Directory qualified as Directory
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Cli.ProjectLock.Handle qualified as ProjectLock.Handle
+import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus (..), initialServerStatus)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
 import Wasp.Util.IO qualified as IOUtil
@@ -41,14 +45,20 @@ import Wasp.Util.IO qualified as IOUtil
 data DevStatus = DevStatus
   { pid :: WaspProcessId,
     urls :: Maybe DevUrls,
-    generatedApp :: GeneratedAppStatus
+    generatedApp :: GeneratedAppStatus,
+    server :: ServerStatus
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
 data GeneratedAppStatus
   = Compiling
-  | UpToDate
+  | UpToDate CompileVersion
   | CompilationFailed
+  deriving (Show, Eq, Generic, FromJSON, ToJSON)
+
+data CompileVersion
+  = InitialCompile
+  | RecompiledAt CompileStartTime
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
 data DevUrls = DevUrls
@@ -60,8 +70,10 @@ data DevUrls = DevUrls
 data DevStatusEvent
   = DevUrlsUpdated DevUrls
   | CompileStarted
-  | CompileSucceeded
+  | InitialCompileSucceeded
+  | RecompileSucceeded CompileStartTime
   | CompileFailed
+  | ServerStatusChanged ServerStatus
   deriving (Show, Eq)
 
 newtype DevStatusReporter = DevStatusReporter
@@ -113,7 +125,8 @@ makeInitialDevStatus pid =
     { pid,
       -- 'Nothing' until the initial compile finishes.
       urls = Nothing,
-      generatedApp = initialGeneratedAppStatus
+      generatedApp = initialGeneratedAppStatus,
+      server = initialServerStatus
     }
 
 initialGeneratedAppStatus :: GeneratedAppStatus
@@ -126,12 +139,22 @@ makeDevUrls projectRunConfig =
       server = projectRunConfig.serverUrl
     }
 
+isServerUpToDate :: DevStatus -> Bool
+isServerUpToDate devStatus = case (devStatus.generatedApp, devStatus.server) of
+  (UpToDate InitialCompile, ServerRunning _) -> True
+  (UpToDate (RecompiledAt compileStartTime), ServerRunning serverCompileStartTime) ->
+    serverCompileStartTime >= compileStartTime
+  _ -> False
+
 applyEvent :: DevStatusEvent -> DevStatus -> DevStatus
 applyEvent = \case
   DevUrlsUpdated devUrls -> \devStatus -> devStatus {urls = Just devUrls}
   CompileStarted -> \devStatus -> devStatus {generatedApp = Compiling}
-  CompileSucceeded -> \devStatus -> devStatus {generatedApp = UpToDate}
+  InitialCompileSucceeded -> \devStatus -> devStatus {generatedApp = UpToDate InitialCompile}
+  RecompileSucceeded compileStartTime -> \devStatus -> devStatus {generatedApp = UpToDate $ RecompiledAt compileStartTime}
   CompileFailed -> \devStatus -> devStatus {generatedApp = CompilationFailed}
+  ServerStatusChanged serverStatus -> \DevStatus {pid, urls, generatedApp} ->
+    DevStatus {pid, urls, generatedApp, server = serverStatus}
 
 -- | Mirrors the 'DevStatus' of the running `wasp dev` session, for other
 -- processes to read. It only exists while `wasp dev` runs.
