@@ -1,0 +1,54 @@
+diff --git a/src/MainPage.tsx b/src/MainPage.tsx
+index 685536e..5600668 100644
+--- a/src/MainPage.tsx
++++ b/src/MainPage.tsx
+@@ -1,7 +1,11 @@
++import type { Task } from "wasp/entities";
++import { getTasks, useQuery } from "wasp/client/operations";
+ import Logo from "./assets/wasp-logo-rounded.svg";
+ import "./Main.css";
+ 
+ export const MainPage = () => {
++  const { data: tasks, isLoading, error } = useQuery(getTasks);
++
+   return (
+     <>
+       <header>
+@@ -10,7 +14,36 @@ export const MainPage = () => {
+           Todo App
+         </h1>
+       </header>
+-      <main>Hello world!</main>
++      <main>
++        <h2>Tasks</h2>
++        {tasks && <TasksList tasks={tasks} />}
++
++        {isLoading && "Loading..."}
++        {error && "Error: " + error}
++      </main>
+     </>
+   );
+ };
++
++const TaskView = ({ task }: { task: Task }) => {
++  return (
++    <li>
++      <label>
++        <input type="checkbox" checked={task.isDone} />
++        {task.description}
++      </label>
++    </li>
++  );
++};
++
++const TasksList = ({ tasks }: { tasks: Task[] }) => {
++  if (!tasks?.length) return <div>No tasks</div>;
++
++  return (
++    <ul className="tasks">
++      {tasks.map((task) => (
++        <TaskView task={task} key={task.id} />
++      ))}
++    </ul>
++  );
++};

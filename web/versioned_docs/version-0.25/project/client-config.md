@@ -195,7 +195,7 @@ For example, here's a setup function that logs a message every hour:
 
 If your app uses [prerendering](../advanced/prerendering.md), Wasp also executes the setup function while rendering your pages on the server. There, browser APIs like `window`, `document`, or `localStorage` don't exist, so using them would crash the prerender. Side effects like timers or event listeners would also run in the Node.js process.
 
-To run some code only in the browser, check Vite's [`import.meta.env.SSR`](https://vite.dev/guide/env-and-mode.html#env-variables) flag, which is `true` during server-side rendering and `false` on the client:
+To run some code only in the browser, check Vite's [`import.meta.env.SSR`](https://v8.vite.dev/guide/env-and-mode.html#env-variables) flag, which is `true` during server-side rendering and `false` on the client:
 
 ```ts title="src/myClientSetupCode.ts" auto-js
 export default async function mySetupFunction(): Promise<void> {

@@ -13,8 +13,11 @@ import Wasp.AppSpec.Action qualified as Action
 import Wasp.AppSpec.App.Db qualified as Db
 import Wasp.AppSpec.App.Deployment qualified as Deployment
 import Wasp.AppSpec.App.EmailSender qualified as EmailSender
+import Wasp.AppSpec.App.Mcp qualified as Mcp
 import Wasp.AppSpec.Core.Ref qualified as Ref
 import Wasp.AppSpec.Entity (Entity)
+import Wasp.AppSpec.Expose qualified as Expose
+import Wasp.AppSpec.Expose.McpTool qualified as McpTool
 import Wasp.AppSpec.ExtImport qualified as ExtImport
 import Wasp.AppSpec.Job qualified as Job
 import Wasp.AppSpec.Page (Page)
@@ -216,7 +219,8 @@ spec_AppSpecFromJSON = do
               { name = "foo",
                 fn = fromJust $ decodeJson extNamedImportJson,
                 entities = sequence [decodeJson fooEntityRef, decodeJson barEntityRef],
-                auth = Just True
+                auth = Just True,
+                expose = Nothing
               }
           )
     it "parses a valid Query JSON without auth and entities" $ do
@@ -231,7 +235,53 @@ spec_AppSpecFromJSON = do
               { name = "foo",
                 fn = fromJust $ decodeJson extNamedImportJson,
                 entities = Nothing,
-                auth = Nothing
+                auth = Nothing,
+                expose = Nothing
+              }
+          )
+    it "parses a Query JSON with expose" $ do
+      [trimming|
+        {
+          "name": "foo",
+          "fn": ${extNamedImportJson},
+          "expose": {
+            "client": false,
+            "mcp": {
+              "name": "list_foos",
+              "description": "Lists foos.",
+              "input": ${extNamedImportJson},
+              "scope": "foos:read",
+              "insufficientScope": "hide",
+              "idempotent": true
+            }
+          }
+        }
+      |]
+        `shouldDecodeTo` Just
+          ( Query.Query
+              { name = "foo",
+                fn = fromJust $ decodeJson extNamedImportJson,
+                entities = Nothing,
+                auth = Nothing,
+                expose =
+                  Just
+                    Expose.Expose
+                      { Expose.client = Just False,
+                        Expose.mcp =
+                          Just
+                            McpTool.McpTool
+                              { McpTool.name = Just "list_foos",
+                                McpTool.title = Nothing,
+                                McpTool.scope = Just "foos:read",
+                                McpTool.insufficientScope = Just Mcp.Hide,
+                                McpTool.description = "Lists foos.",
+                                McpTool.input = fromJust $ decodeJson extNamedImportJson,
+                                McpTool.output = Nothing,
+                                McpTool.idempotent = Just True,
+                                McpTool.openWorld = Nothing,
+                                McpTool.destructive = Nothing
+                              }
+                      }
               }
           )
   describe "Action" $ do
@@ -249,7 +299,8 @@ spec_AppSpecFromJSON = do
               { name = "foo",
                 fn = fromJust $ decodeJson extNamedImportJson,
                 entities = sequence [decodeJson fooEntityRef, decodeJson barEntityRef],
-                auth = Just True
+                auth = Just True,
+                expose = Nothing
               }
           )
     it "parses a valid Action JSON without auth and entities" $ do
@@ -264,7 +315,8 @@ spec_AppSpecFromJSON = do
               { name = "foo",
                 fn = fromJust $ decodeJson extNamedImportJson,
                 entities = Nothing,
-                auth = Nothing
+                auth = Nothing,
+                expose = Nothing
               }
           )
   describe "ExecutorOptions" $ do
