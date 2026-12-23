@@ -93,7 +93,7 @@ These are some general env variables used for various Wasp features:
 { name: "DATABASE_URL", type: "String", isRequired: true, note: "The URL of the PostgreSQL database you want your app to use." },
 { name: "WASP_WEB_CLIENT_URL", type: "URL", isRequired: true, note: <>Server uses this value as your client URL in various features e.g. linking to your app in e-mails. Defaults to <code>http://localhost:3000</code> in development.</> },
 { name: "WASP_SERVER_URL", type: "URL", isRequired: true, note: <>Server uses this value as your server URL in various features e.g. to redirect users when logging in with OAuth providers like Google or GitHub. Defaults to <code>http://localhost:3001</code> in development.</> },
-{ name: "JWT_SECRET", type: "String", isRequired: true, note: <>A random string of at least 32 characters. Needed to generate secure tokens. Defaults to <code>DEVJWTSECRET</code> in development.<br /><SecretGeneratorBlock /></> },
+{ name: "JWT_SECRET", type: "String", isRequired: true, note: <>A random string of at least 32 characters. Needed to generate secure tokens. Required only if your app uses auth. Defaults to <code>DEVJWTSECRET</code> in development.<br /><SecretGeneratorBlock /></> },
 { name: "PORT", type: "Integer", isRequired: false, defaultValue: "3001", note: "This is where the server listens for requests." }
 ]}
 />
@@ -240,7 +240,7 @@ The main issue comes in the form of escaping quotes, and the different ways to d
 In `.env` files, you don't need to quote the full value, so you don't need to escape the quotes. For example, you can define a JSON object like this:
 
 ```shell title=".env.server"
-PG_BOSS_NEW_OPTIONS={"connectionString":"...db url...","jobExpirationInSeconds":60,"maxRetries":3}
+PG_BOSS_NEW_OPTIONS={"connectionString":"...db url...","expireInSeconds":60,"retryLimit":3}
 ```
 
 #### In the shell
@@ -248,13 +248,13 @@ PG_BOSS_NEW_OPTIONS={"connectionString":"...db url...","jobExpirationInSeconds":
 In the shell, you need to quote the full value and escape the quotes inside the JSON object. For example, you can define a JSON object like this:
 
 ```shell
-PG_BOSS_NEW_OPTIONS="{\"connectionString\":\"...db url...\",\"jobExpirationInSeconds\":60,\"maxRetries\":3}"
+PG_BOSS_NEW_OPTIONS="{\"connectionString\":\"...db url...\",\"expireInSeconds\":60,\"retryLimit\":3}"
 ```
 
 As an alternative, you can use single quotes to avoid escaping the quotes inside the JSON object:
 
 ```shell
-PG_BOSS_NEW_OPTIONS='{"connectionString":"...db url...","jobExpirationInSeconds":60,"maxRetries":3}'
+PG_BOSS_NEW_OPTIONS='{"connectionString":"...db url...","expireInSeconds":60,"retryLimit":3}'
 ```
 
 ## Custom Env Var Validations

@@ -506,7 +506,7 @@ Wasp invalidates frontend Query caches by looking at the Entities used by each A
   </TabItem>
 </Tabs>
 
-The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud).
+The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud).
 
 ## Cache Invalidation
 

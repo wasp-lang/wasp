@@ -117,33 +117,25 @@ To use Google as an authentication method, you'll first need to create a Google 
 
     Then click on **Create** (4).
 
-7. You will see a box saying **OAuth client created**. Click on **OK**.
+7. You will see a box saying **OAuth client created**. **Copy the Client ID and the Client secret somewhere safe, or click on Download JSON, as you will need them for your app.** Then click on **OK**.
 
-    ![Google Console Screenshot 9](/img/docs/features/auth/social-auth/google/integrations-google-v2-9.png)
-
-8. Click on the name of your newly-created app.
-
-    ![Google Console Screenshot 10](/img/docs/features/auth/social-auth/google/integrations-google-v2-10.png)
-
-9. On the right-hand side, you will see your **Client ID** (1) and **Client secret** (2). **Copy them somewhere safe, as you will need them for your app.**
-
-    ![Google Console Screenshot 11](/img/docs/features/auth/social-auth/google/integrations-google-v2-11.png)
+    Google shows the client secret only this once. If you lose it, open your client in the **Clients** page and add a new secret.
 
     :::info
     These are the credentials your app will use to authenticate with Google. Do not share them anywhere publicly, as anyone with these credentials can impersonate your app and access user data.
     :::
 
-10. Click on **Data Access** (1) in the left-hand menu, then click on **Add or remove scopes** (2). You should select `userinfo.profile` (3), and optionally `userinfo.email` (4), or any other scopes you want to use. Remember to click **Update** and **Save** when done.
+8. Click on **Data Access** (1) in the left-hand menu, then click on **Add or remove scopes** (2). You should select `userinfo.profile` (4), and optionally `userinfo.email` (3), or any other scopes you want to use. Remember to click **Update** and **Save** when done.
 
     ![Google Console Screenshot 12](/img/docs/features/auth/social-auth/google/integrations-google-v2-12.png)
 
     ![Google Console Screenshot 13](/img/docs/features/auth/social-auth/google/integrations-google-v2-13.png)
 
-11. Go to **Audience** (1) in the left-hand menu, and add any test users you want (2). This is useful for testing your app before going live. You can add any email addresses you want to test with.
+9. Go to **Audience** (1) in the left-hand menu, and add any test users you want (2). This is useful for testing your app before going live. You can add any email addresses you want to test with.
 
     ![Google Console Screenshot 14](/img/docs/features/auth/social-auth/google/integrations-google-v2-14.png)
 
-12. Finally, you can go to **Branding** (1) in the left-hand menu, and customize your app's branding in the Google login page. _This is optional_, but recommended if you want to make your app look more professional.
+10. Finally, you can go to **Branding** (1) in the left-hand menu, and customize your app's branding in the Google login page. _This is optional_, but recommended if you want to make your app look more professional.
 
     ![Google Console Screenshot 15](/img/docs/features/auth/social-auth/google/integrations-google-v2-15.png)
 

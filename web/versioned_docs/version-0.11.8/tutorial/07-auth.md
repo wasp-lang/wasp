@@ -265,7 +265,7 @@ However, you will notice that if you try logging in as different users and creat
 
 ## Defining a User-Task Relation
 
-First, let's define a one-to-many relation between users and tasks (check the [Prisma docs on relations](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-schema/relations)):
+First, let's define a one-to-many relation between users and tasks (check the [Prisma docs on relations](https://www.prisma.io/docs/orm/v6/prisma-schema/data-model/relations)):
 
 ```wasp {7,14-15} title="main.wasp"
 // ...

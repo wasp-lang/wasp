@@ -27,8 +27,8 @@ In your project, you'll find a `schema.prisma` file in the root directory:
 Prisma uses the _Prisma Schema Language_, a simple definition language explicitly created for defining models.
 The language is declarative and very intuitive. We'll also go through an example later in the text, so there's no need to go and thoroughly learn it right away. Still, if you're curious, look no further than Prisma's official documentation:
 
-- [Basic intro and examples](https://www.prisma.io/docs/orm/prisma-schema/overview)
-- [A more exhaustive language specification](https://www.prisma.io/docs/orm/reference/prisma-schema-reference)
+- [Basic intro and examples](https://www.prisma.io/docs/orm/v6/prisma-schema/overview)
+- [A more exhaustive language specification](https://www.prisma.io/docs/orm/v6/reference/prisma-schema-reference)
 
 ## Defining an Entity
 
@@ -72,7 +72,7 @@ Here's how you could define an Entity that represents a Task:
 
 The above Prisma `model` definition tells Wasp to create a table for storing Tasks where each task has three fields (i.e., the `tasks` table has three columns):
 
-- `id` - A string value serving as a primary key. The database automatically generates it by generating a random unique ID.
+- `id` - A string value serving as a primary key. Prisma automatically generates it as a random unique ID.
 - `description` - A string value for storing the task's description.
 - `isDone` - A boolean value indicating the task's completion status. If you don't set it when creating a new task, the database sets it to `false` by default.
 
@@ -130,7 +130,7 @@ Most of the time, you will be working with Entities within the context of [Opera
 
 #### Using Entities directly
 
-If you need more control, you can directly interact with Entities by importing and using the [Prisma Client](https://www.prisma.io/docs/concepts/components/prisma-client/crud). We recommend sticking with conventional Wasp-provided mechanisms, only resorting to directly using the Prisma client only if you need a feature Wasp doesn't provide.
+If you need more control, you can directly interact with Entities by importing and using the [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud). We recommend sticking with conventional Wasp-provided mechanisms, only resorting to directly using the Prisma client only if you need a feature Wasp doesn't provide.
 
 You can only use the Prisma Client in your Wasp server code. You can import it like this:
 
@@ -140,8 +140,10 @@ You can only use the Prisma Client in your Wasp server code. You can import it l
     import { prisma } from "wasp/server"
 
     prisma.task.create({
+      data: {
         description: "Read the Entities doc",
         isDone: true // almost :)
+      }
     })
     ```
   </TabItem>
@@ -151,8 +153,10 @@ You can only use the Prisma Client in your Wasp server code. You can import it l
     import { prisma } from "wasp/server"
 
     prisma.task.create({
+      data: {
         description: "Read the Entities doc",
         isDone: true // almost :)
+      }
     })
     ```
   </TabItem>

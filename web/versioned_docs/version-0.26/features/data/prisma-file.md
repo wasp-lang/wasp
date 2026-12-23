@@ -67,7 +67,7 @@ The `datasource` block defines which database you want to use (PostgreSQL in thi
 
 The `generator` block defines how to generate the Prisma Client code that you can use in your application to interact with the database.
 
-<ImgWithCaption alt="Relationship between Wasp file and Prisma file" source="img/docs/features/data/prisma-file/prisma_in_wasp.png" caption="Relationship between Wasp file and Prisma file" />
+<ImgWithCaption alt="Relationship between Wasp file and Prisma file" source="img/docs/features/data/prisma-file/prisma_in_wasp_spec.png" caption="Relationship between Wasp file and Prisma file" width="500px" />
 
 Finally, Prisma models become Wasp Entities which can be then used in the `main.wasp.ts` file:
 
@@ -98,7 +98,7 @@ export default app({
 
 In the implementation of the `getTasks` query, `Task` is a Wasp Entity that corresponds to the `Task` model defined in the `schema.prisma` file.
 
-The same goes for the `myJob` job and `fooBar` API, where `Task` is used as an Entity.
+The same goes for the `foo` job and `fooBar` API, where `Task` is used as an Entity.
 
 To learn more about the relationship between Wasp Entities and Prisma models, check out the [Entities](./entities.md) page.
 
@@ -155,7 +155,7 @@ You can define your models in any way you like, if it's valid Prisma schema code
 
 ### The `enum` blocks
 
-As our applications grow in complexity, we might want to use [Prisma `enum`s](https://www.prisma.io/docs/orm/prisma-schema/data-model/models#defining-enums) to closely define our app's domain. For example, if we had a `Task` model with a boolean `isDone`, and we wanted to start to track whether it is in progress, we could migrate the field to a more expressive type:
+As our applications grow in complexity, we might want to use [Prisma `enum`s](https://www.prisma.io/docs/orm/v6/prisma-schema/data-model/models#defining-enums) to closely define our app's domain. For example, if we had a `Task` model with a boolean `isDone`, and we wanted to start to track whether it is in progress, we could migrate the field to a more expressive type:
 
 ```prisma title="schema.prisma"
 enum TaskStatus {
@@ -170,7 +170,7 @@ model Task {
 }
 ```
 
-Make sure to check [Prisma's enum compatibility with your database](https://www.prisma.io/docs/orm/reference/database-features#misc).
+Make sure to check [Prisma's enum compatibility with your database](https://www.prisma.io/docs/orm/v6/reference/database-features#misc).
 If it works with Prisma, it will work with Wasp.
 
 #### How to use `enum`s in your code
@@ -180,13 +180,13 @@ If you need to access your `enum` cases and their values from your server, you c
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/queries.js"
-    import { TaskState } from "@prisma/client";
+    import { TaskStatus } from "@prisma/client";
     import { Task } from "wasp/entities";
 
     export const getTasks = async (args, context) => {
       return context.entities.Task.findMany({
         orderBy: { id: "asc" },
-        where: { NOT: { state: TaskState.Done } },
+        where: { NOT: { state: TaskStatus.Done } },
       });
     };
     ```
@@ -194,14 +194,14 @@ If you need to access your `enum` cases and their values from your server, you c
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/queries.ts"
-    import { TaskState } from "@prisma/client";
+    import { TaskStatus } from "@prisma/client";
     import { Task } from "wasp/entities";
     import { type GetTasks } from "wasp/server/operations";
 
     export const getTasks: GetTasks<void, Task[]> = async (args, context) => {
       return context.entities.Task.findMany({
         orderBy: { id: "asc" },
-        where: { NOT: { state: TaskState.Done } },
+        where: { NOT: { state: TaskStatus.Done } },
       });
     };
     ```
@@ -213,7 +213,7 @@ You can also access them from your client code:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/views/TaskList.jsx"
-    import { TaskState } from "@prisma/client";
+    import { TaskStatus } from "@prisma/client";
 
     const TaskRow = ({ task }) => {
       return (
@@ -221,7 +221,7 @@ You can also access them from your client code:
           <input
             type="checkbox"
             id={String(task.id)}
-            checked={task.state === TaskState.Done}
+            checked={task.state === TaskStatus.Done}
           />
           {task.description}
         </div>
@@ -232,7 +232,7 @@ You can also access them from your client code:
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/views/TaskList.tsx"
-    import { TaskState } from "@prisma/client";
+    import { TaskStatus } from "@prisma/client";
     import { Task } from "wasp/entities";
 
     const TaskRow = ({ task }: { task: Task }) => {
@@ -241,7 +241,7 @@ You can also access them from your client code:
           <input
             type="checkbox"
             id={String(task.id)}
-            checked={task.state === TaskState.Done}
+            checked={task.state === TaskStatus.Done}
           />
           {task.description}
         </div>
@@ -295,4 +295,4 @@ generator client {
 // ...
 ```
 
-Read more about [Prisma preview features](https://www.prisma.io/docs/orm/reference/preview-features/client-preview-features) or about [using PostgreSQL extensions in Prisma](https://www.prisma.io/docs/orm/prisma-schema/postgresql-extensions).
+Read more about [Prisma preview features](https://www.prisma.io/docs/orm/v6/reference/preview-features/client-preview-features) or about [using PostgreSQL extensions in Prisma](https://www.prisma.io/docs/orm/v6/prisma-schema/postgresql-extensions).

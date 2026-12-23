@@ -16,7 +16,7 @@ To deploy to Fly.io using Wasp CLI:
 
 1. Create a [Fly.io](https://fly.io/) account
 
-1. Fly requires you to add a payment method before you can deploy more than two Fly apps. To deploy Wasp apps, you need three Fly apps: the client, the server, and the database.
+1. Add a payment method and [upgrade from Fly's Free plan](https://docs.fly.io/about/free-plan), since a Wasp app needs more machines than it allows.
 
 2. Install the [`fly` CLI](https://fly.io/docs/hands-on/install-flyctl/) on your machine.
 
@@ -171,7 +171,7 @@ Then you can run `npm run deploy` to deploy your app.
 
 ## Fly.io Regions
 
-> Fly.io runs applications physically close to users: in datacenters around the world, on servers we run ourselves. You can currently deploy your apps in 34 regions, connected to a global Anycast network that makes sure your users hit our nearest server, whether they’re in Tokyo, São Paolo, or Frankfurt.
+> Fly.io runs applications physically close to users: in datacenters around the world, on servers we run ourselves. You can deploy apps in regions worldwide, so your users in Tokyo, São Paulo, or Amsterdam connect to the nearest server through our global Anycast network.
 
 <small>
   Read more on Fly regions [here](https://fly.io/docs/reference/regions/).
@@ -199,18 +199,35 @@ If you want to build locally, supply the `--build-locally` option to `wasp deplo
 
 #### Using a custom PostgreSQL database
 
-By default, Wasp uses the standard PostgreSQL Docker image provided by Fly.io when creating a new database for your app. However, if you have a need for a custom Docker image, e.g., your application requires specific PostgreSQL extensions (e.g., PostGIS), you can specify a Docker image with a custom PostgreSQL installation, with the `--db-image <docker-image>` flag.
+By default, Wasp uses the standard PostgreSQL Docker image provided by Fly.io when creating a new database for your app. That image already includes PostGIS. If you need a custom Docker image, e.g., your application requires another PostgreSQL extension (e.g., pgvector), you can specify a Docker image with a custom PostgreSQL installation, with the `--db-image <docker-image>` flag.
 
 Your custom PostgreSQL image must be compatible with Fly.io, as their platform has some requirements to work properly. Since these requirements are not readily documented, an easy way to ensure compatibility is to base your custom image off the official Fly.io PostgreSQL image: [`flyio/postgres-flex`](https://hub.docker.com/r/flyio/postgres-flex).
 
-We have crafted a small guide on [how to create a custom Docker image with PostGIS or pgvector for Fly.io](https://gist.github.com/cprecioso/e19e883138241c1a446f48d6187aae75). You can also use it as a starting point to create your own images with other extensions.
+For example, this image adds pgvector:
+
+```dockerfile title="postgres.Dockerfile"
+# Fly.io only has amd64 machines.
+FROM --platform=linux/amd64 flyio/postgres-flex:18
+
+RUN apt-get update -y \
+  && apt-get install -y postgresql-$PG_MAJOR_VERSION-pgvector \
+  && apt-get clean -y
+```
+
+Build the image and push it to a public registry like Docker Hub, so Fly.io can pull it:
+
+```shell
+docker login
+docker build --file postgres.Dockerfile --tag <dockerhub-username>/<image-name> --push .
+```
+
+Then pass `<dockerhub-username>/<image-name>` as the `--db-image`.
 
 :::tip
 You only need to specify the Docker image once, when first creating the app with any of these commands:
 
 ```shell
 wasp deploy fly create-db <region> --db-image <custom-postgres-image>
-wasp deploy fly setup <app-name> <region> --db-image <custom-postgres-image>
 wasp deploy fly launch <app-name> <region> --db-image <custom-postgres-image>
 ```
 :::

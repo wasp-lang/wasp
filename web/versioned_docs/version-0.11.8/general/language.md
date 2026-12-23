@@ -64,7 +64,7 @@ While fundamental types are here to be basic building blocks of a a language, an
       - import has to be a default import `import Foo` or a single named import `import { Foo }`.
     - **json** (`{=json { a: 5, b: ["hi"] } json=}`)
     - **psl** (Prisma Schema Language) (`{=psl <psl data model syntax> psl=}`)
-      - Check [Prisma docs](https://www.prisma.io/docs/concepts/components/prisma-schema/data-model) for the syntax of psl data model.
+      - Check [Prisma docs](https://www.prisma.io/docs/orm/v6/prisma-schema/data-model/models) for the syntax of psl data model.
   - Composite types
     - **dict** (dictionary) (`{ a: 5, b: "foo" }`)
     - **list** (`[1, 2, 3]`)

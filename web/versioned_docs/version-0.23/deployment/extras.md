@@ -33,7 +33,7 @@ Check out how to set up custom domains with [Fly.io](./deployment-methods/wasp-d
    When [building the client](./env-vars.md#client-env-vars), set `REACT_APP_API_URL` to point to your server domain:
 
    ```bash
-   REACT_APP_API_URL=https://api.myapp.com
+   REACT_APP_API_URL=https://server.myapp.com
    ```
 
    <small>

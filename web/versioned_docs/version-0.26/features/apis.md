@@ -200,7 +200,7 @@ export const fooBar: FooBar = async (req, res, context) => {
 };
 ```
 
-The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud).
+The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud).
 
 ## Streaming Responses
 
@@ -250,7 +250,7 @@ export const getStreamingText: GetStreamingText<
   res.setHeader("Transfer-Encoding", "chunked");
 
   const stream = await client.responses.create({
-    model: "gpt-5",
+    model: "gpt-6.2-sol",
     input: `Funny response to "${message}"`,
     stream: true,
   });

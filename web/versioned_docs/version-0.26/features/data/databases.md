@@ -175,11 +175,12 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
    // ...
    ```
 
-2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](../../advanced/cli#project-commands):
+2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](../../advanced/cli#project-commands). `wasp clean` also deletes `node_modules/`, so reinstall the dependencies with `wasp install`:
 
    ```bash
    rm -r migrations/
    wasp clean
+   wasp install
    ```
 
 3. Ensure your new database is running (check the [section on connecting to a database](#connecting-to-a-database) to see how). Leave it running, since we need it for the next step.
@@ -215,7 +216,7 @@ export default app({
 })
 ```
 
-Each seed function must be an async function that takes one argument, `prisma`, which is a [Prisma Client](https://www.prisma.io/docs/concepts/components/prisma-client/crud) instance used to interact with the database.
+Each seed function must be an async function that takes one argument, `prisma`, which is a [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud) instance used to interact with the database.
 This is the same Prisma Client instance that Wasp uses internally.
 
 Since a seed function falls under server-side code, it can import other server-side functions. This is convenient because you might want to seed the database using Actions.
@@ -307,7 +308,8 @@ Here's an example of a seed function that imports an Action:
         },
       })
 
-      return newUser
+      // `createTask` only uses the user's ID.
+      return { id: newUser.id } as AuthUser
     }
     ```
 
@@ -344,9 +346,9 @@ You'll often want to call `wasp db seed` right after you run `wasp db reset`, as
 
 ## Customising the Prisma Client
 
-Wasp interacts with the database using the [Prisma Client](https://www.prisma.io/docs/orm/prisma-client).
+Wasp interacts with the database using the [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/introduction).
 To customize the client, define a function in the `db.prismaSetupFn` field that returns a Prisma Client instance.
-This allows you to configure features like [logging](https://www.prisma.io/docs/orm/prisma-client/observability-and-logging/logging) or [client extensions](https://www.prisma.io/docs/orm/prisma-client/client-extensions):
+This allows you to configure features like [logging](https://www.prisma.io/docs/orm/v6/prisma-client/observability-and-logging/logging) or [client extensions](https://www.prisma.io/docs/orm/v6/prisma-client/client-extensions):
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp.sh/spec"

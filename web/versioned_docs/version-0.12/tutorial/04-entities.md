@@ -19,7 +19,7 @@ psl=}
 ```
 
 :::note
-Wasp uses [Prisma](https://www.prisma.io) as a way to talk to the database. You define entities by defining [Prisma models](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-schema/data-model/) using the Prisma Schema Language (PSL) between the `{=psl psl=}` tags.
+Wasp uses [Prisma](https://www.prisma.io) as a way to talk to the database. You define entities by defining [Prisma models](https://www.prisma.io/docs/orm/v6/prisma-schema/data-model/models) using the Prisma Schema Language (PSL) between the `{=psl psl=}` tags.
 
 Read more in the [Entities](../data-model/entities) section of the docs.
 :::
