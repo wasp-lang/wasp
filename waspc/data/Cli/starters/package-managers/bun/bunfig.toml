@@ -22,4 +22,5 @@ minimumReleaseAgeExcludes = [
   "@wasp/test-utils",
   "@wasp/vite-ssr",
   "@wasp/wasp",
+  "@wasp/wasp-app-runner",
 ]

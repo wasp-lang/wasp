@@ -1,5 +1,5 @@
 module Wasp.Cli.Command.CreateNewProject.StarterTemplates.PackageManagerTemplate
-  ( addPackageManagerTemplateToProject,
+  ( addPackageManagerTemplateToPackage,
     appendPackageJsonFields, -- Exported for testing.
   )
 where
@@ -11,40 +11,40 @@ import Data.Text qualified as T
 import StrongPath (Abs, Dir, File', Path', Rel, reldir, (</>))
 import StrongPath qualified as SP
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (restoreLeadingDot)
+import Wasp.Cli.Command.CreateNewProject.StarterTemplates.StarterPackage (StarterPackageDir, packageJsonInStarterPackageDir)
 import Wasp.Data qualified as Data
 import Wasp.Node.PackageManager (PackageManager (..))
-import Wasp.Project.Common (WaspProjectDir, userPackageJsonInWaspProjectDir)
 import Wasp.Util.IO qualified as IOUtil
 
 data PackageManagerTemplateDir
 
 -- | The starter templates work with every package manager. This adds what is
--- specific to the project's package manager, like its settings files, from
--- @data/Cli/starters/package-managers@.
+-- specific to one package manager, like its settings files, to a package of a
+-- starter, from @data/Cli/starters/package-managers@.
 --
--- What the project already has stays as it is.
-addPackageManagerTemplateToProject :: PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO ()
-addPackageManagerTemplateToProject packageManager projectDir = do
+-- What the package already has stays as it is.
+addPackageManagerTemplateToPackage :: PackageManager -> Path' Abs (Dir StarterPackageDir) -> IO ()
+addPackageManagerTemplateToPackage packageManager packageDir = do
   templateDir <- getPackageManagerTemplateDir packageManager
   (templateFiles, _dirs) <- IOUtil.listDirectory templateDir
   forM_ templateFiles $ \templateFile ->
-    if SP.fromRelFile templateFile == SP.fromRelFile userPackageJsonInWaspProjectDir
+    if SP.fromRelFile templateFile == SP.fromRelFile packageJsonInStarterPackageDir
       then addPackageJsonFields $ templateDir </> templateFile
       else copyFileUnlessExists templateDir templateFile
   where
     addPackageJsonFields :: Path' Abs File' -> IO ()
     addPackageJsonFields templatePackageJsonFile = do
-      let projectPackageJsonFile = projectDir </> userPackageJsonInWaspProjectDir
+      let packageJsonFile = packageDir </> packageJsonInStarterPackageDir
       fields <- IOUtil.readFileStrict templatePackageJsonFile
-      packageJson <- IOUtil.readFileStrict projectPackageJsonFile
-      IOUtil.writeFileFromText projectPackageJsonFile $ appendPackageJsonFields packageJson fields
+      packageJson <- IOUtil.readFileStrict packageJsonFile
+      IOUtil.writeFileFromText packageJsonFile $ appendPackageJsonFields packageJson fields
 
     copyFileUnlessExists :: Path' Abs (Dir PackageManagerTemplateDir) -> Path' (Rel PackageManagerTemplateDir) File' -> IO ()
     copyFileUnlessExists templateDir templateFile = do
-      fileNameInProject <- SP.parseRelFile $ restoreLeadingDot $ SP.fromRelFile templateFile
-      let fileInProject = projectDir </> fileNameInProject
-      doesExist <- IOUtil.doesFileExist fileInProject
-      unless doesExist $ IOUtil.copyFile (templateDir </> templateFile) fileInProject
+      fileNameInPackage <- SP.parseRelFile $ restoreLeadingDot $ SP.fromRelFile templateFile
+      let fileInPackage = packageDir </> fileNameInPackage
+      doesExist <- IOUtil.doesFileExist fileInPackage
+      unless doesExist $ IOUtil.copyFile (templateDir </> templateFile) fileInPackage
 
 getPackageManagerTemplateDir :: PackageManager -> IO (Path' Abs (Dir PackageManagerTemplateDir))
 getPackageManagerTemplateDir packageManager = do
