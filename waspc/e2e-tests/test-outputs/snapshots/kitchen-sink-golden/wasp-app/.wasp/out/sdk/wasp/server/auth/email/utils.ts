@@ -1,5 +1,5 @@
 import { isEmailResendAllowed } from '@wasp/lib-sdk-core'
-import { reportUnexpectedServerError } from "@wasp/lib-sdk-core/node";
+import { reportUnexpectedServerError } from "@wasp/lib-server";
 // PUBLIC API
 export { isEmailResendAllowed } from '@wasp/lib-sdk-core'
 

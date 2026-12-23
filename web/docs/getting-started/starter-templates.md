@@ -5,6 +5,7 @@ description: "Create a new Wasp project from a template with `wasp new`: basic, 
 ---
 
 import Trackable from '@site/src/components/Trackable';
+import { ImgWithCaption } from '@site/blog/components/ImgWithCaption';
 
 # Starter templates
 
@@ -47,7 +48,7 @@ When you have a good idea for a new product, you don't want to waste your time o
 
 ### OpenSaaS.sh template
 
-![SaaS Template](/img/docs/getting-started/starter-templates/open-saas-banner.png)
+<ImgWithCaption alt="SaaS Template" source="/img/docs/getting-started/starter-templates/open-saas-banner.png" width="720px" justifyContent="flex-start" />
 
 Everything a SaaS needs! Comes with Auth, ChatGPT API, Tailwind, Stripe payments, and more. Check out https://opensaas.sh/ for more details.
 
@@ -65,7 +66,7 @@ wasp new <project-name> -t saas
 
 ### Basic Template
 
-![Basic Template](/img/docs/getting-started/starter-templates/basic-welcome-page.png)
+<ImgWithCaption alt="Basic Template" source="/img/docs/getting-started/starter-templates/basic-welcome-page.png" width="720px" justifyContent="flex-start" />
 
 The default template: a to-do app with email and password auth, tasks and tags, styled with Tailwind. It covers the features most apps need, like pages, auth, entities, queries, and actions.
 
@@ -79,7 +80,7 @@ wasp new <project-name> -t basic
 
 ### Minimal Template
 
-![Minimal Template](/img/docs/getting-started/starter-templates/minimal-main-page.png)
+<ImgWithCaption alt="Minimal Template" source="/img/docs/getting-started/starter-templates/minimal-main-page.png" width="720px" justifyContent="flex-start" />
 
 A minimal starter template that features just a single page. Perfect for starting from scratch with the bare essentials.
 

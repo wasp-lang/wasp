@@ -218,7 +218,7 @@ export const getStreamingText: StreamingText<
   res.setHeader("Transfer-Encoding", "chunked");
 
   const stream = await client.responses.create({
-    model: "gpt-5",
+    model: "gpt-6.2-sol",
     input: `Funny response to "${message}"`,
     stream: true,
   });
