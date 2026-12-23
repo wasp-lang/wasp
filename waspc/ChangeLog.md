@@ -89,6 +89,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - GitHub login now works when your GitHub App has multiple callback URLs. ([#5812](https://github.com/wasp-lang/wasp/pull/5812))
 - GitHub login now fails with a clear server error when Wasp can't get the emails you asked for. ([#5812](https://github.com/wasp-lang/wasp/pull/5812))
 - Wasp commands (e.g. `wasp clean`) are no longer blocked by a child process left running after the Wasp command holding the project lock was killed with `kill -9` (by @Burry071). ([#5791](https://github.com/wasp-lang/wasp/pull/5791))
+- When an Action fails, `useAction` now restores the cached data correctly even if several optimistic updates changed the same Query (by @naps000). ([#5830](https://github.com/wasp-lang/wasp/pull/5830))
 
 ### 🔧 Small improvements
 
