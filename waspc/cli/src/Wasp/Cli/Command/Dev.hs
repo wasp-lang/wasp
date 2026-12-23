@@ -152,8 +152,8 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter initial
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
       compileResult <- liftIO $ compileIO console waspProjectDir outDir
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-          notifyRecompileOutcome recordStatus compileOutcome = liftIO $ do
-            recordStatus
+          notifyRecompileOutcome devStatusEvent compileOutcome = liftIO $ do
+            devStatusReporter.recordEvent devStatusEvent
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
       case compileResult.compileOutcome of
         Right appSpec -> do
@@ -169,13 +169,13 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter initial
                   }
           liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
           notifyRecompileOutcome
-            (devStatusReporter.recordEvent $ RecompileSucceeded compileStartTime compileWarnings dbMigrationStatus)
+            (RecompileSucceeded compileStartTime compileWarnings dbMigrationStatus)
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
         Left _ -> do
           liftIO $ reportErrorsThenWarnings console.reporter (compileWarnings, errors)
           liftIO $ console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
           notifyRecompileOutcome
-            (devStatusReporter.recordEvent $ CompileFailed compileWarnings errors)
+            (CompileFailed compileWarnings errors)
             ServerGenerator.Start.FailedCompile
           -- Ends the task without its success text.
           throwError ()

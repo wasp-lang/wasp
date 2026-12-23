@@ -24,7 +24,7 @@ import Wasp.Cli.DevStatus.Internal
   )
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
-import Wasp.Cli.Util.Claimable (Claimable (..), latest)
+import Wasp.Cli.Util.Claimable (Claimable (..))
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Project.Common (WaspProjectDir)
@@ -113,7 +113,11 @@ spec_DevStatus = do
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
           devStatusReporter.recordEvent $ RecompileSucceeded compileTime ["warn 1"] DbUpToDate
-          let expectedStatus = latest $ applyEvent (RecompileSucceeded compileTime ["warn 1"] DbUpToDate) (Claimed initialDevStatus)
+          let expectedStatus =
+                initialDevStatus
+                  { generatedApp = UpToDate (RecompiledAt compileTime) ["warn 1"],
+                    database = Just DbUpToDate
+                  }
           readDevStatusFile waspProjectDir `shouldReturn` Just expectedStatus
 
   describe "claimDevStatus" $ do
