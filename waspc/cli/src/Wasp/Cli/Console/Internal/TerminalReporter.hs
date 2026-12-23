@@ -1,5 +1,6 @@
 module Wasp.Cli.Console.Internal.TerminalReporter
-  ( makeTerminalReporter,
+  ( makeLiveLineReporter,
+    makeLineByLineReporter,
     renderMessage,
   )
 where
@@ -15,24 +16,23 @@ import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream)
 import Wasp.Util.TextStyle qualified as TextStyle
 
-makeTerminalReporter :: Shell -> OutputStream -> Reporter
-makeTerminalReporter shell messageStream = Reporter {send = sendMessage}
+-- | For a person watching a terminal: a running task is on the live line,
+-- which leaves nothing behind.
+makeLiveLineReporter :: Shell -> OutputStream -> Reporter
+makeLiveLineReporter shell messageStream = Reporter {send = sendMessage}
   where
     sendMessage :: Msg.Message -> IO ()
     sendMessage = \case
-      Msg.TaskStarted taskText -> announceTask taskText
-      Msg.TaskSucceeded taskText -> concludeTask >> writeMessage (Msg.TaskSucceeded taskText)
-      Msg.TaskFailed taskText -> concludeTask >> writeMessage (Msg.TaskFailed taskText)
-      Msg.TaskInterrupted -> concludeTask
-      message -> writeMessage message
+      Msg.TaskStarted taskText -> Shell.showLiveLine shell messageStream taskText
+      Msg.TaskInterrupted -> Shell.hideLiveLine shell
+      message@(Msg.TaskSucceeded _) -> Shell.hideLiveLine shell >> writeMessage shell messageStream message
+      message@(Msg.TaskFailed _) -> Shell.hideLiveLine shell >> writeMessage shell messageStream message
+      message -> writeMessage shell messageStream message
 
-    writeMessage = Shell.writeLine shell messageStream . renderMessage
-
-    -- Where the live line can be shown, a running task is on it, which leaves
-    -- nothing behind. Elsewhere it gets a line that stays.
-    (announceTask, concludeTask)
-      | Shell.canShowLiveLine shell messageStream = (Shell.showLiveLine shell messageStream, Shell.hideLiveLine shell)
-      | otherwise = (writeMessage . Msg.TaskStarted, return ())
+-- | For a file, a pipe, CI or a terminal that can't redraw a line: every
+-- message is a line that stays.
+makeLineByLineReporter :: Shell -> OutputStream -> Reporter
+makeLineByLineReporter shell messageStream = Reporter {send = writeMessage shell messageStream}
 
 renderMessage :: Msg.Message -> String
 renderMessage = \case
@@ -83,3 +83,6 @@ renderProblemLabel styleSymbol styleLabel labelName = styleSymbol problemLabelSy
 
 problemLabelSymbol :: String
 problemLabelSymbol = "!"
+
+writeMessage :: Shell -> OutputStream -> Msg.Message -> IO ()
+writeMessage shell messageStream = Shell.writeLine shell messageStream . renderMessage
