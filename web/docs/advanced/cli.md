@@ -179,7 +179,38 @@ Wasp adds some additional functionality on top of Prisma, and using `prisma` com
 
 ### Bash Completion
 
-To set up Bash completion, run the `wasp completion` command and follow the instructions.
+Wasp can complete command names when you press TAB. Completion covers:
+
+- Top-level commands, for example `wasp new`, `wasp db`, and `wasp deploy`.
+- `wasp db` subcommands, for example `wasp db migrate-dev`.
+- `wasp show` subcommands.
+
+It completes command names only, matched by prefix.
+
+To set it up in Bash:
+
+1. Add this line at the end of your shell configuration file (`~/.bashrc` by default):
+
+   ```bash
+   complete -o default -o nospace -C 'wasp completion:list' wasp
+   ```
+
+2. Save the file and restart your terminal.
+
+To set it up in Zsh:
+
+1. The `complete` builtin is provided by Bash, so Zsh needs Bash completion compatibility enabled first. Add these two lines, in this order, at the end of your shell configuration file (`~/.zshrc` by default):
+
+   ```bash
+   autoload -Uz +X bashcompinit && bashcompinit
+   complete -o default -o nospace -C 'wasp completion:list' wasp
+   ```
+
+   Frameworks like Oh My Zsh enable Bash completion compatibility by default. If you use one, skip the `autoload` line.
+
+2. Save the file and restart your terminal.
+
+You can now press TAB to complete Wasp commands. To print these instructions in your terminal, run `wasp completion`.
 
 
 ### Miscellaneous commands
