@@ -27,7 +27,7 @@ findFirstFreeLocalPortInRange firstPortToCheck portsToSkip remediationHint =
       "Wasp had no ports to check in range " ++ portRange ++ ", all of them were skipped."
     noFreePortError =
       "Wasp couldn't find a free port in range " ++ portRange ++ ". " ++ remediationHint
-    portRange = show firstPortToCheck ++ "-" ++ show lastPortToCheck
+    portRange = styleLiteral $ show firstPortToCheck ++ "-" ++ show lastPortToCheck
 
 findFirstFreeLocalPortAmong :: [PortNumber] -> IO (Maybe PortNumber)
 findFirstFreeLocalPortAmong [] = return Nothing
