@@ -490,6 +490,29 @@ spec_AppSpecValid = do
                          ("The query " ++ styleLiteral "myQuery" ++ " lists the same entity more than once in its " ++ styleCode "entities" ++ " list: " ++ styleLiteral "Task" ++ ". Please remove the duplicate entity references.")
                      ]
 
+    describe "should validate that api routes are unique" $ do
+      let validateApis routes =
+            ASV.validateAppSpec $
+              basicAppSpec
+                { AS.decls =
+                    [basicAppDecl, basicRouteDecl]
+                      ++ [makeBasicApiDecl ("api" ++ show index) route | (index, route) <- zip [1 :: Int ..] routes]
+                }
+      let duplicatesError duplicates =
+            [Valid.GenericValidationError $ styleLiteral "api" ++ " routes must be unique. Duplicates: " ++ duplicates]
+
+      it "returns no error when every route is declared once" $ do
+        validateApis [(AS.Api.GET, "/foo"), (AS.Api.POST, "/foo"), (AS.Api.GET, "/bar")] `shouldBe` []
+      it "names a route once, however many times it is declared" $ do
+        validateApis [(AS.Api.GET, "/foo"), (AS.Api.GET, "/foo"), (AS.Api.GET, "/foo")]
+          `shouldBe` duplicatesError (styleLiteral "GET /foo")
+      it "names both routes when one of them takes every method" $ do
+        validateApis [(AS.Api.POST, "/bar"), (AS.Api.ALL, "/bar")]
+          `shouldBe` duplicatesError (styleLiteral "POST /bar" ++ " and " ++ styleLiteral "ALL /bar")
+      it "separates the groups of duplicates with commas" $ do
+        validateApis [(AS.Api.GET, "/foo"), (AS.Api.GET, "/foo"), (AS.Api.POST, "/bar"), (AS.Api.ALL, "/bar")]
+          `shouldBe` duplicatesError (styleLiteral "GET /foo" ++ ", " ++ styleLiteral "POST /bar" ++ " and " ++ styleLiteral "ALL /bar")
+
     describe "should validate that there's at least one 'route' declaration" $ do
       it "returns no error if there is at least one 'route' declaration" $ do
         ASV.validateAppSpec (basicAppSpec {AS.decls = [basicAppDecl, basicRouteDecl]}) `shouldBe` []
