@@ -12955,6 +12955,29 @@ export default defineConfig({
 });
 ```
 
+### Vite DevTools, Wasp Studio, and Prisma Studio {#vite-devtools}
+
+[Vite DevTools](https://devtools.vite.dev/) add a panel to your app during `wasp dev`. New Wasp projects enable them in the Vite config with `waspDevTools()`. To add it to your app, edit your `vite.config.ts`:
+
+```ts title="vite.config.ts"
+import { wasp, waspDevTools } from "wasp/client/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  devtools: waspDevTools(),
+  plugins: [wasp()],
+});
+```
+
+Open them from the floating button at the bottom of the page. The first time, they ask for the auth code that `wasp dev` prints in the terminal. Wasp adds these panels:
+
+- **Wasp Studio**: click **Start Wasp Studio** to see your app as a graph of pages, routes, operations, APIs, jobs, and entities, the same as running `wasp studio`.
+- **Prisma Studio**: click **Start Prisma Studio** to browse and edit the data in your database, the same as running `wasp db studio`.
+
+![Wasp Studio open inside an app](https://wasp.sh/assets/images/wasp-devtools-a9ea6a65e915780b54c72d9745e7dda3.png)
+
+Other Vite plugins might offer their own devtools and panels. You can also use `devtools: true` to get the default Vite panel, without Wasp customizations.
+
 ### Examples
 
 Below are some examples of how you can customize the Vite config.
@@ -15419,31 +15442,25 @@ Each of these pieces is production-ready on its own, and Wasp just makes it easy
 
 ## Migration guides / From 0.26 to 0.27
 
+This is one of our bigger migration guides. We're picking up the pace now that [Wasp 1.0 is coming](https://wasp.sh/blog/2026/10/20/wasp-1-0-is-coming), so expect more big changes until we get there.
+
 ### What's new in 0.27?
-
-#### Node.js 26
-
-Wasp now requires Node.js 26 or later, the [current LTS line](https://github.com/nodejs/release#release-schedule). It enables the [Temporal API](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal) by default and removes some long-deprecated APIs. Check out Node.js's [release notes](https://nodejs.org/en/blog/release/v26.0.0) for the full list of changes.
 
 #### New npm organization
 
-Wasp's npm packages moved from the `@wasp.sh` organization to `@wasp`. The Wasp CLI is now published as `@wasp/cli`, and the Wasp Spec is `@wasp/spec`.
+Wasp's npm packages moved from the `@wasp.sh` organization to `@wasp`. The Wasp CLI is now published as `@wasp/cli`, and the Wasp Spec as `@wasp/spec`.
 
-#### `wasp dev`
+#### Updated Wasp commands
 
-`wasp start` is now called `wasp dev`, like the development command of most other tools. The old command still works, but is deprecated and will be removed in a future version.
+`wasp start` is now called `wasp dev`, like the development command of most other tools. The old command still works but is deprecated and will be removed in a future version.
 
-`wasp start db` is gone. `wasp dev` and the `wasp db` commands now start the development database for you when needed, and `wasp db start` still starts it on its own.
-
-#### Prisma 6
-
-Wasp now uses Prisma 6. Check out Prisma's [upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) for the full list of changes.
+`wasp dev` and the `wasp db` commands (e.g. `wasp db migrate-dev`) now start the development database for you automatically when needed. You can still run it manually through `wasp db start`, but the `wasp start db` alias has been removed.
 
 #### Testing with your own Vitest setup
 
-Wasp no longer installs and runs [Vitest](https://vitest.dev/) for you. You set it up like in any other Vite app, so you choose the versions of Vitest and the testing libraries.
+Wasp no longer installs and runs Vitest for you. You set it up like in any other Vite app.
 
-The `wasp/client/test` helpers for rendering components and mocking queries and APIs still work. Read more in the [testing docs](https://wasp.sh/docs/advanced/testing).
+The `wasp/client/test` helpers for rendering components and mocking queries and APIs still work.
 
 #### Smaller Docker images
 
@@ -15455,27 +15472,45 @@ The build steps are also ordered so that a code change reuses the installed depe
 
 #### Error handling
 
-Wasp now handles errors in one consistent way on the server and the client.
+Wasp now handles errors in one consistent way on the server and the client. They both share a single `HttpError` class, which you import from `wasp/errors`.
 
 The server itself answers every failed request, unless a custom error handler you add in `setupFn` answers it first. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
 
-The server and the client share a single `HttpError` class, which you import from `wasp/errors`. Failed Operations and auth actions throw it on the client, so you check for it the same way on both sides.
-
-Wasp logs every unexpected error in the same format and says where it happened. On the server, that now includes uncaught exceptions and unhandled promise rejections, and an unhandled promise rejection no longer stops the server.
-
-The new `server.onError` and `client.onError` functions receive those unexpected errors, so you can send them to an error tracking service. Read more in the [server config](https://wasp.sh/docs/advanced/server-customization/server-config#handling-unexpected-errors) and [client config](https://wasp.sh/docs/advanced/client-customization/client-config#handling-unexpected-errors) docs.
+Wasp logs every unexpected error in the same format and says where it happened. The new `server.onError` and `client.onError` functions receive those unexpected errors, so you can send them to an error tracking service. Read more in the [server config](https://wasp.sh/docs/advanced/server-customization/server-config#handling-unexpected-errors) and [client config](https://wasp.sh/docs/advanced/client-customization/client-config#handling-unexpected-errors) docs.
 
 #### No default timeout for Operations
 
-Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it, so calls will wait for the server's response for as long as the browser allows.
+Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24, and we've now reverted it, so calls will wait for the server's response for as long as the browser allows.
+
+#### MCP server for agents
+
+Your users can now connect agents like Claude, ChatGPT, or Cursor to their account in your app. You choose which Queries and Actions the agents can use, and Wasp runs the MCP server and the login flow for them. This feature is experimental. Read more in the [MCP server docs](https://wasp.sh/docs/advanced/mcp).
+
+#### Server-only Operations
+
+Set `expose: { client: false }` on a Query or an Action to keep it on the server. Wasp then doesn't create an HTTP route for it, so only your server code can call it. Read more in the [Operations docs](https://wasp.sh/docs/features/data/operations/overview#keeping-an-operation-on-the-server).
+
+#### Custom password rules
+
+You can replace Wasp's default password rules with your own Zod schema. Read more in the [auth docs](https://wasp.sh/docs/features/auth/overview#custom-password-rules).
+
+#### Updated dependencies
+
+Wasp now uses Node.js 26 and Prisma 6, and requires newer versions of Vite, React Router, and a few other packages.
 
 #### Automatic CRUD removed
 
-Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions), so we decided to remove it.
+Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular Queries and Actions, so we decided to remove it.
+
+#### Wasp DevTools
+
+Wasp now adds panels to [Vite DevTools](https://devtools.vite.dev/) during `wasp dev`, so you can open Wasp Studio and Prisma Studio right inside your app. New projects have them enabled. To enable them in an existing project, add `waspDevTools()` to your Vite config, as shown in the [Vite DevTools docs](https://wasp.sh/docs/advanced/client-customization/custom-vite-config#vite-devtools).
 
 ### How to migrate?
 
-#### 1. Upgrade Node.js to 26.15.1 or later {#upgrade-nodejs}
+#### Upgrade Wasp
+
+##### 1. Upgrade Node.js to 26.15.1 or later {#upgrade-nodejs}
 
 Wasp 0.27 requires Node.js >= 26.15.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
 
@@ -15485,108 +15520,20 @@ node -v
 nvm install 26
 ```
 
-If you deploy with the Dockerfile Wasp generates, your server image moves from `node:24.22.1-alpine3.23` to `node:26.15.1-alpine3.24` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.15.1 or newer.
-
-Wasp also requires `@types/node` to match the Node.js major version. Update it in your `package.json`:
-
-**Before**
-
-```json title="package.json"
-{
-  "devDependencies": {
-    "@types/node": "^24.0.0"
-  }
-}
-```
-
-**After**
-
-```json title="package.json"
-{
-  "devDependencies": {
-    "@types/node": "^26.0.0"
-  }
-}
-```
-
 Node.js 26 is a new major version with breaking changes. Check out Node.js's [release notes](https://nodejs.org/en/blog/release/v26.0.0) to see if any of them affect your app.
 
-#### 2. Switch to the new Wasp CLI package
+##### 2. Switch to the new Wasp CLI package
 
-The Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package first. Otherwise, npm fails with an `EEXIST` error when installing the new one:
+The Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`:
 
 ```sh
 npm uninstall -g @wasp.sh/wasp-cli
 npm i -g @wasp/cli@0.27
 ```
 
-#### 3. Use `wasp dev` instead of `wasp start`
+##### 3. Update your `package.json`
 
-Run your app with `wasp dev` from now on. If you have scripts, READMEs, or AI agent instructions that mention `wasp start`, update them too. `wasp start` keeps working for now, but it prints a deprecation warning.
-
-`wasp start db` no longer exists. You can usually drop it, since `wasp dev` starts the development database for you. If you still want to run the database on its own, use `wasp db start`.
-
-#### 4. Rename `@wasp.sh/spec` to `@wasp/spec`
-
-Wasp's packages moved from the `@wasp.sh` npm scope to `@wasp`. Rename the Wasp Spec dependency in your `package.json`:
-
-**Before**
-
-```json title="package.json"
-{
-  "devDependencies": {
-    "@wasp.sh/spec": "file:.wasp/spec"
-  }
-}
-```
-
-**After**
-
-```json title="package.json"
-{
-  "devDependencies": {
-    "@wasp/spec": "file:.wasp/spec"
-  }
-}
-```
-
-Then replace `@wasp.sh/spec` with `@wasp/spec` everywhere else in your project. That covers the imports in `main.wasp.ts` and any other `*.wasp.ts` files, and mentions in files like `AGENTS.md` or `CLAUDE.md`:
-
-**Before**
-
-```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp.sh/spec";
-```
-
-**After**
-
-```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec";
-```
-
-#### 5. Bump the Wasp version
-
-Update the version field in your Wasp config to `^0.27.0`.
-
-**Before**
-
-```ts title="main.wasp.ts"
-export default app({
-  wasp: { version: "^0.26.0" },
-  // ...
-});
-```
-
-**After**
-
-```ts title="main.wasp.ts"
-export default app({
-  wasp: { version: "^0.27.0" },
-  // ...
-});
-```
-
-Wasp now also requires newer versions of some packages. Update these in your `package.json`:
+The Wasp Spec package is now `@wasp/spec`, and Wasp requires newer versions of some packages:
 
 **Before**
 
@@ -15596,6 +15543,9 @@ Wasp now also requires newer versions of some packages. Update these in your `pa
     "react-router": "^8.0.1"
   },
   "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@wasp.sh/spec": "file:.wasp/spec",
+    "prisma": "5.19.1",
     "vite": "^8.1.0"
   }
 }
@@ -15609,7 +15559,10 @@ Wasp now also requires newer versions of some packages. Update these in your `pa
     "react-router": "^8.5.3"
   },
   "devDependencies": {
-    "vite": "^8.4.0"
+    "@types/node": "^26.0.0",
+    "@wasp/spec": "file:.wasp/spec",
+    "prisma": "6.19.3",
+    "vite": "^8.4.4"
   }
 }
 ```
@@ -15621,7 +15574,9 @@ If your `package.json` lists any of these packages, update them too:
 ```json title="package.json"
 {
   "dependencies": {
+    "@prisma/client": "5.19.1",
     "cookie-parser": "~1.4.6",
+    "express": "~5.1.0",
     "socket.io": "^4.6.1",
     "zod": "^4.3.6"
   },
@@ -15636,7 +15591,9 @@ If your `package.json` lists any of these packages, update them too:
 ```json title="package.json"
 {
   "dependencies": {
+    "@prisma/client": "6.19.3",
     "cookie-parser": "~1.4.7",
+    "express": "~5.3.0",
     "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
@@ -15646,123 +15603,83 @@ If your `package.json` lists any of these packages, update them too:
 }
 ```
 
-And run the following command to update the Wasp libraries in your project:
+Then install the packages:
 
-```bash
+```sh
 wasp install
 ```
 
-#### 6. Replace automatic CRUD with Operations {#replace-automatic-crud}
+##### 4. Update your `main.wasp.ts`
 
-**If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
-
-Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](https://wasp.sh/docs/features/data/operations/queries) or [Action](https://wasp.sh/docs/features/data/operations/actions). Follow the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud) to migrate away from it.
-
-Until you do, Wasp commands that read your `main.wasp.ts`, like `wasp compile` and `wasp db migrate-dev`, fail with `Module '"@wasp/spec"' has no exported member 'crud'`.
-
-#### 7. Upgrade to Prisma 6
-
-Update the Prisma packages in your `package.json`:
+Import from `@wasp/spec`, and set the Wasp version to `^0.27.0`:
 
 **Before**
 
-```json title="package.json"
-{
-  "dependencies": {
-    "@prisma/client": "5.19.1" // if already present
-  },
-  "devDependencies": {
-    "prisma": "5.19.1"
-  }
-}
+```ts title="main.wasp.ts"
+import { app, page, route } from "@wasp.sh/spec";
+
+export default app({
+  wasp: { version: "^0.26.0" },
+  // ...
+});
 ```
 
 **After**
 
-```json title="package.json"
-{
-  "dependencies": {
-    "@prisma/client": "6.19.3" // if already present
-  },
-  "devDependencies": {
-    "prisma": "6.19.3"
-  }
-}
+```ts title="main.wasp.ts"
+import { app, page, route } from "@wasp/spec";
+
+export default app({
+  wasp: { version: "^0.27.0" },
+  // ...
+});
 ```
 
-Then run:
+Then replace `@wasp.sh/spec` with `@wasp/spec` everywhere else in your project, like in other `*.wasp.ts` files, `AGENTS.md`, or `CLAUDE.md`.
+
+##### 5. Replace automatic CRUD with Operations {#replace-automatic-crud}
+
+> Skip this step if you don't use `crud()` in your `main.wasp.ts`.
+
+Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](https://wasp.sh/docs/features/data/operations/queries) or [Action](https://wasp.sh/docs/features/data/operations/actions). Follow the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud) to migrate away from it.
+
+##### 6. Migrate your database to Prisma 6
 
 ```sh
-wasp install
 wasp db migrate-dev
 ```
 
 Prisma 6 changed how some things are stored in the database, so `wasp db migrate-dev` creates a new migration if your app needs one. Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to see if any of them affect your app.
 
-#### 8. Check relative paths in your server code
+#### Update your code
 
-The server now runs with your project's root directory as its working directory, instead of `.wasp/out/server`. In the Docker image, that's `/app` instead of `/app/.wasp/out/server`.
+##### 7. Update how you throw `HttpError`
 
-If your server code reads or writes files using relative paths, they now resolve from the project root. If you worked around the old behavior (e.g. with paths like `../../../src/data/countries.json`), remove the workaround. If you deploy with Docker and mount a volume at a path inside `/app/.wasp/out/server`, move it to the matching path inside `/app`.
+The server and the client now use the same `HttpError` class, so it moved from `wasp/server` to `wasp/errors`.
 
-#### 9. Check the packages your server loads at runtime
-
-**If you didn't add any npm packages to your app yourself, you can skip this step.** The packages Wasp uses work out of the box.
-
-Otherwise, check if any of the packages your server uses serve or load files from their own folder, like `swagger-ui-express`.
-
-The Docker image now contains only the files Wasp finds by following the server's imports. A package that loads files in a non-standard way misses them in the image. A common case is a package that serves static assets from its own folder (e.g. `swagger-ui-express`), which would fail in production.
-
-List such packages in [`server.traceDeps`](https://wasp.sh/docs/deployment/methods/overview#missing-files-in-the-docker-image) to copy all of their files:
-
-```ts title="main.wasp.ts"
-export default app({
-  // ...
-  server: {
-    traceDeps: ["swagger-ui-dist*"],
-  },
-});
-```
-
-#### 10. Install the system dependencies your app needs
-
-**If your server code doesn't run Python or OpenSSL, you can skip this step.**
-
-The generated Dockerfile no longer installs `python3` and `openssl` in the final image, because the Wasp server doesn't use them. If your server code needs them, install them in a [custom Dockerfile](https://wasp.sh/docs/deployment/methods/overview#customizing-the-dockerfile):
-
-```dockerfile title="Dockerfile"
-RUN apk add --no-cache python3 openssl
-```
-
-#### 11. Update your custom Dockerfile
-
-**If you don't have a [`Dockerfile`](https://wasp.sh/docs/deployment/methods/overview#customizing-the-dockerfile) in your project's dir, you can skip this step.**
-
-The generated Dockerfile changed. Run `wasp dockerfile` to print it with your custom Dockerfile appended at the bottom, and check that your steps still apply to the new stages.
-
-The final stage (`server-production`) no longer contains the `/app/node_modules` folder. It only has the server's bundle and the packages the bundle uses, in `/app/.wasp/out/server`. If your steps use other packages (for example, through `npx`), copy the full `node_modules` from the `server-builder` stage:
-
-```dockerfile title="Dockerfile"
-COPY --from=server-builder /app/node_modules /app/node_modules
-```
-
-#### 12. Import `HttpError` from `wasp/errors`
-
-The server and the client now use the same `HttpError` class, so it moved from `wasp/server` to `wasp/errors`. Update your imports:
+Additionally, its third argument is now an options object, and `data` is one of its options, next to `headers` and `cause`:
 
 **Before**
 
 ```ts title="src/queries.ts"
 import { HttpError } from "wasp/server";
+
+throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" });
 ```
 
 **After**
 
 ```ts title="src/queries.ts"
 import { HttpError } from "wasp/errors";
+
+throw new HttpError(403, "Not allowed", {
+  data: { reason: "NOT_OWNER" },
+});
 ```
 
-#### 13. Update how you read errors on the client
+Its status code is also available as `status` now. `statusCode` still works, but it is deprecated.
+
+##### 8. Update how you read errors on the client
 
 On the client, failed operations and auth actions now throw an `HttpError`, the same class you throw on the server. It replaces `WaspHttpError` from `wasp/client/api`, and it differs in two ways:
 
@@ -15795,29 +15712,7 @@ try {
 }
 ```
 
-#### 14. Pass `HttpError` data in the options
-
-`HttpError`'s third argument is now an options object, and the data is one of its options, next to `headers` and `cause`:
-
-**Before**
-
-```ts title="src/queries.ts"
-throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" });
-```
-
-**After**
-
-```ts title="src/queries.ts"
-throw new HttpError(403, "Not allowed", {
-  data: { reason: "NOT_OWNER" },
-});
-```
-
-Its status code is also available as `status` now. `statusCode` still works, but it is deprecated.
-
-#### 15. Check your custom error handlers
-
-This step is only for apps that add a custom error handler in `setupFn`.
+##### 9. Check your custom error handlers in `setupFn`
 
 Wasp's error handler now runs after `setupFn`, in place of Express's default one. That means your custom error handler receives every error before Wasp does. Pass the errors you don't want to handle on to Wasp's error handler with `next(error)`.
 
@@ -15871,40 +15766,7 @@ On the client, `client.onError` also receives the errors that an error tracker c
 
 If you use Sentry, follow the updated [Sentry guide](https://wasp.sh/docs/guides/integrations/sentry) for the full setup on both sides.
 
-#### 16. Pass raw values as route params
-
-**If you don't use `Link`, `NavLink`, or `routes.<name>.build()` with params, you can skip this step.**
-
-Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#` in route params. If you were encoding them yourself, they might end up encoded twice. From now on, you should pass the raw values instead:
-
-**Before**
-
-```tsx title="src/TaskList.tsx"
-<Link to="/tasks/:id" params={{ id: encodeURIComponent(task.id) }}>
-  {task.title}
-</Link>
-```
-
-**After**
-
-```tsx title="src/TaskList.tsx"
-<Link to="/tasks/:id" params={{ id: task.id }}>
-  {task.title}
-</Link>
-```
-
-#### 17. Check your GitHub App settings
-
-**If you don't use GitHub login, you can skip this step.**
-
-Wasp now tells GitHub which callback URL to use, and the login fails if GitHub doesn't return the emails you asked for. In your [GitHub App's settings](https://github.com/settings/apps):
-
-1. Check that the **Callback URL**s include `<your-server-url>/auth/github/callback` for every environment you use the app in.
-2. If your GitHub `configFn` requests the `user` or `user:email` scope, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. Existing users have to approve the new permission first, and [their logins can fail until they do](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app). If you don't use the emails, remove the scope instead.
-
-#### 18. Handle logged-out users as `null`
-
-**If your app doesn't use auth, you can skip this step.**
+##### 10. Handle logged-out users as `null`
 
 In Operations and APIs, `context.user` was always `null` for logged-out users, but its type wrongly said `AuthUser | undefined`. We corrected the type to `AuthUser | null`. The type of `socket.data.user` in WebSockets now also includes `null`.
 
@@ -15930,21 +15792,56 @@ export function isAdmin(user?: AuthUser | null) {
 }
 ```
 
-If you have checks like `context.user === undefined`, replace them with `!context.user`. They never recognized logged-out users, and TypeScript doesn't report them.
+If you have checks like `context.user === undefined`, replace them with `!context.user`.
 
-#### 19. Update your Vitest setup
+##### 11. Check your GitHub login settings
+
+Wasp now tells GitHub which callback URL to use, and the login fails if GitHub doesn't return the emails you asked for. In your [GitHub App's settings](https://github.com/settings/apps):
+
+1. Check that the **Callback URL**s include `<your-server-url>/auth/github/callback` for every environment you use the app in.
+2. If your GitHub `configFn` requests the `user` or `user:email` scope, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. Existing users have to approve the new permission first, and [their logins can fail until they do](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app). If you don't use the emails, remove the scope instead.
+
+##### 12. Pass raw values as route params
+
+Wasp now keeps params that are `0` and encodes characters like `/`, `?`, and `#` in the params of `Link`, `NavLink`, and `routes.<name>.build()`. If you were encoding them yourself, they might end up encoded twice. From now on, you should pass the raw values instead:
+
+**Before**
+
+```tsx title="src/TaskList.tsx"
+<Link to="/tasks/:id" params={{ id: encodeURIComponent(task.id) }}>
+  {task.title}
+</Link>
+```
+
+**After**
+
+```tsx title="src/TaskList.tsx"
+<Link to="/tasks/:id" params={{ id: task.id }}>
+  {task.title}
+</Link>
+```
+
+##### 13. Check relative paths in your server code
+
+The server now runs with your project's root directory as its working directory, instead of `.wasp/out/server`. In the Docker image, that's `/app` instead of `/app/.wasp/out/server`.
+
+If your server code reads or writes files using relative paths, they now resolve from the project root. If you worked around the old behavior (e.g. with paths like `../../../src/data/countries.json`), remove the workaround. If you deploy with Docker and mount a volume at a path inside `/app/.wasp/out/server`, move it to the matching path inside `/app`.
+
+#### Update your tests
+
+Every app needs this step, even if it has no tests, because Wasp used to require `vitest` in your `package.json`.
+
+##### 14. Update your Vitest setup
 
 The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
 
-This step comes last because `wasp compile` type-checks your tests together with the rest of your code, so it only passes once the earlier steps are done.
-
 Follow the part that matches your app.
 
-##### If you don't use `wasp test client`
+###### If you don't use `wasp test client`
 
 Wasp no longer needs `vitest`, so you can remove it from your project:
 
-1. If your `vite.config.ts` imports `defineConfig` from `vitest/config`, import it from `vite` instead, and remove the `test` section. Otherwise, Vite can't load your config after you remove `vitest`.
+1. If your `vite.config.ts` imports `defineConfig` from `vitest/config`, import it from `vite` instead, and remove the `test` section:
 
    **Before**
 
@@ -15979,7 +15876,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    {
      "devDependencies": {
        "vitest": "^4.1.9",
-       "vite": "^8.4.0"
+       "vite": "^8.4.4"
      }
    }
    ```
@@ -15989,7 +15886,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    ```json title="package.json"
    {
      "devDependencies": {
-       "vite": "^8.4.0"
+       "vite": "^8.4.4"
      }
    }
    ```
@@ -16010,7 +15907,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    /// <reference types="vite/client" />
    ```
 
-##### If you use `wasp test client`
+###### If you use `wasp test client`
 
 1. Install Vitest and the testing libraries your tests use. If your `package.json` lists any `@vitest/*` packages, like `@vitest/ui`, add them to the command with `@5` (e.g. `@vitest/ui@5`):
 
@@ -16018,7 +15915,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom
    ```
 
-   Wasp's testing helpers need Vitest 5 and MSW 3. The versions in the command make npm upgrade them if your project lists older ones. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
+   Wasp's testing helpers need Vitest 5 and MSW 3. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
 
 2. Set up Vitest in your `vite.config.ts` with Wasp's `waspTestConfig` helper. It sets the options Wasp used to set for you:
 
@@ -16067,36 +15964,6 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    }),
    ```
 
-   Keep the `vitest/globals` types in `src/vite-env.d.ts`, so TypeScript knows about the globals when Wasp type-checks your tests:
-
-   ```ts title="src/vite-env.d.ts"
-   /// <reference types="vite/client" />
-   /// <reference types="vitest/globals" />
-   ```
-
-   Or import them from `vitest` in each test file instead:
-
-   **Before**
-
-   ```ts title="src/utils.test.ts"
-   import { add } from "./utils";
-
-   test("adds numbers", () => {
-     expect(add(1, 2)).toBe(3);
-   });
-   ```
-
-   **After**
-
-   ```ts title="src/utils.test.ts"
-   import { expect, test } from "vitest";
-   import { add } from "./utils";
-
-   test("adds numbers", () => {
-     expect(add(1, 2)).toBe(3);
-   });
-   ```
-
 3. Create the setup file you referenced in `setupFiles`. It adds the DOM matchers, like `toBeInTheDocument()`, and removes what a test rendered when the test ends:
 
    ```ts title="src/test/setup.ts"
@@ -16126,7 +15993,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    /// <reference types="vitest/globals" />
    ```
 
-4. Run your tests with Vitest instead of `wasp test client`. Add a `test` script to your `package.json`, or change it if it runs `wasp test client`:
+4. Run your tests with Vitest instead of `wasp test client`. Add a `test` script to your `package.json`:
 
    **Before**
 
@@ -16148,7 +16015,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    }
    ```
 
-   Your tests import the Wasp SDK, so generate it first with `wasp compile`, or keep `wasp dev` running in another terminal:
+   Your tests import the Wasp SDK, so you'll need to generate it first with `wasp compile`, or keep `wasp dev` running in another terminal:
 
    ```bash
    wasp compile
@@ -16157,9 +16024,71 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 Read more in the [testing docs](https://wasp.sh/docs/advanced/testing).
 
-#### 20. Enjoy your updated Wasp app
+#### Run your app
 
-That's it!
+##### 15. Use `wasp dev` instead of `wasp start`
+
+Your app should compile now. Run it with `wasp dev` to check that everything works:
+
+```sh
+wasp dev
+```
+
+If you have scripts, READMEs, or AI agent instructions that mention `wasp start`, update them too. `wasp start` keeps working for now, but it prints a deprecation warning.
+
+`wasp start db` no longer exists. You can usually drop it, since `wasp dev` starts the development database for you. If you still want to run the database on its own, use `wasp db start`.
+
+##### 16. Check your scripts and CI workflows
+
+- Replace `npx prisma db seed` with `wasp db seed`. Running the Prisma command directly was never supported, and it no longer works.
+- Pass answers to `wasp new`, `wasp db seed`, and `wasp uninstall` as arguments. They no longer accept piped answers, like `echo my-app | wasp new`, and fail with their `--help` text instead. For example, if you have more than one seed function, run `wasp db seed <seed-name>`.
+
+#### Update your deployment
+
+##### 17. Upgrade Node.js where you build and deploy
+
+If you deploy with the Dockerfile Wasp generates, your server image moves from `node:24.22.1-alpine3.23` to `node:26.15.1-alpine3.24` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.15.1 or newer.
+
+##### 18. Check the packages your server loads at runtime
+
+The Docker image now contains only the files Wasp finds by following the server's imports. The packages Wasp uses work out of the box, but a package you added yourself can miss files if it loads them in a non-standard way. A common case is a package that serves static assets from its own folder (e.g. `swagger-ui-express`), which would fail in production.
+
+List such packages in [`server.traceDeps`](https://wasp.sh/docs/deployment/methods/overview#missing-files-in-the-docker-image) to copy all of their files:
+
+```ts title="main.wasp.ts"
+export default app({
+  // ...
+  server: {
+    traceDeps: ["swagger-ui-dist*"],
+  },
+});
+```
+
+##### 19. Install Python or OpenSSL if your server code runs them
+
+The generated Dockerfile no longer installs `python3` and `openssl` in the final image, because the Wasp server doesn't use them. If your server code needs them, install them in a [custom Dockerfile](https://wasp.sh/docs/deployment/methods/overview#customizing-the-dockerfile):
+
+```dockerfile title="Dockerfile"
+RUN apk add --no-cache python3 openssl
+```
+
+##### 20. Update your custom Dockerfile
+
+The generated Dockerfile changed. Run `wasp dockerfile` to print it with your custom Dockerfile appended at the bottom, and check that your steps still apply to the new stages.
+
+The final stage (`server-production`) no longer contains the `/app/node_modules` folder. It only has the server's bundle and the packages the bundle uses, in `/app/.wasp/out/server`. If your steps use other packages (for example, through `npx`), copy the full `node_modules` from the `server-builder` stage:
+
+```dockerfile title="Dockerfile"
+COPY --from=server-builder /app/node_modules /app/node_modules
+```
+
+##### 21. Follow the security advisories if you skipped 0.26.2
+
+Wasp 0.27 includes the fixes for two security vulnerabilities from 0.26.2, [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) (critical) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5) (high). If you're updating from 0.26.0 or 0.26.1, check in each advisory whether your app was affected.
+
+If it was, updating isn't enough, because it doesn't end sessions or remove login identities that an attacker already created. Once the new version is live in production, follow the rest of the steps in the advisory, together with our guide to [responding to a security incident](https://wasp.sh/docs/guides/security/responding-to-an-incident).
+
+That's it! Enjoy your updated Wasp app.
 
 
 ## Migration guides / From 0.25 to 0.26
