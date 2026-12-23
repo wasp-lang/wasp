@@ -5,12 +5,13 @@ where
 
 import Control.Concurrent.Async (race)
 import Control.Concurrent.MVar (MVar, newMVar, tryPutMVar, tryTakeMVar)
-import Control.Monad (void)
+import Control.Monad (void, when)
 import Control.Monad.Except (runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
+import Wasp.AppSpec.Valid (isMcpEnabled)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, reportErrorsThenWarnings, reportWarningsThenErrors)
@@ -38,9 +39,10 @@ import Wasp.Message qualified as Msg
 import Wasp.Project (CompileError, CompileWarning, checkDbMigrationStatus, compileResultWarningsAndErrors, dbMigrationWarnings)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.Env qualified as Env
-import Wasp.Project.RunConfig (ProjectRunConfig)
+import Wasp.Project.RunConfig (ProjectRunConfig (..))
 import Wasp.Reporter (Reporter (..), runTaskWithStatusReport)
 import Wasp.Util.IO.Process (OutputStream (Stdout))
+import Wasp.Util.Network.URI (showUri)
 
 -- | Does initial compile of wasp code and then runs the generated project.
 -- It also listens for any file changes and recompiles and restarts generated project accordingly.
@@ -83,6 +85,10 @@ dev = withArguments devArgsParser $ \args ->
         cliSendMessageC $ Msg.Start "Listening for file changes..."
         cliSendMessageC $ Msg.Start "Starting up generated project..."
         cliSendMessageC $ Msg.Info $ showRunConfigUrls appSpec projectRunConfig
+        when (isMcpEnabled appSpec)
+          $ cliSendMessageC
+          $ Msg.Info
+          $ " ℹ MCP server: " ++ stripTrailingSlash (showUri projectRunConfig.serverUrl) ++ "/mcp"
 
         watchOrStartResult <- liftIO $ do
           -- This MVar is used to exchange information between the two processes below running in
@@ -110,6 +116,8 @@ dev = withArguments devArgsParser $ \args ->
             Left startError -> throwError $ CommandError "Start failed" startError
             Right () -> error "This should never happen, start should never end but it did."
   where
+    stripTrailingSlash = reverse . dropWhile (== '/') . reverse
+
     onJobsQuietDown :: Console -> MVar ([CompileWarning], [CompileError]) -> IO ()
     onJobsQuietDown console ongoingCompilationResultMVar = do
       -- Once jobs from generated web app quiet down a bit, we print any warnings / errors from the
@@ -204,6 +212,7 @@ assertImplicitEnvVarsDontOverrideWaspEnvVars :: Path' Abs (Dir WaspProjectDir) -
 assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig = do
   implicitClientEnvVars <- liftIO $ readImplicitEnvVars Env.dotEnvClient
   implicitServerEnvVars <- liftIO $ readImplicitEnvVars Env.dotEnvServer
+  waspClientEnvVars <- liftIO $ WebAppGenerator.makeEnvVars projectRunConfig
 
   -- We only use this to check for env vars being overridden. We throw away the
   -- merged env vars, because the generated apps will read the .env files and
@@ -213,7 +222,6 @@ assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig = d
 
   return ()
   where
-    waspClientEnvVars = WebAppGenerator.makeEnvVars projectRunConfig
     waspServerEnvVars = ServerGenerator.makeEnvVars projectRunConfig
 
     readImplicitEnvVars dotEnvFile =

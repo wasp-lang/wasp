@@ -85,18 +85,22 @@ Below you will find a starting point for creating your own actions. The given im
           )
         }
 
+        // `createProviderId` normalizes the email. Send the link to the normalized
+        // address, because that's the one the link verifies.
+        const email = providerId.providerUserId
+
         // Verification link links to a client route e.g. /email-verification
         const verificationLink = await createEmailVerificationLink(
-          args.email,
+          email,
           '/email-verification'
         )
         try {
-          await sendEmailVerificationEmail(args.email, {
+          await sendEmailVerificationEmail(email, {
             from: {
               name: 'My App Postman',
               email: 'hello@itsme.com',
             },
-            to: args.email,
+            to: email,
             subject: 'Verify your email',
             text: `Click the link below to verify your email: ${verificationLink}`,
             html: `
@@ -203,18 +207,22 @@ Below you will find a starting point for creating your own actions. The given im
           )
         }
 
+        // `createProviderId` normalizes the email. Send the link to the normalized
+        // address, because that's the one the link verifies.
+        const email = providerId.providerUserId
+
         // Verification link links to a client route e.g. /email-verification
         const verificationLink = await createEmailVerificationLink(
-          args.email,
+          email,
           '/email-verification'
         )
         try {
-          await sendEmailVerificationEmail(args.email, {
+          await sendEmailVerificationEmail(email, {
             from: {
               name: 'My App Postman',
               email: 'hello@itsme.com',
             },
-            to: args.email,
+            to: email,
             subject: 'Verify your email',
             text: `Click the link below to verify your email: ${verificationLink}`,
             html: `

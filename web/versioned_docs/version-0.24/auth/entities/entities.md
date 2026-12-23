@@ -721,7 +721,7 @@ export default app({
         //     },
         //   }
         // })
-      } catch (e) {
+      } catch (e: any) {
         return {
           success: false,
           message: e.message,

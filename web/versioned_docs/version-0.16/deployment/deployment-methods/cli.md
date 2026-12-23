@@ -299,7 +299,7 @@ Then you can run `npm run deploy` to deploy your app.
 
 ### Fly.io Regions
 
-> Fly.io runs applications physically close to users: in datacenters around the world, on servers we run ourselves. You can currently deploy your apps in 34 regions, connected to a global Anycast network that makes sure your users hit our nearest server, whether they’re in Tokyo, São Paolo, or Frankfurt.
+> Fly.io runs applications physically close to users: in datacenters around the world, on servers we run ourselves. You can deploy apps in regions worldwide, so your users in Tokyo, São Paulo, or Amsterdam connect to the nearest server through our global Anycast network.
 
 <small>
   Read more on Fly regions [here](https://fly.io/docs/reference/regions/).

@@ -2,9 +2,9 @@
 {- cabal:
   build-depends:
     base == 4.*
-    , turtle == 1.5.*
+    , turtle == 1.6.*
     , regex-tdfa == 1.3.*
-    , text == 1.2.*
+    , text == 2.1.*
 -}
 {-# LANGUAGE OverloadedStrings #-}
 
