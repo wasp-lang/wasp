@@ -197,16 +197,19 @@ To set it up in Bash:
 
 2. Save the file and restart your terminal.
 
+If you use a login shell and your login profile does not source `~/.bashrc`, have your login profile source it, or completion will not be registered after you restart your terminal.
+
 To set it up in Zsh:
 
-1. The `complete` builtin is provided by Bash, so Zsh needs Bash completion compatibility enabled first. Add these two lines, in this order, at the end of your shell configuration file (`~/.zshrc` by default):
+1. The `complete` builtin is provided by Bash, so Zsh needs Bash completion compatibility enabled first. It also relies on `compdef`, which is defined by `compinit`, so if your shell has not initialized Zsh completion yet, that has to run first too. Add these lines, in this order, at the end of your shell configuration file (`~/.zshrc` by default):
 
    ```bash
+   autoload -Uz compinit && compinit
    autoload -Uz +X bashcompinit && bashcompinit
    complete -o default -o nospace -C 'wasp completion:list' wasp
    ```
 
-   Frameworks like Oh My Zsh enable Bash completion compatibility by default. If you use one, skip the `autoload` line.
+   Frameworks like Oh My Zsh initialize Zsh completion and enable Bash completion compatibility by default. If you use one, skip the `autoload` lines.
 
 2. Save the file and restart your terminal.
 
