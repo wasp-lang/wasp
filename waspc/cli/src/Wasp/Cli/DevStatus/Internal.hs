@@ -5,6 +5,7 @@ module Wasp.Cli.DevStatus.Internal
   ( DevStatus (..),
     GeneratedAppStatus (..),
     DevUrls (..),
+    DevStatusEvent (..),
     DevStatusFile,
     DevStatusReporter (..),
     withDevStatusReportingInDir,
@@ -12,8 +13,7 @@ module Wasp.Cli.DevStatus.Internal
     makeInitialDevStatus,
     initialGeneratedAppStatus,
     makeDevUrls,
-    setDevUrls,
-    setGeneratedAppStatus,
+    applyEvent,
     -- Exported for tests
     devStatusFileInWaspProjectDir,
     writeDevStatusFile,
@@ -61,9 +61,15 @@ data DevUrls = DevUrls
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
-data DevStatusReporter = DevStatusReporter
-  { recordDevUrls :: DevUrls -> IO (),
-    recordGeneratedAppStatus :: GeneratedAppStatus -> IO ()
+data DevStatusEvent
+  = DevUrlsUpdated DevUrls
+  | CompileStarted
+  | CompileSucceeded
+  | CompileFailed
+  deriving (Show, Eq)
+
+newtype DevStatusReporter = DevStatusReporter
+  { recordEvent :: DevStatusEvent -> IO ()
   }
 
 -- | Writes the initial dev status file, marks the held 'ProjectLock' as a live
@@ -80,18 +86,16 @@ withDevStatusReportingInDir projectLock waspProjectDir pid action =
   withStatusFile $
     ProjectLock.Handle.withDevLock projectLock $ do
       devStatusMVar <- liftIO $ newMVar initialDevStatus
-      let updateDevStatus updateStatus =
-            -- Holding the 'MVar' while writing the file keeps concurrent updates from
-            -- overwriting each other's changes, in the value and in the file.
-            modifyMVar_ devStatusMVar $ \devStatus -> do
-              let updatedDevStatus = updateStatus devStatus
-              when (updatedDevStatus /= devStatus) $
-                writeDevStatusFile waspProjectDir updatedDevStatus
-              return updatedDevStatus
       action
         DevStatusReporter
-          { recordDevUrls = updateDevStatus . setDevUrls,
-            recordGeneratedAppStatus = updateDevStatus . setGeneratedAppStatus
+          { recordEvent = \event ->
+              -- Holding the 'MVar' while writing the file keeps concurrent updates from
+              -- overwriting each other's changes, in the value and in the file.
+              modifyMVar_ devStatusMVar $ \devStatus -> do
+                let updatedDevStatus = applyEvent event devStatus
+                when (updatedDevStatus /= devStatus) $
+                  writeDevStatusFile waspProjectDir updatedDevStatus
+                return updatedDevStatus
           }
   where
     initialDevStatus = makeInitialDevStatus pid
@@ -126,11 +130,12 @@ makeDevUrls projectRunConfig =
       server = projectRunConfig.serverUrl
     }
 
-setDevUrls :: DevUrls -> DevStatus -> DevStatus
-setDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
-
-setGeneratedAppStatus :: GeneratedAppStatus -> DevStatus -> DevStatus
-setGeneratedAppStatus generatedAppStatus devStatus = devStatus {generatedApp = generatedAppStatus}
+applyEvent :: DevStatusEvent -> DevStatus -> DevStatus
+applyEvent = \case
+  DevUrlsUpdated devUrls -> \devStatus -> devStatus {urls = Just devUrls}
+  CompileStarted -> \devStatus -> devStatus {generatedApp = Compiling}
+  CompileSucceeded -> \devStatus -> devStatus {generatedApp = UpToDate}
+  CompileFailed -> \devStatus -> devStatus {generatedApp = CompilationFailed}
 
 -- | Mirrors the 'DevStatus' of the running `wasp dev` session, for other
 -- processes to read. It only exists while `wasp dev` runs.
