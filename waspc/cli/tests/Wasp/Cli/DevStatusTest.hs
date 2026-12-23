@@ -67,42 +67,26 @@ spec_DevStatus = do
       applyEvent (InitialCompileSucceeded ["warn 1"]) (Claimed initialDevStatus)
         `shouldBe` Unclaimed initialDevStatus {generatedApp = UpToDate InitialCompile ["warn 1"]}
       applyEvent (RecompileSucceeded compileTime ["warn 1"] DbUpToDate) (Claimed initialDevStatus)
-        `shouldBe` Unclaimed initialDevStatus {generatedApp = UpToDate (RecompiledAt compileTime) ["warn 1"], database = Just DbUpToDate}
+        `shouldBe` Unclaimed
+          initialDevStatus
+            { generatedApp = UpToDate (RecompiledAt compileTime) ["warn 1"],
+              database = Just DbUpToDate
+            }
       applyEvent (CompileFailed ["warn 1"] ["err 1"]) (Claimed initialDevStatus)
         `shouldBe` Unclaimed initialDevStatus {generatedApp = CompilationFailed ["warn 1"] ["err 1"]}
 
     it "preserves Claimed and Unclaimed for non-compile-outcome events" $ do
       let runningServer = ServerRunning compileTime
+      applyEvent (DevUrlsUpdated devUrls) (Claimed initialDevStatus)
+        `shouldBe` Claimed initialDevStatus {urls = Just devUrls}
+      applyEvent (DbMigrationChecked DbUpToDate) (Claimed initialDevStatus)
+        `shouldBe` Claimed initialDevStatus {database = Just DbUpToDate}
       applyEvent (ServerStatusChanged runningServer) (Claimed initialDevStatus)
-        `shouldBe` Claimed initialDevStatus {server = runningServer}
+        `shouldBe` Claimed (devStatusWith Compiling runningServer)
       applyEvent (ServerStatusChanged runningServer) (Unclaimed initialDevStatus)
-        `shouldBe` Unclaimed initialDevStatus {server = runningServer}
+        `shouldBe` Unclaimed (devStatusWith Compiling runningServer)
       applyEvent CompileStarted (Claimed initialDevStatus)
         `shouldBe` Claimed initialDevStatus {generatedApp = Compiling}
-
-  describe "applyEvent" $ do
-    it "updates dev URLs on DevUrlsUpdated" $
-      applyEvent (DevUrlsUpdated devUrls) initialDevStatus
-        `shouldBe` initialDevStatus {urls = Just devUrls}
-
-    it "transitions generatedApp across compile events" $ do
-      let upToDateStatus = applyEvent InitialCompileSucceeded initialDevStatus
-      upToDateStatus `shouldBe` initialDevStatus {generatedApp = UpToDate InitialCompile}
-      applyEvent CompileStarted upToDateStatus `shouldBe` initialDevStatus {generatedApp = Compiling}
-      applyEvent (RecompileSucceeded compileTime DbUpToDate) initialDevStatus
-        `shouldBe` initialDevStatus
-          { generatedApp = UpToDate $ RecompiledAt compileTime,
-            database = Just DbUpToDate
-          }
-      applyEvent CompileFailed upToDateStatus `shouldBe` initialDevStatus {generatedApp = CompilationFailed}
-
-    it "updates server on ServerStatusChanged" $
-      applyEvent (ServerStatusChanged $ ServerRunning compileTime) initialDevStatus
-        `shouldBe` devStatusWith Compiling (ServerRunning compileTime)
-
-    it "updates database on DbMigrationChecked" $
-      applyEvent (DbMigrationChecked DbUpToDate) initialDevStatus
-        `shouldBe` initialDevStatus {database = Just DbUpToDate}
 
   describe "withDevStatusReportingInDir" $ do
     it "writes the initial dev status file" $
@@ -163,10 +147,8 @@ spec_DevStatus = do
           devStatusReporter.recordEvent $ InitialCompileSucceeded ["warn 1"]
           devStatusReporter.recordEvent $ ServerStatusChanged $ ServerRunning compileTime
           let expectedStatus =
-                initialDevStatus
-                  { generatedApp = UpToDate InitialCompile ["warn 1"],
-                    server = ServerRunning compileTime,
-                    database = Just dbStatus
+                (devStatusWith (UpToDate InitialCompile ["warn 1"]) (ServerRunning compileTime))
+                  { database = Just dbStatus
                   }
           readDevStatusFile waspProjectDir `shouldReturn` Just expectedStatus
           devStatusReporter.claimDevStatus `shouldReturn` Just expectedStatus
