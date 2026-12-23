@@ -168,6 +168,21 @@ export const validatePassword = (password: string) => password.length > 8 && /* 
 
 This Docusaurus plugin is implemented in [./src/remark/code-with-hole.ts](./src/remark/code-with-hole.ts).
 
+### Commands
+
+Write a Wasp or npm command that readers run as a `shell` code block with the `auto-cli` meta attribute:
+
+````md
+```shell auto-cli
+npm install
+wasp dev
+```
+````
+
+Inside a sentence, use `<InlineWaspCommand command="wasp dev" />` or `<InlinePackageManagerCommand command="npm install" />`.
+
+Use plain inline code when the command has to stay exactly as you wrote it.
+
 ## Links
 
 ### `fix-api-links`: rewrite absolute `wasp.sh` URLs to relative links in API docs

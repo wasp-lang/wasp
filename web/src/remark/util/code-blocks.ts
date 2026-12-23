@@ -6,8 +6,8 @@ import { formatCode, FormatCodeOptions } from "./prettier";
  * space-separated list of either a key-value pair `name="value"`, or a boolean
  * key `name` without a value.
  *
- * The underlying implementation here is fairly simple, only supporting double
- * quotes for values, and not allowing for escaped quotes or spaces.
+ * The underlying implementation here is fairly simple, supporting double and
+ * single quotes for values, and not allowing for escaped quotes.
  */
 export function codeBlockMetaStringToMap(
   metaString: string,
@@ -16,15 +16,9 @@ export function codeBlockMetaStringToMap(
 
   if (!metaString) return result;
 
-  for (const [, key, value] of metaString.matchAll(
-    // Regex to match key-value pairs in a meta string
-    // Matches `key="value"` or `key`
-    // Groups:
-    // - Match 1: key
-    // - Match 2: value (optional, if present)
-    /([^\s=]+)(?:="([^"]*)")?/g,
-  )) {
-    result.set(key, value);
+  for (const match of metaString.matchAll(META_ENTRY_REGEX)) {
+    const [, key, doubleQuotedValue, singleQuotedValue] = match;
+    result.set(key, doubleQuotedValue ?? singleQuotedValue);
   }
   return result;
 }
@@ -32,9 +26,27 @@ export function codeBlockMetaStringToMap(
 export function codeBlockMetaStringFromMap(
   meta: Map<string, string | undefined>,
 ): string {
-  return Array.from(meta.entries(), ([key, value]) =>
-    value ? `${key}="${value}"` : key,
-  ).join(" ");
+  return Array.from(meta.entries(), ([key, value]) => {
+    if (!value) return key;
+    // Only a single-quoted value can have a double quote in it.
+    return value.includes('"') ? `${key}='${value}'` : `${key}="${value}"`;
+  }).join(" ");
+}
+
+/**
+ * Removes a boolean key from the meta string and leaves the rest of it as
+ * written. Going through the map would lose unquoted values, e.g.
+ * `showLineNumbers=3`.
+ */
+export function removeFlagFromCodeBlockMetaString(
+  metaString: string,
+  flagName: string,
+): string {
+  return metaString
+    .replace(META_ENTRY_WITH_TRAILING_SPACE_REGEX, (entryWithSpace) =>
+      entryWithSpace.trim() === flagName ? "" : entryWithSpace,
+    )
+    .trim();
 }
 
 /**
@@ -44,7 +56,7 @@ export function codeBlockMetaStringFromMap(
 export function makeCheckForCodeWithMeta(metaFlagName: string) {
   return (node: md.Nodes): node is md.Code & { meta: string } =>
     node.type === "code" &&
-    node.meta &&
+    !!node.meta &&
     codeBlockMetaStringToMap(node.meta).has(metaFlagName);
 }
 
@@ -79,3 +91,14 @@ export async function formatCodeBlock(
   const newCode = await formatCode(node.value, options);
   return { ...node, value: newCode };
 }
+
+// Matches `key="value"`, `key='value'` or `key`
+// Groups:
+// - Match 1: key
+// - Match 2: double-quoted value (optional, if present)
+// - Match 3: single-quoted value (optional, if present)
+const META_ENTRY_REGEX = /([^\s=]+)(?:="([^"]*)"|='([^']*)')?/g;
+const META_ENTRY_WITH_TRAILING_SPACE_REGEX = new RegExp(
+  `(?:${META_ENTRY_REGEX.source})\\s*`,
+  "g",
+);

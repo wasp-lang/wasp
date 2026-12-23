@@ -21,6 +21,7 @@
     "serve": "docusaurus serve",
     "start": "pnpm run build:api-packages && DOCS_INCLUDE_CURRENT_VERSION=true docusaurus start --port 3002",
     "swizzle": "docusaurus swizzle",
+    "test": "vitest run --dir src",
     "write-heading-ids": "docusaurus write-heading-ids",
     "write-translations": "docusaurus write-translations"
   },
@@ -92,6 +93,7 @@
     "unified": "^11.0.5",
     "unist-util-visit": "^5.1.0",
     "vfile": "^6.0.3",
+    "vitest": "catalog:",
     "wasp-sdk-api-docs": "workspace:*",
     "wrangler": "^4.161.0",
     "yaml": "^2.9.1"
