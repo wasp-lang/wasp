@@ -10,13 +10,10 @@ import Test.Hspec
 import Wasp.Cli.Command.Show.Status (StatusReport (StatusReport))
 import Wasp.Cli.DevStatus.Internal
   ( CompileVersion (..),
+    DevStatus (..),
     DevUrls (..),
     GeneratedAppStatus (..),
     makeInitialDevStatus,
-    setDbMigrationStatus,
-    setDevUrls,
-    setGeneratedAppStatus,
-    setServerStatus,
   )
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
@@ -26,11 +23,13 @@ spec_ShowStatus = do
   describe "StatusReport JSON encoding" $ do
     it "encodes a running server and up-to-date database" $ do
       let devStatus =
-            setDbMigrationStatus DbUpToDate
-              $ setServerStatus (ServerRunning compileTime)
-              $ setGeneratedAppStatus (UpToDate InitialCompile)
-              $ setDevUrls devUrls
-              $ makeInitialDevStatus 42
+            DevStatus
+              { pid = 42,
+                urls = Just devUrls,
+                generatedApp = UpToDate InitialCompile,
+                server = ServerRunning compileTime,
+                database = Just DbUpToDate
+              }
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
@@ -57,10 +56,13 @@ spec_ShowStatus = do
 
     it "encodes database NeedsMigration reason" $ do
       let devStatus =
-            setDbMigrationStatus (DbNeedsMigration SchemaChanged)
-              $ setServerStatus (ServerRunning compileTime)
-              $ setGeneratedAppStatus (UpToDate InitialCompile)
-              $ makeInitialDevStatus 42
+            DevStatus
+              { pid = 42,
+                urls = Nothing,
+                generatedApp = UpToDate InitialCompile,
+                server = ServerRunning compileTime,
+                database = Just $ DbNeedsMigration SchemaChanged
+              }
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
@@ -72,10 +74,13 @@ spec_ShowStatus = do
 
     it "encodes database CheckFailed" $ do
       let devStatus =
-            setDbMigrationStatus DbMigrationCheckFailed
-              $ setServerStatus (ServerRunning compileTime)
-              $ setGeneratedAppStatus (UpToDate InitialCompile)
-              $ makeInitialDevStatus 42
+            DevStatus
+              { pid = 42,
+                urls = Nothing,
+                generatedApp = UpToDate InitialCompile,
+                server = ServerRunning compileTime,
+                database = Just DbMigrationCheckFailed
+              }
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
@@ -89,9 +94,13 @@ spec_ShowStatus = do
       mapM_
         ( \(downReason, expectedServerJson) -> it (show downReason) $ do
             let devStatus =
-                  setServerStatus (ServerDown downReason)
-                    $ setGeneratedAppStatus (UpToDate InitialCompile)
-                    $ makeInitialDevStatus 42
+                  DevStatus
+                    { pid = 42,
+                      urls = Nothing,
+                      generatedApp = UpToDate InitialCompile,
+                      server = ServerDown downReason,
+                      database = Nothing
+                    }
             toJSON (StatusReport devStatus)
               `shouldBe` object
                 [ "pid" .= (42 :: Int),

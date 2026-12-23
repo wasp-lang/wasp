@@ -7,6 +7,7 @@ module Wasp.Cli.DevStatus.Internal
     GeneratedAppStatus (..),
     CompileVersion (..),
     DevUrls (..),
+    DevStatusEvent (..),
     DevStatusFile,
     DevStatusReporter (..),
     withDevStatusReportingInDir,
@@ -15,11 +16,7 @@ module Wasp.Cli.DevStatus.Internal
     initialGeneratedAppStatus,
     makeDevUrls,
     isServerUpToDate,
-    setDevUrls,
-    setGeneratedAppStatus,
-    setCompileSucceeded,
-    setServerStatus,
-    setDbMigrationStatus,
+    applyEvent,
     -- Exported for tests
     devStatusFileInWaspProjectDir,
     writeDevStatusFile,
@@ -76,12 +73,18 @@ data DevUrls = DevUrls
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
-data DevStatusReporter = DevStatusReporter
-  { recordDevUrls :: DevUrls -> IO (),
-    recordGeneratedAppStatus :: GeneratedAppStatus -> IO (),
-    recordCompileSucceeded :: CompileStartTime -> DbMigrationStatus -> IO (),
-    recordServerStatus :: ServerStatus -> IO (),
-    recordDbMigrationStatus :: DbMigrationStatus -> IO ()
+data DevStatusEvent
+  = DevUrlsUpdated DevUrls
+  | DbMigrationChecked DbMigrationStatus
+  | CompileStarted
+  | InitialCompileSucceeded
+  | RecompileSucceeded CompileStartTime DbMigrationStatus
+  | CompileFailed
+  | ServerStatusChanged ServerStatus
+  deriving (Show, Eq)
+
+newtype DevStatusReporter = DevStatusReporter
+  { recordEvent :: DevStatusEvent -> IO ()
   }
 
 -- | Writes the initial dev status file, marks the held 'ProjectLock' as a live
@@ -98,21 +101,16 @@ withDevStatusReportingInDir projectLock waspProjectDir pid action =
   withStatusFile $
     ProjectLock.Handle.withDevLock projectLock $ do
       devStatusMVar <- liftIO $ newMVar initialDevStatus
-      let updateDevStatus updateStatus =
-            -- Holding the 'MVar' while writing the file keeps concurrent updates from
-            -- overwriting each other's changes, in the value and in the file.
-            modifyMVar_ devStatusMVar $ \devStatus -> do
-              let updatedDevStatus = updateStatus devStatus
-              when (updatedDevStatus /= devStatus) $
-                writeDevStatusFile waspProjectDir updatedDevStatus
-              return updatedDevStatus
       action
         DevStatusReporter
-          { recordDevUrls = updateDevStatus . setDevUrls,
-            recordGeneratedAppStatus = updateDevStatus . setGeneratedAppStatus,
-            recordCompileSucceeded = \compileStartTime -> updateDevStatus . setCompileSucceeded compileStartTime,
-            recordServerStatus = updateDevStatus . setServerStatus,
-            recordDbMigrationStatus = updateDevStatus . setDbMigrationStatus
+          { recordEvent = \event ->
+              -- Holding the 'MVar' while writing the file keeps concurrent updates from
+              -- overwriting each other's changes, in the value and in the file.
+              modifyMVar_ devStatusMVar $ \devStatus -> do
+                let updatedDevStatus = applyEvent event devStatus
+                when (updatedDevStatus /= devStatus) $
+                  writeDevStatusFile waspProjectDir updatedDevStatus
+                return updatedDevStatus
           }
   where
     initialDevStatus = makeInitialDevStatus pid
@@ -157,25 +155,20 @@ isServerUpToDate devStatus = case (devStatus.generatedApp, devStatus.server) of
     serverCompileStartTime >= compileStartTime
   _ -> False
 
-setDevUrls :: DevUrls -> DevStatus -> DevStatus
-setDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
-
-setGeneratedAppStatus :: GeneratedAppStatus -> DevStatus -> DevStatus
-setGeneratedAppStatus generatedAppStatus devStatus = devStatus {generatedApp = generatedAppStatus}
-
-setCompileSucceeded :: CompileStartTime -> DbMigrationStatus -> DevStatus -> DevStatus
-setCompileSucceeded compileStartTime dbMigrationStatus devStatus =
-  devStatus
-    { generatedApp = UpToDate $ RecompiledAt compileStartTime,
-      database = Just dbMigrationStatus
-    }
-
-setServerStatus :: ServerStatus -> DevStatus -> DevStatus
-setServerStatus serverStatus DevStatus {pid, urls, generatedApp, database} =
-  DevStatus {pid, urls, generatedApp, server = serverStatus, database}
-
-setDbMigrationStatus :: DbMigrationStatus -> DevStatus -> DevStatus
-setDbMigrationStatus dbMigrationStatus devStatus = devStatus {database = Just dbMigrationStatus}
+applyEvent :: DevStatusEvent -> DevStatus -> DevStatus
+applyEvent = \case
+  DevUrlsUpdated devUrls -> \devStatus -> devStatus {urls = Just devUrls}
+  DbMigrationChecked dbStatus -> \devStatus -> devStatus {database = Just dbStatus}
+  CompileStarted -> \devStatus -> devStatus {generatedApp = Compiling}
+  InitialCompileSucceeded -> \devStatus -> devStatus {generatedApp = UpToDate InitialCompile}
+  RecompileSucceeded compileStartTime dbStatus -> \devStatus ->
+    devStatus
+      { generatedApp = UpToDate $ RecompiledAt compileStartTime,
+        database = Just dbStatus
+      }
+  CompileFailed -> \devStatus -> devStatus {generatedApp = CompilationFailed}
+  ServerStatusChanged serverStatus -> \DevStatus {pid, urls, generatedApp, database} ->
+    DevStatus {pid, urls, generatedApp, server = serverStatus, database}
 
 -- | Mirrors the 'DevStatus' of the running `wasp dev` session, for other
 -- processes to read. It only exists while `wasp dev` runs.
