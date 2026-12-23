@@ -13,6 +13,7 @@ import Network.Socket (PortNumber)
 import Wasp.Cli.Command (Command, singleProblemError)
 import Wasp.Util (ifM, whenM)
 import Wasp.Util.Network.Socket qualified as Socket
+import Wasp.Util.TextStyle (styleLiteral)
 
 findFirstFreeLocalPortInRange :: PortNumber -> [PortNumber] -> String -> IO (Either String PortNumber)
 findFirstFreeLocalPortInRange firstPortToCheck portsToSkip remediationHint =
@@ -51,7 +52,7 @@ resolvePort specifiedPort defaultPort skipPorts specifiedPortTakenMessage noFree
   where
     assertPort port = do
       whenM (liftIO $ checkIfLocalPortIsTaken port) $ do
-        throwResolvingError $ "Port " ++ show port ++ " is already in use. " ++ specifiedPortTakenMessage
+        throwResolvingError $ "Port " ++ styleLiteral (show port) ++ " is already in use. " ++ specifiedPortTakenMessage
       return port
 
     findPort startPort portsToSkip =

@@ -20,6 +20,7 @@ import Wasp.SemanticVersion qualified as SV
 import Wasp.Util (trim)
 import Wasp.Util.Docker qualified as Docker
 import Wasp.Util.GitRev (gitRevDescription)
+import Wasp.Util.TextStyle (styleLiteral)
 import Wasp.Util.TextStyle qualified as TextStyle
 import Wasp.Version (waspVersion)
 
@@ -96,7 +97,7 @@ checkToolVersion minVersion getUserVersion = do
   userVersion <- getUserVersion
   when (userVersion < minVersion) $ do
     throwError $
-      show userVersion ++ " (Wasp requires at least " ++ show minVersion ++ ")"
+      styleLiteral (show userVersion) ++ " (Wasp requires at least " ++ styleLiteral (show minVersion) ++ ")"
   return userVersion
 
 checkToolExists :: String -> Check ()
@@ -104,4 +105,4 @@ checkToolExists toolName =
   liftIO (findExecutable toolName)
     >>= \case
       Just _ -> return ()
-      Nothing -> throwError "not found in PATH"
+      Nothing -> throwError $ "not found in " ++ styleLiteral "PATH"
