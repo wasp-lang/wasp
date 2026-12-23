@@ -2,6 +2,7 @@
 
 module Wasp.Cli.DevStatus
   ( DevStatus (..),
+    DevStatusEvent (..),
     DevStatusReporter (..),
     GeneratedAppStatus (..),
     CompileVersion (..),
@@ -20,6 +21,7 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.DevStatus.Internal
   ( CompileVersion (..),
     DevStatus (..),
+    DevStatusEvent (..),
     DevStatusReporter (..),
     DevUrls (..),
     GeneratedAppStatus (..),
