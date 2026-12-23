@@ -157,14 +157,14 @@ spec_liveLine = do
 
     it "is off the screen while it's suspended, and what is written then goes out right away" $ withLiveTerminal $ \terminal@(LiveTerminal shell _) user -> do
       showLiveLine terminal "Migrating the database"
-      suspendLiveLine shell
+      suspendLiveLine terminal
       write shell Stdout "Enter a name: "
       user.closeOutputAndReadTheRest Stdout >>= (`shouldEndWith` (eraseLine ++ "Enter a name: "))
 
-    it "comes back when it's resumed" $ withLiveTerminal $ \terminal@(LiveTerminal shell _) user -> do
+    it "comes back when it's resumed" $ withLiveTerminal $ \terminal user -> do
       showLiveLine terminal "Migrating the database"
-      suspendLiveLine shell
-      resumeLiveLine shell
+      suspendLiveLine terminal
+      resumeLiveLine terminal
       hideLiveLine terminal
       written <- user.closeOutputAndReadTheRest Stdout
       afterTheFirst eraseLine written `shouldContain` " Migrating the database"

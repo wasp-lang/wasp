@@ -30,7 +30,7 @@ import Control.Concurrent.Async (Async)
 import Control.Concurrent.Async qualified as Async
 import Control.Concurrent.MVar (MVar, modifyMVar_, newMVar)
 import Control.Exception qualified as E
-import Control.Monad (forever, unless, when)
+import Control.Monad (foldM, forever, unless, when)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T.IO
 import System.Environment (lookupEnv)
@@ -144,15 +144,7 @@ writeLine shell outputStream line = write shell outputStream . T.pack $ line <> 
 
 -- | While the live line is on the screen, the text goes above it.
 write :: Shell -> OutputStream -> T.Text -> IO ()
-write shell outputStream text = modifyState shell $ \state ->
-  if isLiveLineOnScreen state
-    then do
-      eraseLiveLine shell state
-      let (completeLines, unfinishedLine) = T.breakOnEnd "\n" $ getUnfinishedLine outputStream state <> text
-      writeAndFlush shell outputStream completeLines
-      drawLiveLine shell state
-      return $ setUnfinishedLine outputStream unfinishedLine state
-    else writeAndFlush shell outputStream text >> return state
+write shell outputStream text = updateScreen shell id [(outputStream, text)]
 
 -- | A shell whose output a person watches, on a terminal that can move the
 -- cursor back. Wasp can keep a line there that it redraws as things change
@@ -175,97 +167,110 @@ writeLineAboveLiveLine (LiveTerminal shell outputStream) = writeLine shell outpu
 -- spinner in front of it, until 'hideLiveLine' is called. If a live line is
 -- already there, the text takes its place until then.
 showLiveLine :: LiveTerminal -> String -> IO ()
-showLiveLine (LiveTerminal shell outputStream) text = modifyState shell $ \state -> do
-  spinner <- maybe (Async.async $ turnSpinner shell) return state.spinner
-  changeLiveLine shell (return ()) state state {liveLineTexts = text : state.liveLineTexts, liveLineStream = outputStream, spinner = Just spinner}
+showLiveLine (LiveTerminal shell outputStream) text = do
+  updateScreen shell (\state -> state {liveLineTexts = text : state.liveLineTexts, liveLineStream = outputStream}) []
+  ensureSpinnerTurns
+  where
+    ensureSpinnerTurns = modifyState shell $ \state ->
+      if null state.liveLineTexts
+        then return state
+        else do
+          spinner <- maybe (Async.async turnSpinner) return state.spinner
+          return state {spinner = Just spinner}
+
+    turnSpinner = forever $ do
+      threadDelay spinnerFrameDurationInMicroseconds
+      updateScreen shell (\state -> state {spinnerFrameIndex = state.spinnerFrameIndex + 1}) []
+
+    spinnerFrameDurationInMicroseconds = 80 * 1000
 
 -- | Takes the latest live line off the screen. Nothing of it stays there.
 hideLiveLine :: LiveTerminal -> IO ()
-hideLiveLine (LiveTerminal shell _) = modifyState shell $ \state -> do
-  let remainingLiveLineTexts = drop 1 state.liveLineTexts
-  when (null remainingLiveLineTexts) $ mapM_ Async.cancel state.spinner
-  changeLiveLine shell (return ()) state $
-    state
-      { liveLineTexts = remainingLiveLineTexts,
-        spinner = if null remainingLiveLineTexts then Nothing else state.spinner
-      }
+hideLiveLine (LiveTerminal shell _) = do
+  updateScreen shell (\state -> state {liveLineTexts = drop 1 state.liveLineTexts}) []
+  stopSpinnerIfNoLiveLineIsLeft
+  where
+    stopSpinnerIfNoLiveLineIsLeft = modifyState shell $ \state ->
+      if null state.liveLineTexts
+        then mapM_ Async.cancel state.spinner >> return state {spinner = Nothing}
+        else return state
 
 -- | Takes the live line off the screen until 'resumeLiveLine' is called, for
 -- the time in which something else than Wasp writes to the terminal or reads
 -- from it. Whatever Wasp writes in that time is written out right away.
-suspendLiveLine :: Shell -> IO ()
-suspendLiveLine shell = modifyState shell $ \state ->
-  changeLiveLine shell (return ()) state state {liveLineSuspensionsCount = state.liveLineSuspensionsCount + 1}
+suspendLiveLine :: LiveTerminal -> IO ()
+suspendLiveLine (LiveTerminal shell _) =
+  updateScreen shell (\state -> state {liveLineSuspensionsCount = state.liveLineSuspensionsCount + 1}) []
 
-resumeLiveLine :: Shell -> IO ()
-resumeLiveLine shell = modifyState shell $ \state ->
-  changeLiveLine shell (return ()) state state {liveLineSuspensionsCount = state.liveLineSuspensionsCount - 1}
+resumeLiveLine :: LiveTerminal -> IO ()
+resumeLiveLine (LiveTerminal shell _) =
+  updateScreen shell (\state -> state {liveLineSuspensionsCount = state.liveLineSuspensionsCount - 1}) []
 
-turnSpinner :: Shell -> IO ()
-turnSpinner shell = forever $ do
-  threadDelay spinnerFrameDurationInMicroseconds
-  modifyState shell $ \state -> do
-    let stateWithNextFrame = state {spinnerFrameIndex = (state.spinnerFrameIndex + 1) `mod` length spinnerFrames}
-    when (isLiveLineOnScreen stateWithNextFrame) $ eraseLiveLine shell stateWithNextFrame >> drawLiveLine shell stateWithNextFrame
-    return stateWithNextFrame
-  where
-    spinnerFrameDurationInMicroseconds = 80 * 1000
-
--- | Takes the live line of the current state off the screen, runs the action
--- and puts the live line of the new state on the screen. If the live line is
--- gone in the new state, a line that was waiting to be completed is written
--- out first.
-changeLiveLine :: Shell -> IO () -> ShellState -> ShellState -> IO ShellState
-changeLiveLine shell action currentState newState = do
-  when (isLiveLineOnScreen currentState) $ eraseLiveLine shell currentState
+-- | Changes the state and writes the texts, with the live line kept as the
+-- last thing on the screen: it's taken off the screen first, and the live line
+-- of the new state is put there at the end. Everything that is written to the
+-- outputs is written here.
+updateScreen :: Shell -> (ShellState -> ShellState) -> [(OutputStream, T.Text)] -> IO ()
+updateScreen shell changeState texts = modifyState shell $ \currentState -> do
+  let newState = changeState currentState
+  when (isLiveLineOnScreen currentState) $ eraseLiveLine currentState
   if isLiveLineOnScreen newState
-    then action >> drawLiveLine shell newState >> return newState
+    then do
+      stateAfterWriting <- foldM writeCompleteLines newState texts
+      drawLiveLine stateAfterWriting
+      return stateAfterWriting
     else do
-      writeAndFlush shell Stdout newState.unfinishedOutputLine
-      writeAndFlush shell Stderr newState.unfinishedErrorOutputLine
-      action
+      -- The live line is gone, so the lines that were waiting to be completed
+      -- are written out first.
+      writeAndFlush Stdout newState.unfinishedOutputLine
+      writeAndFlush Stderr newState.unfinishedErrorOutputLine
+      mapM_ (uncurry writeAndFlush) texts
       return newState {unfinishedOutputLine = "", unfinishedErrorOutputLine = ""}
-
-isLiveLineOnScreen :: ShellState -> Bool
-isLiveLineOnScreen state =
-  not (null state.liveLineTexts) && state.liveLineSuspensionsCount == 0 && not state.isPromptOpen
-
-drawLiveLine :: Shell -> ShellState -> IO ()
-drawLiveLine shell state = case state.liveLineTexts of
-  [] -> return ()
-  latestText : _ -> writeAndFlush shell state.liveLineStream $ T.pack $ styleSpinnerFrame spinnerFrame ++ " " ++ latestText
   where
-    spinnerFrame = spinnerFrames !! state.spinnerFrameIndex
+    isLiveLineOnScreen :: ShellState -> Bool
+    isLiveLineOnScreen state =
+      not (null state.liveLineTexts) && state.liveLineSuspensionsCount == 0 && not state.isPromptOpen
+
+    writeCompleteLines :: ShellState -> (OutputStream, T.Text) -> IO ShellState
+    writeCompleteLines state (outputStream, text) = do
+      let (completeLines, unfinishedLine) = T.breakOnEnd "\n" $ getUnfinishedLine outputStream state <> text
+      writeAndFlush outputStream completeLines
+      return $ setUnfinishedLine outputStream unfinishedLine state
+
+    drawLiveLine :: ShellState -> IO ()
+    drawLiveLine state = case state.liveLineTexts of
+      [] -> return ()
+      latestText : _ -> writeAndFlush state.liveLineStream $ T.pack $ styleSpinnerFrame (spinnerFrame state) ++ " " ++ latestText
+
+    spinnerFrame state = spinnerFrames !! (state.spinnerFrameIndex `mod` length spinnerFrames)
+    spinnerFrames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
     styleSpinnerFrame = TextStyle.applyStyles [TextStyle.Yellow]
 
--- | Moves the cursor to the start of the line it is on and erases that line.
--- The erase code is written as it is, because dropping the styles would drop
--- it too.
-eraseLiveLine :: Shell -> ShellState -> IO ()
-eraseLiveLine shell state =
-  writeToHandleAndFlush (getOutput shell state.liveLineStream).handle $ T.pack $ "\r" ++ TextStyle.ansiEscapeCode ++ TextStyle.ansiEraseLineCode
+    -- Moves the cursor to the start of the line it is on and erases that line.
+    -- The erase code is written as it is, because dropping the styles would drop
+    -- it too.
+    eraseLiveLine :: ShellState -> IO ()
+    eraseLiveLine state =
+      writeToHandleAndFlush (getOutput shell state.liveLineStream).handle $ T.pack $ "\r" ++ TextStyle.ansiEscapeCode ++ TextStyle.ansiEraseLineCode
 
-spinnerFrames :: [String]
-spinnerFrames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
+    getUnfinishedLine :: OutputStream -> ShellState -> T.Text
+    getUnfinishedLine Stdout state = state.unfinishedOutputLine
+    getUnfinishedLine Stderr state = state.unfinishedErrorOutputLine
 
-getUnfinishedLine :: OutputStream -> ShellState -> T.Text
-getUnfinishedLine Stdout state = state.unfinishedOutputLine
-getUnfinishedLine Stderr state = state.unfinishedErrorOutputLine
+    setUnfinishedLine :: OutputStream -> T.Text -> ShellState -> ShellState
+    setUnfinishedLine Stdout unfinishedLine state = state {unfinishedOutputLine = unfinishedLine}
+    setUnfinishedLine Stderr unfinishedLine state = state {unfinishedErrorOutputLine = unfinishedLine}
 
-setUnfinishedLine :: OutputStream -> T.Text -> ShellState -> ShellState
-setUnfinishedLine Stdout unfinishedLine state = state {unfinishedOutputLine = unfinishedLine}
-setUnfinishedLine Stderr unfinishedLine state = state {unfinishedErrorOutputLine = unfinishedLine}
+    writeAndFlush :: OutputStream -> T.Text -> IO ()
+    writeAndFlush outputStream = writeToHandleAndFlush (getOutput shell outputStream).handle . stripUnsupportedStyles outputStream
 
-writeAndFlush :: Shell -> OutputStream -> T.Text -> IO ()
-writeAndFlush shell outputStream = writeToHandleAndFlush (getOutput shell outputStream).handle . stripUnsupportedStyles
-  where
-    stripUnsupportedStyles
+    stripUnsupportedStyles outputStream
       | canShowStyles shell outputStream = id
       | otherwise = T.pack . TextStyle.stripStyles . T.unpack
 
--- Explicit flush ensures prompt messages are printed immediately on all systems.
-writeToHandleAndFlush :: Handle -> T.Text -> IO ()
-writeToHandleAndFlush handle text = unless (T.null text) $ T.IO.hPutStr handle text >> hFlush handle
+    -- Explicit flush ensures prompt messages are printed immediately on all systems.
+    writeToHandleAndFlush :: Handle -> T.Text -> IO ()
+    writeToHandleAndFlush handle text = unless (T.null text) $ T.IO.hPutStr handle text >> hFlush handle
 
 modifyState :: Shell -> (ShellState -> IO ShellState) -> IO ()
 modifyState Shell {stateVar = StateVar stateVar} = modifyMVar_ stateVar
@@ -316,10 +321,9 @@ ask (InteractiveTerminal shell outputStream) text = do
   readLine shell `E.finally` closePrompt
   where
     -- The live line is off the screen from then on until the answer is read.
-    openPrompt = modifyState shell $ \state ->
-      changeLiveLine shell (writeAndFlush shell outputStream $ T.pack text) state state {isPromptOpen = True}
+    openPrompt = updateScreen shell (\state -> state {isPromptOpen = True}) [(outputStream, T.pack text)]
 
-    closePrompt = modifyState shell $ \state -> changeLiveLine shell (return ()) state state {isPromptOpen = False}
+    closePrompt = updateScreen shell (\state -> state {isPromptOpen = False}) []
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
