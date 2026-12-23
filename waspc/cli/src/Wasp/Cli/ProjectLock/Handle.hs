@@ -18,7 +18,9 @@ import Lukko qualified
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
 import StrongPath qualified as SP
 import System.Directory qualified as Directory
-import System.IO (Handle, IOMode (ReadMode, ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, openFile, withFile)
+import System.File.OsPath.Internal (openFileWithCloseOnExec)
+import System.IO (Handle, IOMode (ReadMode, ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, withFile)
+import System.OsPath qualified as OsPath
 import System.Process (getCurrentPid)
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WatcherStatus)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
@@ -74,8 +76,11 @@ acquireProjectLock waspProjectDir initialWatcherStatus = do
     maxLockRetries = 5
 
     tryAcquireOnce :: IO (Either () ProjectLock)
-    tryAcquireOnce =
-      bracketOnError (openFile (SP.fromAbsFile lockFilePath) ReadWriteMode) hClose $ \lockFileHandle ->
+    tryAcquireOnce = do
+      -- Open with close-on-exec so child processes (e.g. `npm install`) don't
+      -- inherit the descriptor and keep holding the lock if we are killed with SIGKILL.
+      lockFileOsPath <- OsPath.encodeFS $ SP.fromAbsFile lockFilePath
+      bracketOnError (openFileWithCloseOnExec lockFileOsPath ReadWriteMode) hClose $ \lockFileHandle ->
         Lukko.hTryLock lockFileHandle Lukko.ExclusiveLock >>= \case
           True -> do
             let projectLock = ProjectLock lockFileHandle

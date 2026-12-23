@@ -15,6 +15,7 @@
     },
     "srcDir": "src/",
     "srcTsConfigPath": "tsconfig.src.json",
+    "ssrNoExternal": [],
     "virtualUserModuleMap": {},
     "virtualWaspModuleIds": {
         "clientEntry": "/@wasp/client-entry.tsx",

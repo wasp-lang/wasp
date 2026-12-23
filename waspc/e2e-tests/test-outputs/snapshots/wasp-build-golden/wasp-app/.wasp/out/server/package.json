@@ -4,7 +4,7 @@
     "cookie-parser": "~1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
-    "express": "~5.1.0",
+    "express": "~5.3.0",
     "helmet": "^6.0.0",
     "morgan": "~1.12.1",
     "superjson": "^2.2.3"
@@ -16,14 +16,14 @@
     "@types/express": "^5.0.0",
     "@types/express-serve-static-core": "^5.0.0",
     "@types/node": "^26.0.0",
-    "nf3": "0.4.2",
+    "nf3": "0.4.4",
     "rollup": "^4.69.3",
     "rollup-plugin-esbuild": "^6.1.1",
     "typescript": "6.0.3"
   },
   "engineStrict": true,
   "engines": {
-    "node": ">=26.13.1"
+    "node": ">=26.15.1"
   },
   "name": "@wasp/generated-server",
   "private": true,

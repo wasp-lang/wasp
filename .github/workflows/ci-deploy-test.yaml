@@ -65,6 +65,10 @@ jobs:
           # enough for our e2e test bursts.
           yes | wasp-cli deploy fly launch "$APP_PREFIX" "$FLY_REGION" --org "$FLY_ORG" --db-vm-memory 512 "${ENV_VAR_ARGUMENTS[@]}"
 
+          # Fly creates two server machines, but the error e2e tests read back
+          # state that the server keeps in memory.
+          flyctl scale count 1 --yes -c fly-server.toml
+
       - name: Get deployed app hostnames
         id: get-hostnames
         working-directory: ${{ env.APP_TO_DEPLOY }}

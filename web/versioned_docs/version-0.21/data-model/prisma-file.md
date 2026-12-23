@@ -183,13 +183,13 @@ If you need to access your `enum` cases and their values from your server, you c
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/queries.js"
-    import { TaskState } from "@prisma/client";
+    import { TaskStatus } from "@prisma/client";
     import { Task } from "wasp/entities";
 
     export const getOpenTasks  = async (args, context) => {
       return context.entities.Task.findMany({
         orderBy: { id: "asc" },
-        where: { NOT: { state: TaskState.Done } },
+        where: { NOT: { state: TaskStatus.Done } },
       });
     };
     ```
@@ -197,14 +197,14 @@ If you need to access your `enum` cases and their values from your server, you c
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/queries.ts"
-    import { TaskState } from "@prisma/client";
+    import { TaskStatus } from "@prisma/client";
     import { Task } from "wasp/entities";
     import { type GetTasks } from "wasp/server/operations";
 
     export const getOpenTasks: GetTasks<void, Task[]> = async (args, context) => {
       return context.entities.Task.findMany({
         orderBy: { id: "asc" },
-        where: { NOT: { state: TaskState.Done } },
+        where: { NOT: { state: TaskStatus.Done } },
       });
     };
     ```
@@ -216,7 +216,7 @@ You can also access them from your client code:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/views/TaskList.jsx"
-    import { TaskState } from "@prisma/client";
+    import { TaskStatus } from "@prisma/client";
 
     const TaskRow = ({ task }) => {
       return (
@@ -224,7 +224,7 @@ You can also access them from your client code:
           <input
             type="checkbox"
             id={String(task.id)}
-            checked={task.state === TaskState.Done}
+            checked={task.state === TaskStatus.Done}
           />
           {task.description}
         </div>
@@ -235,7 +235,7 @@ You can also access them from your client code:
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/views/TaskList.tsx"
-    import { TaskState } from "@prisma/client";
+    import { TaskStatus } from "@prisma/client";
     import { Task } from "wasp/entities";
 
     const TaskRow = ({ task }: { task: Task }) => {
@@ -244,7 +244,7 @@ You can also access them from your client code:
           <input
             type="checkbox"
             id={String(task.id)}
-            checked={task.state === TaskState.Done}
+            checked={task.state === TaskStatus.Done}
           />
           {task.description}
         </div>

@@ -1,0 +1,69 @@
+{
+  "name": "@wasp/lib-mcp",
+  "version": "0.27.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "default": "./dist/browser.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "dev": "vitest dev",
+    "test": "pnpm run test:types && pnpm run test:unit",
+    "test:types": "tsc --noEmit",
+    "test:unit": "vitest run"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "~4.42.0",
+    "@wasp/lib-client": "workspace:^",
+    "@wasp/lib-sdk-core": "workspace:^",
+    "cors": "^2.8.5",
+    "express": "^5.0.0",
+    "react": "^19.2.1",
+    "zod": "^4.6.7"
+  },
+  "peerDependenciesMeta": {
+    "@wasp/lib-client": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "jose": "^6.0.0",
+    "rate-limiter-flexible": "11.5.0",
+    "request-filtering-agent": "3.3.1",
+    "srvx": "^1.0.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@tanstack/react-query": "~4.42.0",
+    "@tsdown/css": "^0.21.10",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "catalog:",
+    "@types/react": "^19.2.7",
+    "@wasp/lib-client": "workspace:*",
+    "@wasp/lib-sdk-core": "workspace:*",
+    "cors": "^2.8.5",
+    "express": "^5.0.0",
+    "react": "^19.2.1",
+    "tsdown": "^0.21.5",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "zod": "^4.6.7"
+  }
+}
