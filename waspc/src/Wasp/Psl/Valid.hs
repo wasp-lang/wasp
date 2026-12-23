@@ -16,6 +16,7 @@ import Wasp.Psl.Ast.ConfigBlock qualified as Psl.ConfigBlock
 import Wasp.Psl.Ast.Schema as Psl.Schema
 import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.Psl.Util (findPrismaConfigBlockKeyValuePair)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 import Wasp.Valid (ValidationError (..))
 import Wasp.Valid qualified as Valid
 
@@ -60,7 +61,7 @@ validateGenerators = validate . map Psl.WithCtx.getNode . Psl.Schema.getGenerato
     validate [] = [GenericValidationError "Prisma schema should have at least one generator defined."]
     validate generators' =
       if not isTherePrismaClientJsGenerator
-        then [GenericValidationError "Prisma schema should have at least one generator with the provider set to \"prisma-client-js\"."]
+        then [GenericValidationError $ "Prisma schema should have at least one generator with the provider set to " ++ styleLiteral "\"prisma-client-js\"" ++ "."]
         else []
       where
         isTherePrismaClientJsGenerator =
@@ -85,22 +86,24 @@ validateDbProvider = validate . getDbSystemFromPrismaSchema
     validate :: Either DbSystemParseError a -> [ValidationError]
     validate (Right _dbSystem) = []
     validate (Left MissingDbSystem) =
-      [ GenericValidationError
-          "You need to specify the \"provider\" field in the \"datasource\" block in your Prisma schema."
+      [ GenericValidationError $
+          "You need to specify the " ++ styleCode "provider" ++ " field in the " ++ styleCode "datasource" ++ " block in your Prisma schema."
       ]
     validate
       (Left (UnsupportedDbSystem unsupportedDbSystem)) =
         [ GenericValidationError $
             "Wasp doesn't support the database provider "
-              ++ unsupportedDbSystem
-              ++ " specified in the schema.prisma file."
+              ++ styleLiteral unsupportedDbSystem
+              ++ " specified in the "
+              ++ styleLiteral "schema.prisma"
+              ++ " file."
         ]
 
 validateDbUrl :: Psl.Schema.Schema -> [ValidationError]
 validateDbUrl schema =
   if isDbUrlInPrismaSchemaValid schema
     then []
-    else [GenericValidationError $ "The \"url\" field in the \"datasource\" block in your Prisma schema must be set to " ++ validDbUrlInPrismaSchema ++ "."]
+    else [GenericValidationError $ "The " ++ styleCode "url" ++ " field in the " ++ styleCode "datasource" ++ " block in your Prisma schema must be set to " ++ styleCode validDbUrlInPrismaSchema ++ "."]
 
 -- | Returns the database system specified in the Prisma schema file.
 -- Using this function assumes that the Prisma schema file has

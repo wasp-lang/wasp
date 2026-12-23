@@ -19,6 +19,7 @@ import System.Process (readProcessWithExitCode)
 import Wasp.Node.Internal (parseVersionFromCommandOutput)
 import Wasp.SemanticVersion qualified as SV
 import Wasp.Util (indent, trim)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 -- | Wasp supports any node version equal or greater to this version.
 -- | We usually keep this one equal to the latest LTS.
@@ -63,9 +64,9 @@ checkUserToolVersion commandName commandArgs oldestSupportedToolVersion =
 
     makeVersionMismatchErrorMessage version =
       unlines
-        [ "Your " ++ commandName ++ " version does not meet Wasp's requirements!",
-          "You are running " ++ commandName ++ " " ++ show version ++ ".",
-          "Wasp requires " ++ commandName ++ " version " ++ show oldestSupportedToolVersion ++ " or higher."
+        [ "Your " ++ styleLiteral commandName ++ " version does not meet Wasp's requirements!",
+          "You are running " ++ styleLiteral commandName ++ " " ++ styleLiteral (show version) ++ ".",
+          "Wasp requires " ++ styleLiteral commandName ++ " version " ++ styleLiteral (show oldestSupportedToolVersion) ++ " or higher."
         ]
 
 getUserNodeVersion :: IO (Either ErrorMessage SV.Version)
@@ -85,9 +86,9 @@ getToolVersionFromCommandOutput commandName commandArgs = do
 
     wrapParseErrorMessage parseErr =
       unlines
-        [ "Couldn't read a version from the output of `" ++ fullCommand ++ "`.",
+        [ "Couldn't read a version from the output of " ++ styleCode fullCommand ++ ".",
           indent 2 $ trim parseErr,
-          "Make sure the `" ++ commandName ++ "` in your PATH is a working installation."
+          "Make sure the " ++ styleLiteral commandName ++ " in your " ++ styleLiteral "PATH" ++ " is a working installation."
         ]
 
     fullCommand = unwords $ commandName : commandArgs
@@ -104,19 +105,19 @@ readCommandOutput commandName commandArgs = do
     Right (ExitSuccess, stdout, _) -> Right stdout
   where
     makeIOErrorMessage ioErr
-      | isDoesNotExistError ioErr = "`" ++ fullCommand ++ "` command not found!"
+      | isDoesNotExistError ioErr = styleCode fullCommand ++ " command not found!"
       | otherwise = show ioErr
 
     wrapCommandIOErrorMessage innerErr =
       unlines
-        [ "Running `" ++ fullCommand ++ "` failed.",
+        [ "Running " ++ styleCode fullCommand ++ " failed.",
           indent 2 innerErr,
-          "Make sure you have `" ++ commandName ++ "` installed and in your PATH."
+          "Make sure you have " ++ styleLiteral commandName ++ " installed and in your " ++ styleLiteral "PATH" ++ "."
         ]
 
     wrapCommandExitCodeErrorMessage exitCode commandErr =
       unlines
-        [ "Running `" ++ fullCommand ++ "` failed (exit code " ++ show exitCode ++ "):",
+        [ "Running " ++ styleCode fullCommand ++ " failed (exit code " ++ show exitCode ++ "):",
           indent 2 commandErr
         ]
 

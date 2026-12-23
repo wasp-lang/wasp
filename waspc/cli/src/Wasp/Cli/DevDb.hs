@@ -34,6 +34,7 @@ import Wasp.Project.Env (dotEnvServer)
 import Wasp.Util (checkExitSuccess)
 import Wasp.Util.Docker qualified as Docker
 import Wasp.Util.IO.Process (WriteOutput)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 startPostgresDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> Command ()
 startPostgresDevDb waspProjectDir appName devDbOptions =
@@ -47,7 +48,7 @@ startPostgresDevDb waspProjectDir appName devDbOptions =
     throwDbIsAlreadyRunningError :: Dev.Postgres.DevDbSpec -> Command ()
     throwDbIsAlreadyRunningError devDbSpec =
       E.throwError
-        $ CommandError ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port)
+        $ CommandError ("Your PostgreSQL dev database is already running on port " ++ styleLiteral (show devDbSpec.port))
         $ unlines
         $ devDbInfoLines devDbSpec
 
@@ -85,8 +86,8 @@ withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
         devDbOptions.dbPort
         defaultPostgresPort
         []
-        "Choose a different port with --db-port, or free up this one."
-        "Free at least one of those ports by exiting the program listening on it, or choose the port yourself with --db-port."
+        ("Choose a different port with " ++ styleCode "--db-port" ++ ", or free up this one.")
+        ("Free at least one of those ports by exiting the program listening on it, or choose the port yourself with " ++ styleCode "--db-port" ++ ".")
 
     startDbOnPort :: PortNumber -> Command a
     startDbOnPort port = do
@@ -144,7 +145,7 @@ throwIfDockerIsNotAvailable :: Command ()
 throwIfDockerIsNotAvailable = do
   throwIfExeIsNotAvailable
     "docker"
-    "To run PostgreSQL dev database, Wasp needs `docker` installed and in PATH."
+    ("To run PostgreSQL dev database, Wasp needs " ++ styleLiteral "docker" ++ " installed and in " ++ styleLiteral "PATH" ++ ".")
   throwIfDockerDaemonIsNotReachable
   where
     throwIfDockerDaemonIsNotReachable :: Command ()

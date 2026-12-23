@@ -20,6 +20,7 @@ import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.AppSpec.Page qualified as Page
 import Wasp.AppSpec.Route qualified as Route
 import Wasp.Util (findDuplicateElems, isBlank)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 import Wasp.Util.WebRouterPath (pathHasDynamicSegments)
 import Wasp.Valid (ValidationError (..))
 
@@ -46,19 +47,27 @@ validateNoToolsWhenMcpDisabled :: [(AS.Operation.Operation, McpTool)] -> [Valida
 validateNoToolsWhenMcpDisabled exposedTools =
   [ GenericValidationError $
       describeOperation operation
-        ++ " sets expose.mcp, which requires app.mcp. Add app.mcp to your app, or remove expose.mcp."
+        ++ " sets "
+        ++ styleCode "expose.mcp"
+        ++ ", which requires "
+        ++ styleCode "app.mcp"
+        ++ ". Add "
+        ++ styleCode "app.mcp"
+        ++ " to your app, or remove "
+        ++ styleCode "expose.mcp"
+        ++ "."
   | (operation, _) <- exposedTools
   ]
 
 validateAuthEnabled :: App -> [ValidationError]
 validateAuthEnabled app =
-  [ GenericValidationError "app.mcp requires app.auth: every MCP tool runs as a logged-in user."
+  [ GenericValidationError $ styleCode "app.mcp" ++ " requires " ++ styleCode "app.auth" ++ ": every MCP tool runs as a logged-in user."
   | isNothing (App.auth app)
   ]
 
 validateInstructions :: Mcp -> [ValidationError]
 validateInstructions mcp =
-  [ GenericValidationError "app.mcp.instructions can't be empty: tell agents what the app is and which tool to start with."
+  [ GenericValidationError $ styleCode "app.mcp.instructions" ++ " can't be empty: tell agents what the app is and which tool to start with."
   | isBlank (Mcp.instructions mcp)
   ]
 
@@ -79,9 +88,13 @@ validateConfirmations spec mcp tools =
 validateConfirmRouteRequired :: Mcp -> [(AS.Operation.Operation, McpTool)] -> [ValidationError]
 validateConfirmRouteRequired mcp tools =
   [ GenericValidationError $
-      "The MCP tool '"
-        ++ AS.Operation.getMcpToolName operation tool
-        ++ "' is destructive, so it waits for the user's approval: set app.mcp.confirmRoute (the page with <McpConfirmAction />)."
+      "The MCP tool "
+        ++ styleCode (AS.Operation.getMcpToolName operation tool)
+        ++ " is destructive, so it waits for the user's approval: set "
+        ++ styleCode "app.mcp.confirmRoute"
+        ++ " (the page with "
+        ++ styleCode "<McpConfirmAction />"
+        ++ ")."
   | isNothing (Mcp.confirmRoute mcp),
     (operation, tool) <- take 1 destructiveTools
   ]
@@ -99,22 +112,24 @@ validateLoggedInStaticRoute :: AppSpec -> String -> String -> String -> Ref Rout
 validateLoggedInStaticRoute spec fieldName reason examplePath routeRef =
   concat
     [ [ GenericValidationError $
-          "The route '"
-            ++ Route.name route
-            ++ "' ("
-            ++ fieldName
-            ++ ") must point to a page with authRequired: true, since "
+          "The route "
+            ++ styleCode (Route.name route)
+            ++ " ("
+            ++ styleCode fieldName
+            ++ ") must point to a page with "
+            ++ styleCode "authRequired: true"
+            ++ ", since "
             ++ reason
             ++ "."
       | Page.authRequired page /= Just True
       ],
       [ GenericValidationError $
-          "The route '"
-            ++ Route.name route
-            ++ "' ("
-            ++ fieldName
+          "The route "
+            ++ styleCode (Route.name route)
+            ++ " ("
+            ++ styleCode fieldName
             ++ ") can't have parameters in its path, since Wasp links to it: use a static path like "
-            ++ examplePath
+            ++ styleLiteral examplePath
             ++ "."
       | pathHasDynamicSegments (Route.path route)
       ]
@@ -139,7 +154,7 @@ validateScopes mcp =
 validateScopeNameFormat :: [String] -> [ValidationError]
 validateScopeNameFormat scopeNames =
   [ GenericValidationError $
-      "The MCP scope name " ++ show name ++ " (app.mcp.scopes) must be non-empty printable ASCII without spaces, quotes, or backslashes."
+      "The MCP scope name " ++ styleCode name ++ " (" ++ styleCode "app.mcp.scopes" ++ ") must be non-empty printable ASCII without spaces, quotes, or backslashes."
   | name <- scopeNames,
     not (isValidScopeToken name)
   ]
@@ -154,14 +169,14 @@ isValidScopeToken token = all isAllowedChar token
 validateUniqueScopeNames :: [String] -> [ValidationError]
 validateUniqueScopeNames scopeNames =
   [ GenericValidationError $
-      "The MCP scope '" ++ duplicate ++ "' is declared more than once in app.mcp.scopes."
+      "The MCP scope " ++ styleCode duplicate ++ " is declared more than once in " ++ styleCode "app.mcp.scopes" ++ "."
   | duplicate <- findDuplicateElems scopeNames
   ]
 
 validateScopeLabels :: [Mcp.McpScope] -> [ValidationError]
 validateScopeLabels scopes =
   [ GenericValidationError $
-      "The MCP scope '" ++ Mcp.name scope ++ "' needs a label: it's what the consent screen shows."
+      "The MCP scope " ++ styleCode (Mcp.name scope) ++ " needs a label: it's what the consent screen shows."
   | scope <- scopes,
     isBlank (Mcp.label scope)
   ]
@@ -169,7 +184,7 @@ validateScopeLabels scopes =
 validateScopeImplies :: [Mcp.McpScope] -> [String] -> [ValidationError]
 validateScopeImplies scopes scopeNames =
   [ GenericValidationError $
-      "The MCP scope '" ++ Mcp.name scope ++ "' implies '" ++ implied ++ "', which isn't declared in app.mcp.scopes."
+      "The MCP scope " ++ styleCode (Mcp.name scope) ++ " implies " ++ styleCode implied ++ ", which isn't declared in " ++ styleCode "app.mcp.scopes" ++ "."
   | scope <- scopes,
     implied <- fromMaybe [] (Mcp.implies scope),
     implied `notElem` scopeNames
@@ -178,7 +193,7 @@ validateScopeImplies scopes scopeNames =
 validateNoScopeCycles :: [Mcp.McpScope] -> [String] -> [ValidationError]
 validateNoScopeCycles scopes scopeNames =
   [ GenericValidationError $
-      "The MCP scope '" ++ name ++ "' implies itself through `implies`. Scopes can't imply each other in a cycle."
+      "The MCP scope " ++ styleCode name ++ " implies itself through " ++ styleCode "implies" ++ ". Scopes can't imply each other in a cycle."
   | name <- scopeNames,
     name `Set.member` reachableScopes name
   ]
@@ -195,12 +210,12 @@ validateInitialScopes :: Mcp -> [ValidationError]
 validateInitialScopes mcp = case Mcp.initialScopes mcp of
   Nothing -> []
   Just [] ->
-    [ GenericValidationError
-        "app.mcp.initialScopes can't be empty: agents need at least one scope to connect. Leave it out to request every scope."
+    [ GenericValidationError $
+        styleCode "app.mcp.initialScopes" ++ " can't be empty: agents need at least one scope to connect. Leave it out to request every scope."
     ]
   Just initial ->
     [ GenericValidationError $
-        "app.mcp.initialScopes has '" ++ name ++ "', which isn't declared in app.mcp.scopes."
+        styleCode "app.mcp.initialScopes" ++ " has " ++ styleCode name ++ ", which isn't declared in " ++ styleCode "app.mcp.scopes" ++ "."
     | name <- initial,
       name `notElem` declaredScopeNames
     ]
@@ -209,7 +224,7 @@ validateInitialScopes mcp = case Mcp.initialScopes mcp of
 
 validateRateLimit :: Mcp -> [ValidationError]
 validateRateLimit mcp =
-  [ GenericValidationError $ "app.mcp.rateLimit." ++ field ++ " must be a positive whole number."
+  [ GenericValidationError $ styleCode ("app.mcp.rateLimit." ++ field) ++ " must be a positive whole number."
   | Just (Mcp.RateLimitEnabled maxRequests windowSeconds) <- [Mcp.rateLimit mcp],
     (field, Just value) <- [("maxRequests", maxRequests), ("windowSeconds", windowSeconds)],
     value < 1
@@ -228,11 +243,13 @@ validateToolNames mcp tools =
 validateToolNameFormat :: [(AS.Operation.Operation, McpTool)] -> [ValidationError]
 validateToolNameFormat tools =
   [ GenericValidationError $
-      "The MCP tool name '"
-        ++ toolName
-        ++ "' ("
+      "The MCP tool name "
+        ++ styleCode toolName
+        ++ " ("
         ++ describeOperation operation
-        ++ ") must start with a lowercase letter, contain only lowercase letters, digits, or underscores, and be at most 64 characters long (e.g. list_tasks)."
+        ++ ") must start with a lowercase letter, contain only lowercase letters, digits, or underscores, and be at most 64 characters long (e.g. "
+        ++ styleCode "list_tasks"
+        ++ ")."
   | (operation, tool) <- tools,
     let toolName = AS.Operation.getMcpToolName operation tool,
     not (isValidMcpToolName toolName)
@@ -251,14 +268,18 @@ isValidMcpToolName toolName@(firstChar : restChars) =
 validateUniqueToolNames :: [String] -> [ValidationError]
 validateUniqueToolNames toolNames =
   [ GenericValidationError $
-      "More than one operation is exposed as the MCP tool '" ++ duplicate ++ "'. Tool names must be unique."
+      "More than one operation is exposed as the MCP tool " ++ styleCode duplicate ++ ". Tool names must be unique."
   | duplicate <- findDuplicateElems toolNames
   ]
 
 validateWhoamiToolNameCollision :: Mcp -> [String] -> [ValidationError]
 validateWhoamiToolNameCollision mcp toolNames =
-  [ GenericValidationError
-      "The MCP tool name 'whoami' is taken by the built-in tool. Rename your tool, or disable the built-in tool with app.mcp.whoamiTool: false."
+  [ GenericValidationError $
+      "The MCP tool name "
+        ++ styleCode "whoami"
+        ++ " is taken by the built-in tool. Rename your tool, or disable the built-in tool with "
+        ++ styleCode "app.mcp.whoamiTool: false"
+        ++ "."
   | Mcp.isWhoamiToolEnabled mcp,
     "whoami" `elem` toolNames
   ]
@@ -276,14 +297,20 @@ validateToolAuth :: AS.Operation.Operation -> [ValidationError]
 validateToolAuth operation =
   [ GenericValidationError $
       describeOperation operation
-        ++ " sets expose.mcp but has auth: false. MCP tools always run as a logged-in user, so remove auth: false."
+        ++ " sets "
+        ++ styleCode "expose.mcp"
+        ++ " but has "
+        ++ styleCode "auth: false"
+        ++ ". MCP tools always run as a logged-in user, so remove "
+        ++ styleCode "auth: false"
+        ++ "."
   | AS.Operation.getAuth operation == Just False
   ]
 
 validateToolDescription :: AS.Operation.Operation -> McpTool -> [ValidationError]
 validateToolDescription operation tool =
   [ GenericValidationError $
-      "The MCP tool '" ++ toolName ++ "' needs a description written for agents: what it does, what it returns, and which tool to use next."
+      "The MCP tool " ++ styleCode toolName ++ " needs a description written for agents: what it does, what it returns, and which tool to use next."
   | isBlank (McpTool.description tool)
   ]
   where
@@ -292,11 +319,13 @@ validateToolDescription operation tool =
 validateToolScope :: Mcp -> AS.Operation.Operation -> McpTool -> [ValidationError]
 validateToolScope mcp operation tool =
   [ GenericValidationError $
-      "The MCP tool '"
-        ++ toolName
-        ++ "' needs the scope '"
-        ++ scopeName
-        ++ "', which isn't declared in app.mcp.scopes."
+      "The MCP tool "
+        ++ styleCode toolName
+        ++ " needs the scope "
+        ++ styleCode scopeName
+        ++ ", which isn't declared in "
+        ++ styleCode "app.mcp.scopes"
+        ++ "."
   | Just scopeName <- [McpTool.scope tool],
     scopeName `notElem` declaredScopeNames
   ]
@@ -308,7 +337,9 @@ validateToolDestructive :: AS.Operation.Operation -> McpTool -> [ValidationError
 validateToolDestructive operation tool =
   [ GenericValidationError $
       describeOperation operation
-        ++ " sets expose.mcp.destructive, but queries are read-only. Make it an action if it changes data."
+        ++ " sets "
+        ++ styleCode "expose.mcp.destructive"
+        ++ ", but queries are read-only. Make it an action if it changes data."
   | AS.Operation.isQuery operation,
     McpTool.isDestructive tool
   ]
@@ -316,7 +347,7 @@ validateToolDestructive operation tool =
 validateReservedEntityNames :: AppSpec -> [ValidationError]
 validateReservedEntityNames spec =
   [ GenericValidationError $
-      "The entity name '" ++ name ++ "' is reserved: Wasp adds an entity with this name for app.mcp. Rename your entity."
+      "The entity name " ++ styleCode name ++ " is reserved: Wasp adds an entity with this name for " ++ styleCode "app.mcp" ++ ". Rename your entity."
   | name <- Mcp.mcpEntityNames,
     name `elem` existingEntityNames
   ]
@@ -325,6 +356,5 @@ validateReservedEntityNames spec =
 
 describeOperation :: AS.Operation.Operation -> String
 describeOperation operation =
-  (if AS.Operation.isQuery operation then "The query '" else "The action '")
-    ++ AS.Operation.getName operation
-    ++ "'"
+  (if AS.Operation.isQuery operation then "The query " else "The action ")
+    ++ styleCode (AS.Operation.getName operation)

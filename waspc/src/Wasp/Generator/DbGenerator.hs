@@ -58,6 +58,7 @@ import Wasp.Psl.Generator.WithCtx (generateWithCtx)
 import Wasp.Util (checksumFromFilePath, hexToString, ifM, (<:>))
 import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.IO.Process (WriteOutput)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 genDb :: AppSpec -> Generator [FileDraft]
 genDb spec =
@@ -72,7 +73,7 @@ genPrismaSchema spec = do
     AS.Db.PostgreSQL -> return Pls.Db.dbProviderPostgresqlStringLiteral
     AS.Db.SQLite ->
       if AS.isProduction spec
-        then logAndThrowGeneratorError $ GenericGeneratorError "SQLite (a default database) is not supported in production. To build your Wasp app for production, switch to a different database. Switching to PostgreSQL: https://wasp.sh/docs/features/data/databases#migrating-from-sqlite-to-postgresql ."
+        then logAndThrowGeneratorError $ GenericGeneratorError $ "SQLite (a default database) is not supported in production. To build your Wasp app for production, switch to a different database. Switching to PostgreSQL: " ++ styleLiteral "https://wasp.sh/docs/features/data/databases#migrating-from-sqlite-to-postgresql" ++ " ."
         else return Pls.Db.dbProviderSqliteStringLiteral
 
   entities <- getEntitiesForPrismaSchema spec
@@ -195,7 +196,7 @@ warnIfSchemaDiffersFromChecksum dbSchemaFileAbs dbschemachecksumfile =
     (return Nothing)
     ( return . Just $
         GeneratorNeedsMigrationWarning
-          "Your Prisma schema has changed, please run `wasp db migrate-dev` when ready."
+          ("Your Prisma schema has changed, please run " ++ styleCode "wasp db migrate-dev" ++ " when ready.")
     )
 
 -- | Checks if the project (schema and migrations) matches the DB state.
@@ -215,21 +216,23 @@ warnIfProjectDoesNotMatchDb writeOutput envVars generatedAppDir = do
           return Nothing
         else
           return . Just . GeneratorNeedsMigrationWarning $
-            "You have unapplied migrations. Please run `wasp db migrate-dev` when ready."
+            "You have unapplied migrations. Please run " ++ styleCode "wasp db migrate-dev" ++ " when ready."
     DbOps.SchemaDiffersFromDb ->
       return . Just . GeneratorNeedsMigrationWarning $
-        "Your Prisma schema does not match your database, please run `wasp db migrate-dev`."
+        "Your Prisma schema does not match your database, please run " ++ styleCode "wasp db migrate-dev" ++ "."
     -- DB not yet existing is not an error but a common case, i.e. when app is
     -- run for the first time on a new machine.
     DbOps.DbDoesNotExist ->
       return . Just . GeneratorNeedsMigrationWarning $
-        "Your database has not been created yet, please run `wasp db migrate-dev` to create it."
+        "Your database has not been created yet, please run " ++ styleCode "wasp db migrate-dev" ++ " to create it."
     -- If db match check failed we don't really know what is the issue so we
     -- suggest they call db migrate-dev and get more info.
     DbOps.SchemaDbMatchCheckFailed ->
       return . Just . GeneratorNeedsMigrationWarning $
         "Wasp was unable to verify your database is up to date."
-          <> " Running `wasp db migrate-dev` may fix this and will provide more info."
+          <> " Running "
+          <> styleCode "wasp db migrate-dev"
+          <> " may fix this and will provide more info."
 
 generatePrismaClient :: WriteOutput -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> IO (Maybe GeneratorError)
 generatePrismaClient writeOutput spec generatedAppDir = do

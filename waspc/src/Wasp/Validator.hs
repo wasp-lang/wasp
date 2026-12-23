@@ -8,6 +8,7 @@ import Data.List.NonEmpty qualified as NE
 import Data.Maybe (catMaybes)
 import Validation qualified as V
 import Wasp.Util (indent)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 type Validator input = input -> Validation
 
@@ -81,24 +82,24 @@ eq :: (Eq a, Show a) => a -> Validator a
 eq expected actual
   | actual == expected = success
   | otherwise =
-      failure $ "Expected " ++ show expected ++ " but got " ++ show actual ++ "."
+      failure $ "Expected " ++ styleLiteral (show expected) ++ " but got " ++ styleLiteral (show actual) ++ "."
 
 -- | Validates that the value is one of the allowed values.
 oneOf :: (Eq a, Show a) => [a] -> Validator a
 oneOf allowed actual
   | actual `elem` allowed = success
   | otherwise =
-      failure $ "Expected one of " ++ show allowed ++ " but got " ++ show actual ++ "."
+      failure $ "Expected one of " ++ styleLiteral (show allowed) ++ " but got " ++ styleLiteral (show actual) ++ "."
 
 -- | Validates that the value exists and is equal to the expected value.
 eqJust :: (Eq a, Show a) => a -> Validator (Maybe a)
 eqJust expected =
-  requiredWith ("Missing value, expected " ++ show expected ++ ".") (eq expected)
+  requiredWith ("Missing value, expected " ++ styleLiteral (show expected) ++ ".") (eq expected)
 
 -- | Validates that the value exists and is one of the allowed values.
 oneOfJust :: (Eq a, Show a) => [a] -> Validator (Maybe a)
 oneOfJust allowed =
-  requiredWith ("Missing value, expected one of " ++ show allowed ++ ".") (oneOf allowed)
+  requiredWith ("Missing value, expected one of " ++ styleLiteral (show allowed) ++ ".") (oneOf allowed)
 
 -- | Validates that the list contains all of the expected elements. Additional
 -- elements are allowed. Combine with 'required' or 'ifJust' to validate an
@@ -107,7 +108,7 @@ containsAll :: (Eq a, Show a) => [a] -> Validator [a]
 containsAll expected actual
   | Prelude.all (`elem` actual) expected = success
   | otherwise =
-      failure $ "Expected to contain all of " ++ show expected ++ " but got " ++ show actual ++ "."
+      failure $ "Expected to contain all of " ++ styleLiteral (show expected) ++ " but got " ++ styleLiteral (show actual) ++ "."
 
 -- | Runs the inner validator only if the value is Just. If the value is
 -- Nothing, no validation is needed and the validation succeeds.
@@ -138,8 +139,8 @@ instance Show ValidationError where
         contextLine = "In " ++ intercalate " → " context ++ ":"
         context = catMaybes [fileNamePart, fieldPathPart]
 
-        fileNamePart = show <$> fileName
+        fileNamePart = styleLiteral <$> fileName
 
         fieldPathPart
           | null fieldPath = Nothing
-          | otherwise = Just $ show $ intercalate "." fieldPath
+          | otherwise = Just $ styleCode $ intercalate "." fieldPath

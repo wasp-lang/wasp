@@ -4,6 +4,7 @@ import NeatInterpolation (trimming)
 import Test.Hspec
 import Util.Prisma qualified as Util
 import Wasp.Psl.Valid qualified as PslV
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 import Wasp.Valid qualified as Valid
 
 spec_PrismaSchemaValid :: Spec
@@ -60,7 +61,7 @@ spec_PrismaSchemaValid = do
                   }
                 |]
          in PslV.validatePrismaSchema prismaSchema
-              `shouldBe` [Valid.GenericValidationError "Prisma schema should have at least one generator with the provider set to \"prisma-client-js\"."]
+              `shouldBe` [Valid.GenericValidationError $ "Prisma schema should have at least one generator with the provider set to " ++ styleLiteral "\"prisma-client-js\"" ++ "."]
       -- No error, missing db system and unsupported db system error cases
       describe "db system validation" $ do
         it "should not return any error when db system is supported" $
@@ -92,7 +93,7 @@ spec_PrismaSchemaValid = do
                     }
                   |]
            in PslV.validatePrismaSchema prismaSchema
-                `shouldBe` [Valid.GenericValidationError "You need to specify the \"provider\" field in the \"datasource\" block in your Prisma schema."]
+                `shouldBe` [Valid.GenericValidationError $ "You need to specify the " ++ styleCode "provider" ++ " field in the " ++ styleCode "datasource" ++ " block in your Prisma schema."]
 
         it "should return an error when db system is unsupported" $
           let prismaSchema =
@@ -108,4 +109,4 @@ spec_PrismaSchemaValid = do
                     }
                   |]
            in PslV.validatePrismaSchema prismaSchema
-                `shouldBe` [Valid.GenericValidationError "Wasp doesn't support the database provider \"mongodb\" specified in the schema.prisma file."]
+                `shouldBe` [Valid.GenericValidationError $ "Wasp doesn't support the database provider " ++ styleLiteral "\"mongodb\"" ++ " specified in the " ++ styleLiteral "schema.prisma" ++ " file."]

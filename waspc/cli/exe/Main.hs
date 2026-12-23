@@ -137,7 +137,7 @@ warnDeprecatedCommand :: String -> String -> Command ()
 warnDeprecatedCommand deprecatedCommand newCommand =
   cliSendMessageC
     $ Msg.Warning "Deprecated command"
-    $ "`" ++ deprecatedCommand ++ "` is deprecated and will be removed in a future version of Wasp. Use `" ++ newCommand ++ "` instead."
+    $ TextStyle.styleCode deprecatedCommand ++ " is deprecated and will be removed in a future version of Wasp. Use " ++ TextStyle.styleCode newCommand ++ " instead."
 
 isHelpArg :: String -> Bool
 isHelpArg arg = arg `elem` ["help", "--help", "-h"]
@@ -158,8 +158,8 @@ setDefaultCliEnvVars = do
 throwUnknownCommandError :: [String] -> String -> Command a
 throwUnknownCommandError unknownArgs helpCommand = throwError $ CommandError errorTitle errorMessage
   where
-    errorTitle = "Unknown command `" ++ unwords unknownArgs ++ "`"
-    errorMessage = "Run `" ++ helpCommand ++ "` to see the available commands."
+    errorTitle = "Unknown command " ++ TextStyle.styleCode (unwords unknownArgs)
+    errorMessage = "Run " ++ TextStyle.styleCode helpCommand ++ " to see the available commands."
 
 {- ORMOLU_DISABLE -}
 printUsage :: Command ()
@@ -228,13 +228,13 @@ printVersion = do
     unlines
       [ "",
         "If you wish to install/switch to the latest version of Wasp, do:",
-        indent 2 $ getInstallationCommand Nothing,
+        indent 2 $ TextStyle.styleLiteral $ getInstallationCommand Nothing,
         "",
         "If you want a specific x.y.z version of Wasp, do:",
-        indent 2 $ getInstallationCommand $ Just "x.y.z",
+        indent 2 $ TextStyle.styleLiteral $ getInstallationCommand $ Just "x.y.z",
         legacyVersionsNote,
         "",
-        "Check https://github.com/wasp-lang/wasp/releases for the list of valid versions, including the latest one."
+        "Check " ++ TextStyle.styleLiteral "https://github.com/wasp-lang/wasp/releases" ++ " for the list of valid versions, including the latest one."
       ]
 
 -- TODO: maybe extract to a separate module, e.g. DbCli.hs?

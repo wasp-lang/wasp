@@ -97,7 +97,7 @@ listNews console localState listing = do
         Just prompter ->
           Prompter.tryGettingConfirmationWithTimeout
             prompter
-            "\nThere are critical announcements above. Please confirm you've read them by typing 'y'"
+            ("\nThere are critical announcements above. Please confirm you've read them by typing " ++ styleCode "y")
             "y"
             10
             <&> either (const False) (const True)
