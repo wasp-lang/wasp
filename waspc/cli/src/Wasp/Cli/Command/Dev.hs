@@ -5,16 +5,16 @@ where
 
 import Control.Concurrent.Async (race)
 import Control.Concurrent.MVar (MVar, newMVar, tryPutMVar, tryTakeMVar)
-import Control.Monad (void, when)
+import Control.Monad (when)
 import Control.Monad.Except (runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.Valid (isMcpEnabled)
-import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
+import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, reportErrorsThenWarnings, reportWarningsThenErrors)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, reportWarningsIfAny, reportWarningsThenErrors)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
@@ -40,7 +40,7 @@ import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndError
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.Env qualified as Env
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
-import Wasp.Reporter (Reporter (..), runTaskWithStatusReport)
+import Wasp.Reporter (runTaskWithStatusReport)
 import Wasp.Util.IO.Process (OutputStream (Stdout))
 import Wasp.Util.Network.URI (showUri)
 
@@ -111,7 +111,7 @@ dev = withArguments devArgsParser $ \args ->
       case watchOrStartResult of
         Left () -> error "This should never happen, listening for file changes should never end but it did."
         Right startResult -> case startResult of
-          Left startError -> throwError $ CommandError "Start failed" startError
+          Left startError -> throwError $ singleProblemError "Start failed" startError
           Right () -> error "This should never happen, start should never end but it did."
   where
     stripTrailingSlash = reverse . dropWhile (== '/') . reverse
@@ -150,42 +150,44 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
   ChangesStarted ->
     setWatcherStatus projectLock Compiling
   ChangesSettled compileStartTime changedProjectFiles ->
-    void . runExceptT
-      $ runTaskWithStatusReport console.reporter "Recompiling on file change"
-      $ recompileAndNotifyServer compileStartTime changedProjectFiles
+    recompileAndNotifyServer compileStartTime changedProjectFiles
   where
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
-      compileResult <- liftIO $ compileIO console waspProjectDir outDir
-      let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-          notifyRecompileOutcome warnings watcherStatus compileOutcome = liftIO $ do
+      recompileResult <- runExceptT $ runTaskWithStatusReport console.reporter "Recompiling on file change" $ do
+        compileResult <- liftIO $ compileIO console waspProjectDir outDir
+        let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+        case compileResult.compileOutcome of
+          Right appSpec -> do
+            dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+            return (appSpec, compileWarnings ++ dbWarnings, compileResult.compileChangedGeneratedAppPaths)
+          Left _ -> throwError (compileWarnings, errors)
+      let notifyRecompileOutcome warnings errors watcherStatus compileOutcome = do
             setWatcherStatus projectLock watcherStatus
             updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
-      case compileResult.compileOutcome of
-        Right appSpec -> do
-          dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-          projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-          let warnings = compileWarnings ++ dbWarnings
-              compileChanges =
+      case recompileResult of
+        Right (appSpec, warnings, changedGeneratedAppPaths) -> do
+          projectRunConfig <- makeProjectRunConfig appSpec
+          let compileChanges =
                 ServerGenerator.Start.CompileChanges
                   { compileStartTime,
                     changedProjectFiles,
-                    changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
+                    changedGeneratedAppPaths
                   }
-          liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
+          reportWarningsIfAny console.reporter warnings
           notifyRecompileOutcome
             warnings
+            []
             UpToDate
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
-        Left _ -> do
-          liftIO $ reportErrorsThenWarnings console.reporter (compileWarnings, errors)
-          liftIO $ console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
+        Left (warnings, errors) -> do
+          -- The command carries on, so the error is reported here and not thrown.
+          reportWarningsThenErrors console.reporter (warnings, errors)
           notifyRecompileOutcome
-            compileWarnings
+            warnings
+            errors
             CompilationFailed
             ServerGenerator.Start.FailedCompile
-          -- Ends the task as a failed one.
-          throwError ()
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
 updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors) =

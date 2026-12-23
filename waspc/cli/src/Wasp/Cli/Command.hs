@@ -4,6 +4,9 @@ module Wasp.Cli.Command
     runCommandSilently,
     getConsole,
     CommandError (..),
+    singleProblemError,
+    reportErrors,
+    reportWarnings,
 
     -- * Requirements
 
@@ -40,6 +43,7 @@ import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Message qualified as Msg
+import Wasp.Problem (Problem (..), describeProblem)
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
@@ -58,7 +62,7 @@ runCommand console cmd =
   tryRunningCommand console cmd >>= \case
     Succeeded -> return ()
     Failed cmdError -> do
-      console.reporter.send $ Msg.Failure cmdError.errorTitle cmdError.errorMsg
+      reportCommandError console.reporter cmdError
       exitFailure
     Aborted -> do
       console.reporter.send $ Msg.Info "Aborted."
@@ -84,7 +88,22 @@ getConsole = Command ask
 
 -- TODO: What if we want to recognize errors in order to handle them?
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
-data CommandError = CommandError {errorTitle :: !String, errorMsg :: !String}
+newtype CommandError = CommandError {errors :: [Problem]}
+
+-- | For a command that fails for one reason.
+singleProblemError :: String -> String -> CommandError
+singleProblemError problemHeadline problemDetails =
+  CommandError {errors = [Problem {headline = problemHeadline, details = problemDetails}]}
+
+-- | Every error is a message of its own.
+reportCommandError :: Reporter -> CommandError -> IO ()
+reportCommandError reporter cmdError = reportErrors reporter cmdError.errors
+
+reportErrors :: Reporter -> [Problem] -> IO ()
+reportErrors reporter = mapM_ $ \reportedError -> reporter.send $ Msg.Failure reportedError.headline reportedError.details
+
+reportWarnings :: Reporter -> [Problem] -> IO ()
+reportWarnings reporter = mapM_ $ \reportedWarning -> reporter.send $ Msg.Warning reportedWarning.headline reportedWarning.details
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement
@@ -126,7 +145,8 @@ tryRunningCommand console cmd =
   where
     -- An error's text is lazy, so an internal error hidden in it would only
     -- surface once the text is printed, outside of the handlers above.
-    failWith cmdError = E.evaluate $ (cmdError.errorTitle, cmdError.errorMsg) `deepseq` Failed cmdError
+    failWith cmdError = E.evaluate $ describeProblemsOf cmdError `deepseq` Failed cmdError
+    describeProblemsOf cmdError = map describeProblem cmdError.errors
 
 data CommandOutcome
   = Succeeded

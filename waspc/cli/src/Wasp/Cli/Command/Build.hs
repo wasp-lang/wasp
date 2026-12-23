@@ -11,8 +11,8 @@ import Data.Aeson (Value)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.Lens (key, _Object)
 import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
-import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
-import Wasp.Cli.Command.Compile (compileIOWithOptions, reportErrorsThenWarnings)
+import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
+import Wasp.Cli.Command.Compile (compileIOWithOptions, makeCompileError, reportWarningsIfAny)
 import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
@@ -65,14 +65,11 @@ build = ProjectLock.acquireExclusive $ do
   runTaskC "Building wasp project" $ do
     console <- getConsole
     (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
-    liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
-    unless (null errors)
-      $ throwError
-      $ CommandError "Building of wasp project failed"
-      $ show (length errors) ++ " errors found."
+    liftIO $ reportWarningsIfAny console.reporter warnings
+    unless (null errors) $ throwError $ makeCompileError errors
 
     liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
-      Left err -> throwError $ CommandError "Failed to prepare files necessary for docker build" err
+      Left err -> throwError $ singleProblemError "Failed to prepare files necessary for docker build" err
       Right () -> return ()
 
   cliSendMessageC $ Msg.Info $ "Check it out in the " ++ styleLiteral (fromRelDir generatedAppDirInWaspProjectDir) ++ " directory."

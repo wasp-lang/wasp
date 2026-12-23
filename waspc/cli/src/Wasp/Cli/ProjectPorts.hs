@@ -7,7 +7,7 @@ import Control.Monad (when)
 import Control.Monad.Except (throwError)
 import Data.Maybe (catMaybes, isJust)
 import Network.Socket (PortNumber)
-import Wasp.Cli.Command (Command, CommandError (CommandError))
+import Wasp.Cli.Command (Command, singleProblemError)
 import Wasp.Cli.Port (resolvePort)
 import Wasp.Cli.ProjectRunConfig (defaultDevClientPort)
 import Wasp.Util.TextStyle (styleCode)
@@ -41,4 +41,4 @@ findProjectPorts (requestedClientPort, requestedServerPort) = do
   where
     noFreePortRemediation = "Free up some ports, or choose them yourself with " ++ styleCode "--client-port" ++ " and " ++ styleCode "--server-port" ++ "."
 
-    throwResolvingError = throwError . CommandError "Failed to find ports"
+    throwResolvingError = throwError . singleProblemError "Failed to find ports"

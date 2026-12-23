@@ -8,7 +8,7 @@ import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (isPrefixOf)
 import System.Environment qualified as ENV
-import Wasp.Cli.Command (Command, CommandError (..))
+import Wasp.Cli.Command (Command, singleProblemError)
 import Wasp.Cli.Command.Message (cliWriteLineC)
 import Wasp.Cli.Command.Show qualified as Command.Show
 import Wasp.Cli.Command.Show.Subcommand qualified as Command.Show.Subcommand
@@ -35,7 +35,7 @@ bashCompletion = do
     compLineEnvVarName = "COMP_LINE"
     throwNoInputToCompleteError =
       throwError
-        $ CommandError "No input to complete"
+        $ singleProblemError "No input to complete"
         $ (styleCode "wasp completion:list" ++ " was called without the input it should complete (" ++ styleLiteral compLineEnvVarName ++ " isn't set).\n")
           ++ "This command isn't meant to be called directly. Your shell calls it to complete Wasp commands as you type.\n"
           ++ "To set up the completion, run "

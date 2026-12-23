@@ -16,7 +16,7 @@ import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Db qualified as AS.Db
 import Wasp.AppSpec.ExtImport qualified as AS.ExtImport
 import Wasp.AppSpec.Valid qualified as ASV
-import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole, require)
+import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Db (makeDbCommand)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
@@ -45,7 +45,7 @@ seed (SeedArgs {seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCom
   console <- getConsole
   runTaskC ("Running database seed " <> nameOfSeedToRun) $
     liftIO (dbSeed console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir nameOfSeedToRun)
-      >>= either (E.throwError . CommandError "Database seeding failed") return
+      >>= either (E.throwError . singleProblemError "Database seeding failed") return
 
 newtype SeedArgs = SeedArgs
   { seedName :: Maybe String
@@ -82,7 +82,7 @@ obtainNameOfExistingSeedToRun maybeUserProvidedSeedName spec = do
       if userProvidedSeedName `elem` seedNames
         then return userProvidedSeedName
         else
-          (E.throwError . CommandError "Invalid seed name") $
+          (E.throwError . singleProblemError "Invalid seed name") $
             "There is no seed with the name "
               <> userProvidedSeedName
               <> "."
@@ -92,7 +92,7 @@ obtainNameOfExistingSeedToRun maybeUserProvidedSeedName spec = do
     getSeedsFromAppSpecOrThrowIfNone = case getDbSeeds spec of
       Just seeds@(_ : _) -> return $ NE.fromList seeds
       _noSeeds ->
-        (E.throwError . CommandError "No seeds defined") $
+        (E.throwError . singleProblemError "No seeds defined") $
           "You haven't defined any database seeding functions, so there is nothing to run!\n"
             <> "To do so, define seeding functions via app.db.seeds in your Wasp spec."
 

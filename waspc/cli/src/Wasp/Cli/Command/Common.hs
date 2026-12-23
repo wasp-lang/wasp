@@ -10,7 +10,7 @@ import StrongPath (Abs, Dir, Path')
 import StrongPath qualified as SP
 import StrongPath.Operations
 import System.Directory (findExecutable)
-import Wasp.Cli.Command (Command, CommandError (..))
+import Wasp.Cli.Command (Command, singleProblemError)
 import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
 import Wasp.Message qualified as Msg
 import Wasp.Util.IO qualified as IOUtil
@@ -22,7 +22,7 @@ throwIfExeIsNotAvailable exeName explanationMsg = do
     Just _ -> return ()
     Nothing ->
       E.throwError $
-        CommandError ("Couldn't find " <> styleLiteral exeName <> " executable") explanationMsg
+        singleProblemError ("Couldn't find " <> styleLiteral exeName <> " executable") explanationMsg
 
 deleteDirectoryIfExistsVerbosely :: Path' Abs (Dir d) -> Command ()
 deleteDirectoryIfExistsVerbosely dir = do

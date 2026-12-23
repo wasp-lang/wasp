@@ -98,6 +98,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The warnings of `wasp new` and the removal list of `wasp uninstall` now look like the other Wasp messages. ([#5795](https://github.com/wasp-lang/wasp/pull/5795))
 - The Wasp CLI no longer prints colors when its output isn't shown in a terminal (e.g. it goes to a file or a pipe), when `NO_COLOR` is set to a non-empty value, or when `TERM` is `dumb`. ([#5563](https://github.com/wasp-lang/wasp/pull/5563))
 - When a step fails, the Wasp CLI now says so on a line of its own (e.g. `✖ FAILED Compiling wasp project`). ([#5567](https://github.com/wasp-lang/wasp/pull/5567))
+- Every compile error and warning is now shown as a message of its own. ([#5624](https://github.com/wasp-lang/wasp/pull/5624))
 - The Wasp CLI's messages have a new look: steps are marked with `▶` and `✔`, errors and warnings start with an `ERROR` or a `WARNING` label, and code is shown in yellow. ([#5565](https://github.com/wasp-lang/wasp/pull/5565))
 - `wasp db start` now reports an already running dev database as an error. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 - The Wasp server now responds to unexpected errors with JSON instead of an HTML page, and logs errors thrown in jobs. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
