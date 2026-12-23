@@ -13,15 +13,15 @@ spec_renderMessage = do
         `shouldBe` "Listening for file changes..."
 
     it "marks a started task with a triangle" $ do
-      renderWithoutStyles (Msg.TaskStarted "Compiling the project")
+      renderWithoutStyles (Msg.Task $ Msg.TaskStarted "Compiling the project")
         `shouldBe` "▶ Compiling the project"
 
     it "marks a finished task as done" $ do
-      renderWithoutStyles (Msg.TaskSucceeded "Compiling the project")
+      renderWithoutStyles (Msg.Task $ Msg.TaskSucceeded "Compiling the project")
         `shouldBe` "✔ DONE Compiling the project"
 
     it "marks a failed task as failed" $ do
-      renderWithoutStyles (Msg.TaskFailed "Building the SDK")
+      renderWithoutStyles (Msg.Task $ Msg.TaskFailed "Building the SDK")
         `shouldBe` "✖ FAILED Building the SDK"
 
     it "labels an error and indents its details" $ do

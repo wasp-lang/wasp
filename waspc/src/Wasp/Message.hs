@@ -1,4 +1,8 @@
-module Wasp.Message (Message (..)) where
+module Wasp.Message
+  ( Message (..),
+    TaskMessage (..),
+  )
+where
 
 -- This module defines a simple protocol for sending progress messages to a
 -- UI (like the CLI).
@@ -7,17 +11,17 @@ module Wasp.Message (Message (..)) where
 
 data Message
   = Info String
-  | -- | A task started. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
-    TaskStarted String
-  | -- | A task succeeded. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
-    TaskSucceeded String
-  | -- | A task failed. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
-    TaskFailed String
-  | -- | A task was stopped from the outside (e.g. Ctrl+C). Only
-    -- 'Wasp.Reporter.runTaskWithStatusReport' sends it.
-    TaskInterrupted
+  | -- | How a task is going. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
+    Task TaskMessage
   | -- | What went wrong, and then the details: more about it, or how to fix it.
     -- The details can be empty.
     Failure String String
   | -- | Has the same parts as 'Failure'.
     Warning String String
+
+data TaskMessage
+  = TaskStarted String
+  | TaskSucceeded String
+  | TaskFailed String
+  | -- | The task was stopped from the outside (e.g. Ctrl+C).
+    TaskInterrupted
