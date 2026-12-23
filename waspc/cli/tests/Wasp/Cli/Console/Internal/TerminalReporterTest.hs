@@ -49,6 +49,6 @@ spec_renderMessage = do
 
     it "puts the label of an error on a red background and makes its headline bold" $ do
       renderMessage (Msg.Failure "Compilation failed" "" Nothing)
-        `shouldBe` "\ESC[31m!\ESC[0m \ESC[31m\ESC[7m\ESC[1m ERROR \ESC[0m \ESC[1mCompilation failed\ESC[0m"
+        `shouldBe` "\ESC[31m\ESC[1m!\ESC[0m \ESC[31m\ESC[7m\ESC[1m ERROR \ESC[0m \ESC[1mCompilation failed\ESC[0m"
   where
     renderWithoutStyles = stripStyles . renderMessage
