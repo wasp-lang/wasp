@@ -63,7 +63,7 @@
     "msw": "^3.0.3",
     "prisma": "6.19.3",
     "typescript": "6.0.3",
-    "vite": "^8.4.0",
+    "vite": "^8.4.4",
     "vitest": "^5.0.4"
   },
   "//": "TODO(#2262): Depends on the unreleased Wasp in this repo through `file:` tarballs. Run `mise run build:dev-packages` and then `mise run reinstall-dev-wasp-app-deps`, which copies the tarballs here and installs them. Plain `npm install` fails on the tarballs' stale lockfile entries. Switch to `workspace:*` once the examples join the pnpm workspace."
