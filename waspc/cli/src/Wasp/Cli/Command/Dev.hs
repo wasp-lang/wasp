@@ -211,6 +211,7 @@ assertImplicitEnvVarsDontOverrideWaspEnvVars :: Path' Abs (Dir WaspProjectDir) -
 assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig = do
   implicitClientEnvVars <- liftIO $ readImplicitEnvVars Env.dotEnvClient
   implicitServerEnvVars <- liftIO $ readImplicitEnvVars Env.dotEnvServer
+  waspClientEnvVars <- liftIO $ WebAppGenerator.makeEnvVars projectRunConfig
 
   -- We only use this to check for env vars being overridden. We throw away the
   -- merged env vars, because the generated apps will read the .env files and
@@ -220,7 +221,6 @@ assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig = d
 
   return ()
   where
-    waspClientEnvVars = WebAppGenerator.makeEnvVars projectRunConfig
     waspServerEnvVars = ServerGenerator.makeEnvVars projectRunConfig
 
     readImplicitEnvVars dotEnvFile =
