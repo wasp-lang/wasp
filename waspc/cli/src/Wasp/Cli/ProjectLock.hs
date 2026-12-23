@@ -2,7 +2,6 @@ module Wasp.Cli.ProjectLock
   ( acquireExclusive,
     acquireWatcher,
     acquire,
-    isDevLockHeld,
     WaspProcessId,
     describeLockHolder,
     WaspProjectLockfile,
@@ -23,7 +22,6 @@ import Wasp.Cli.ProjectLock.Handle
     projectLockFileInWaspProjectDir,
     releaseProjectLock,
   )
-import Wasp.Cli.ProjectLock.Handle qualified as Handle
 
 -- | Runs the given action while holding an exclusive lock, so no other Wasp
 -- process can run at the same time. Throws a 'CommandError' if another process
@@ -58,11 +56,6 @@ acquire initialWatcherStatus action = do
     (liftIO $ acquireProjectLock waspProjectDir initialWatcherStatus)
     (liftIO . mapM_ releaseProjectLock)
     action
-
-isDevLockHeld :: Command Bool
-isDevLockHeld = do
-  InWaspProject waspProjectDir <- require
-  liftIO $ Handle.isDevLockHeld waspProjectDir
 
 makeLockedProjectError :: Maybe ProjectLockData -> CommandError
 makeLockedProjectError maybeProjectLockData =
