@@ -158,7 +158,7 @@ You can define your models in any way you like, if it's valid Prisma schema code
 
 ### The `enum` blocks
 
-As our applications grow in complexity, we might want to use [Prisma `enum`s](https://www.prisma.io/docs/orm/v6/prisma-schema/data-model/models#defining-enums) to closely define our app's domain. For example, if we had a `Task` model with a boolean `isDone`, and we wanted to start to track whether it is in progress, we could migrate the field to a more expressive type:
+As our applications grow in complexity, we might want to use [Prisma `enum`s](https://www.prisma.io/docs/orm/prisma-schema/data-model/models#defining-enums) to closely define our app's domain. For example, if we had a `Task` model with a boolean `isDone`, and we wanted to start to track whether it is in progress, we could migrate the field to a more expressive type:
 
 ```prisma title="schema.prisma"
 enum TaskStatus {
@@ -173,7 +173,7 @@ model Task {
 }
 ```
 
-Make sure to check [Prisma's enum compatibility with your database](https://www.prisma.io/docs/orm/v6/reference/database-features#misc).
+Make sure to check [Prisma's enum compatibility with your database](https://www.prisma.io/docs/orm/reference/database-features#misc).
 If it works with Prisma, it will work with Wasp.
 
 #### How to use `enum`s in your code
@@ -280,4 +280,4 @@ generator client {
 // ...
 ```
 
-Read more about preview features in the Prisma docs [here](https://www.prisma.io/docs/orm/v6/reference/preview-features/client-preview-features) or about using PostgreSQL extensions [here](https://www.prisma.io/docs/orm/v6/prisma-schema/postgresql-extensions).
+Read more about preview features in the Prisma docs [here](https://www.prisma.io/docs/orm/reference/preview-features/client-preview-features) or about using PostgreSQL extensions [here](https://www.prisma.io/docs/orm/prisma-schema/postgresql-extensions).

@@ -536,7 +536,7 @@ Wasp will inject the specified Entity into the Query's `context` argument, givin
   </TabItem>
 </Tabs>
 
-The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud).
+The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud).
 
 ## API Reference
 

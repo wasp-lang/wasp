@@ -185,7 +185,7 @@ You can define as many **seed functions** as you want in an array under the `app
   </TabItem>
 </Tabs>
 
-Each seed function must be an async function that takes one argument, `prisma`, which is a [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud) instance used to interact with the database.
+Each seed function must be an async function that takes one argument, `prisma`, which is a [Prisma Client](https://www.prisma.io/docs/concepts/components/prisma-client/crud) instance used to interact with the database.
 This is the same Prisma Client instance that Wasp uses internally.
 
 Since a seed function falls under server-side code, it can import other server-side functions. This is convenient because you might want to seed the database using Actions.

@@ -31,8 +31,8 @@ In your project, you'll find a `schema.prisma` file in the root directory:
 Prisma uses the _Prisma Schema Language_, a simple definition language explicitly created for defining models.
 The language is declarative and very intuitive. We'll also go through an example later in the text, so there's no need to go and thoroughly learn it right away. Still, if you're curious, look no further than Prisma's official documentation:
 
-- [Basic intro and examples](https://www.prisma.io/docs/orm/v6/prisma-schema/overview)
-- [A more exhaustive language specification](https://www.prisma.io/docs/orm/v6/reference/prisma-schema-reference)
+- [Basic intro and examples](https://www.prisma.io/docs/orm/prisma-schema/overview)
+- [A more exhaustive language specification](https://www.prisma.io/docs/orm/reference/prisma-schema-reference)
 
 ## Defining an Entity
 
@@ -134,7 +134,7 @@ Most of the time, you will be working with Entities within the context of [Opera
 
 #### Using Entities directly
 
-If you need more control, you can directly interact with Entities by importing and using the [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud). We recommend sticking with conventional Wasp-provided mechanisms, only resorting to directly using the Prisma client only if you need a feature Wasp doesn't provide.
+If you need more control, you can directly interact with Entities by importing and using the [Prisma Client](https://www.prisma.io/docs/concepts/components/prisma-client/crud). We recommend sticking with conventional Wasp-provided mechanisms, only resorting to directly using the Prisma client only if you need a feature Wasp doesn't provide.
 
 You can only use the Prisma Client in your Wasp server code. You can import it like this:
 
