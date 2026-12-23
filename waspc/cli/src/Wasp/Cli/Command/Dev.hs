@@ -80,6 +80,7 @@ dev = withArguments devArgsParser $ \args ->
 
         throwIfDbConnectionNotEstablished projectRunConfig
         dbMigrationStatus <- liftIO $ checkDbMigrationStatus console.writeRawOutput appSpec outDir
+        liftIO $ devStatusReporter.recordEvent $ DbMigrationChecked dbMigrationStatus
         let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
 
         cliSendMessageC $ Msg.Start "Listening for file changes..."
@@ -178,7 +179,7 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter ongoing
           liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
           notifyRecompileOutcome
             warnings
-            (RecompileSucceeded compileStartTime)
+            (RecompileSucceeded compileStartTime dbMigrationStatus)
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
         Left _ -> do
           liftIO $ reportErrorsThenWarnings console.reporter (compileWarnings, errors)

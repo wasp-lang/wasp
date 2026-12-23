@@ -36,6 +36,7 @@ import System.Directory qualified as Directory
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Cli.ProjectLock.Handle qualified as ProjectLock.Handle
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
 import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus (..), initialServerStatus)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
@@ -46,7 +47,8 @@ data DevStatus = DevStatus
   { pid :: WaspProcessId,
     urls :: Maybe DevUrls,
     generatedApp :: GeneratedAppStatus,
-    server :: ServerStatus
+    server :: ServerStatus,
+    database :: Maybe DbMigrationStatus
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
@@ -69,9 +71,10 @@ data DevUrls = DevUrls
 
 data DevStatusEvent
   = DevUrlsUpdated DevUrls
+  | DbMigrationChecked DbMigrationStatus
   | CompileStarted
   | InitialCompileSucceeded
-  | RecompileSucceeded CompileStartTime
+  | RecompileSucceeded CompileStartTime DbMigrationStatus
   | CompileFailed
   | ServerStatusChanged ServerStatus
   deriving (Show, Eq)
@@ -126,7 +129,9 @@ makeInitialDevStatus pid =
       -- 'Nothing' until the initial compile finishes.
       urls = Nothing,
       generatedApp = initialGeneratedAppStatus,
-      server = initialServerStatus
+      server = initialServerStatus,
+      -- 'Nothing' until the initial database migration check finishes.
+      database = Nothing
     }
 
 initialGeneratedAppStatus :: GeneratedAppStatus
@@ -149,12 +154,17 @@ isServerUpToDate devStatus = case (devStatus.generatedApp, devStatus.server) of
 applyEvent :: DevStatusEvent -> DevStatus -> DevStatus
 applyEvent = \case
   DevUrlsUpdated devUrls -> \devStatus -> devStatus {urls = Just devUrls}
+  DbMigrationChecked dbStatus -> \devStatus -> devStatus {database = Just dbStatus}
   CompileStarted -> \devStatus -> devStatus {generatedApp = Compiling}
   InitialCompileSucceeded -> \devStatus -> devStatus {generatedApp = UpToDate InitialCompile}
-  RecompileSucceeded compileStartTime -> \devStatus -> devStatus {generatedApp = UpToDate $ RecompiledAt compileStartTime}
+  RecompileSucceeded compileStartTime dbStatus -> \devStatus ->
+    devStatus
+      { generatedApp = UpToDate $ RecompiledAt compileStartTime,
+        database = Just dbStatus
+      }
   CompileFailed -> \devStatus -> devStatus {generatedApp = CompilationFailed}
-  ServerStatusChanged serverStatus -> \DevStatus {pid, urls, generatedApp} ->
-    DevStatus {pid, urls, generatedApp, server = serverStatus}
+  ServerStatusChanged serverStatus -> \DevStatus {pid, urls, generatedApp, database} ->
+    DevStatus {pid, urls, generatedApp, server = serverStatus, database}
 
 -- | Mirrors the 'DevStatus' of the running `wasp dev` session, for other
 -- processes to read. It only exists while `wasp dev` runs.

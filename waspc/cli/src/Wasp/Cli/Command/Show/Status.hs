@@ -5,13 +5,14 @@ module Wasp.Cli.Command.Show.Status
 where
 
 import Control.Monad.Except (throwError)
-import Data.Aeson (ToJSON (..), object, (.=))
+import Data.Aeson (ToJSON (..), Value, object, (.=))
 import Data.Aeson.Types (Pair)
 import System.Exit (ExitCode (..))
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
 import Wasp.Cli.DevStatus (DevStatus (..), DevUrls (..), GeneratedAppStatus (..), isServerUpToDate)
 import Wasp.Cli.DevStatus qualified as DevStatus
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 import Wasp.Util.Network.URI (showUri)
@@ -41,13 +42,20 @@ instance ToJSON StatusReport where
       [ "pid" .= devStatus.pid,
         "urls" .= devStatus.urls,
         "generatedApp" .= generatedAppJson devStatus.generatedApp,
-        "server" .= object (serverPairs devStatus.server ++ ["upToDate" .= isServerUpToDate devStatus])
+        "server" .= object (serverPairs devStatus.server ++ ["upToDate" .= isServerUpToDate devStatus]),
+        "database" .= (databaseJson <$> devStatus.database)
       ]
     where
       generatedAppJson :: GeneratedAppStatus -> String
       generatedAppJson Compiling = "Compiling"
       generatedAppJson (UpToDate _) = "UpToDate"
       generatedAppJson CompilationFailed = "CompilationFailed"
+
+      databaseJson :: DbMigrationStatus -> Value
+      databaseJson DbUpToDate = object ["status" .= ("UpToDate" :: String)]
+      databaseJson (DbNeedsMigration reason) =
+        object ["status" .= ("NeedsMigration" :: String), "reason" .= reason]
+      databaseJson DbMigrationCheckFailed = object ["status" .= ("CheckFailed" :: String)]
 
       serverPairs :: ServerStatus -> [Pair]
       serverPairs = \case
@@ -72,8 +80,34 @@ instance Inspectable StatusReport where
         ]
           ++ serverDownReasonRows devStatus.server
     ]
+      ++ maybe [] inspectDatabase devStatus.database
       ++ maybe [] inspectUrls devStatus.urls
     where
+      inspectDatabase :: DbMigrationStatus -> [InspectionEntry]
+      inspectDatabase DbUpToDate =
+        [InspectionEntry "Database" [("Status", "Up to date")]]
+      inspectDatabase (DbNeedsMigration reason) =
+        [ InspectionEntry
+            "Database"
+            [ ("Status", "Needs migration"),
+              ("Reason", showDbMigrationReason reason)
+            ]
+        ]
+      inspectDatabase DbMigrationCheckFailed =
+        [ InspectionEntry
+            "Database"
+            [ ("Status", "Check failed"),
+              ("Reason", "Unable to verify database (run `wasp db migrate-dev`)")
+            ]
+        ]
+
+      showDbMigrationReason reason = reasonText reason ++ " (run `wasp db migrate-dev`)"
+        where
+          reasonText SchemaChanged = "Schema changed"
+          reasonText UnappliedMigrations = "Unapplied migrations"
+          reasonText SchemaDiffersFromDb = "Schema does not match database"
+          reasonText DbDoesNotExist = "Database has not been created yet"
+
       showGeneratedAppStatus Compiling = "Compiling"
       showGeneratedAppStatus (UpToDate _) = "Up to date"
       showGeneratedAppStatus CompilationFailed = "Compilation failed"

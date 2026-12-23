@@ -27,6 +27,7 @@ import Wasp.Cli.DevStatus.Internal
   )
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Project.Common (WaspProjectDir)
 
@@ -67,13 +68,20 @@ spec_DevStatus = do
       let upToDateStatus = applyEvent InitialCompileSucceeded initialDevStatus
       upToDateStatus `shouldBe` initialDevStatus {generatedApp = UpToDate InitialCompile}
       applyEvent CompileStarted upToDateStatus `shouldBe` initialDevStatus {generatedApp = Compiling}
-      applyEvent (RecompileSucceeded compileTime) initialDevStatus
-        `shouldBe` initialDevStatus {generatedApp = UpToDate $ RecompiledAt compileTime}
+      applyEvent (RecompileSucceeded compileTime DbUpToDate) initialDevStatus
+        `shouldBe` initialDevStatus
+          { generatedApp = UpToDate $ RecompiledAt compileTime,
+            database = Just DbUpToDate
+          }
       applyEvent CompileFailed upToDateStatus `shouldBe` initialDevStatus {generatedApp = CompilationFailed}
 
     it "updates server on ServerStatusChanged" $
       applyEvent (ServerStatusChanged $ ServerRunning compileTime) initialDevStatus
         `shouldBe` devStatusWith Compiling (ServerRunning compileTime)
+
+    it "updates database on DbMigrationChecked" $
+      applyEvent (DbMigrationChecked DbUpToDate) initialDevStatus
+        `shouldBe` initialDevStatus {database = Just DbUpToDate}
 
   describe "withDevStatusReportingInDir" $ do
     it "writes the initial dev status file" $
@@ -115,6 +123,17 @@ spec_DevStatus = do
           devStatusReporter.recordEvent CompileStarted
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
+    it "updates both generatedApp and database in one write on RecompileSucceeded" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+          devStatusReporter.recordEvent $ RecompileSucceeded compileTime DbUpToDate
+          let expectedStatus =
+                initialDevStatus
+                  { generatedApp = UpToDate $ RecompiledAt compileTime,
+                    database = Just DbUpToDate
+                  }
+          readDevStatusFile waspProjectDir `shouldReturn` Just expectedStatus
+
   describe "readDevStatusInDir" $ do
     it "returns Nothing when no lock is held, even if a stale status file exists" $
       withTempDir $ \waspProjectDir -> do
@@ -135,7 +154,8 @@ spec_DevStatus = do
         { pid = testPid,
           urls = Nothing,
           generatedApp,
-          server = serverStatus
+          server = serverStatus,
+          database = Nothing
         }
 
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
