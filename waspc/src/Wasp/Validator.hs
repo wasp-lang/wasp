@@ -8,7 +8,7 @@ import Data.List.NonEmpty qualified as NE
 import Data.Maybe (catMaybes)
 import Validation qualified as V
 import Wasp.Util (indent)
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 type Validator input = input -> Validation
 
@@ -143,4 +143,4 @@ instance Show ValidationError where
 
         fieldPathPart
           | null fieldPath = Nothing
-          | otherwise = Just $ styleLiteral $ intercalate "." fieldPath
+          | otherwise = Just $ styleCode $ intercalate "." fieldPath

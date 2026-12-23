@@ -22,7 +22,7 @@ import StrongPath (File', Path, Posix, Rel)
 import StrongPath qualified as SP
 import System.FilePath qualified as FP
 import Wasp.Project.Common qualified as Project
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleCode)
 
 data ExtImport = ExtImport
   { -- | What is being imported.
@@ -82,7 +82,7 @@ importIdentifier (ExtImport importName _ maybeAlias) = case maybeAlias of
 
 parseExtImportPath :: String -> Either String ExtImportPath
 parseExtImportPath extImportPath = case stripImportPrefix extImportPath of
-  Nothing -> Left $ "Path in external import must start with " ++ styleLiteral extSrcPrefix ++ "!"
+  Nothing -> Left $ "Path in external import must start with " ++ styleCode extSrcPrefix ++ "!"
   Just relFileFP ->
     left
       (("Failed to parse relative posix path to file: " ++) . show)
