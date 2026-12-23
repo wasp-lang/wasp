@@ -11,18 +11,28 @@ describe("assertContainsWaspCommand", () => {
     "A=1 B=2 wasp dev",
     "npm install\nwasp dev",
     "npm install\n  wasp dev",
+    "cd app && wasp dev",
+    "npm install; wasp dev",
+    "(cd app; wasp build)",
+    'NAME="My app" wasp dev',
+    "NAME='My app' wasp dev",
   ])("accepts %j", (code) => {
     expect(() => assertContainsWaspCommand(code)).not.toThrow();
   });
 
-  it.each(["npm install", "waspc dev", "cd app && wasp dev"])(
-    "rejects %j, which has no line that starts with wasp",
-    (code) => {
-      expect(() => assertContainsWaspCommand(code)).toThrow(
-        "Code doesn't contain a `wasp` command",
-      );
-    },
-  );
+  it.each([
+    "npm install",
+    "waspc dev",
+    "wasp-app-runner dev",
+    "npm install -g wasp",
+    "cd wasp && npm install",
+    "npx netlify-cli deploy --filter wasp --no-build",
+    "cd .wasp/out",
+  ])("rejects %j, which doesn't run wasp", (code) => {
+    expect(() => assertContainsWaspCommand(code)).toThrow(
+      "Code doesn't contain a `wasp` command",
+    );
+  });
 
   it("rejects missing code", () => {
     expect(() => assertContainsWaspCommand(undefined)).toThrow("Code is empty");
