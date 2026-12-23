@@ -81,25 +81,22 @@ compileWithOptions options = do
     $ liftIO
     $ removeDirectory outDir
 
+  console <- getConsole
   (warnings, appSpec) <-
     runTaskC "Compiling wasp project" $ do
       compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
       let (warnings, errors) = compileResultWarningsAndErrors compileResult
       case compileResult.compileOutcome of
         Right appSpec -> return (warnings, appSpec)
-        Left _ -> throwError $ makeCompileError errors warnings
-  console <- getConsole
+        Left _ -> do
+          liftIO $ reportWarningsIfAny console.reporter warnings
+          throwError $ makeCompileError errors
   liftIO $ reportWarningsIfAny console.reporter warnings
   return (warnings, appSpec)
 
--- | A failed compile fails the command with all of its errors, and with its
--- warnings next to them.
-makeCompileError :: [CompileError] -> [CompileWarning] -> CommandError
-makeCompileError errors warnings =
-  CommandError
-    { errors = map problem errors,
-      warnings = map problem warnings
-    }
+-- | A failed compile fails the command with all of its errors.
+makeCompileError :: [CompileError] -> CommandError
+makeCompileError errors = CommandError {errors = map problem errors}
 
 reportWarningsThenErrors :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportWarningsThenErrors reporter (warns, errs) = do
@@ -154,9 +151,8 @@ analyze waspProjectDir = do
 analyzeWithOptions :: Path' Abs (Dir WaspProjectDir) -> CompileOptions -> Command AS.AppSpec
 analyzeWithOptions waspProjectDir options = do
   (appSpecOrErrors, warnings) <- liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir options
+  console <- getConsole
+  liftIO $ reportWarningsIfAny console.reporter warnings
   case appSpecOrErrors of
-    Left errors -> throwError $ makeCompileError errors warnings
-    Right spec -> do
-      console <- getConsole
-      liftIO $ reportWarningsIfAny console.reporter warnings
-      return spec
+    Left errors -> throwError $ makeCompileError errors
+    Right spec -> return spec

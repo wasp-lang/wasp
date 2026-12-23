@@ -5,7 +5,6 @@ module Wasp.Cli.Command
     getConsole,
     CommandError (..),
     singleProblemError,
-    reportCommandError,
     reportErrors,
     reportWarnings,
 
@@ -89,27 +88,16 @@ getConsole = Command ask
 
 -- TODO: What if we want to recognize errors in order to handle them?
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
-data CommandError = CommandError
-  { errors :: ![Problem],
-    -- | The warnings that came up before the command failed. A command
-    -- reports its warnings itself only when it succeeds, so that none is
-    -- reported twice.
-    warnings :: ![Problem]
-  }
+newtype CommandError = CommandError {errors :: [Problem]}
 
 -- | For a command that fails for one reason.
 singleProblemError :: String -> String -> CommandError
 singleProblemError problemHeadline problemDetails =
-  CommandError
-    { errors = [Problem {headline = problemHeadline, details = problemDetails}],
-      warnings = []
-    }
+  CommandError {errors = [Problem {headline = problemHeadline, details = problemDetails}]}
 
--- | Every error and every warning is a message of its own, errors first.
+-- | Every error is a message of its own.
 reportCommandError :: Reporter -> CommandError -> IO ()
-reportCommandError reporter cmdError = do
-  reportErrors reporter cmdError.errors
-  reportWarnings reporter cmdError.warnings
+reportCommandError reporter cmdError = reportErrors reporter cmdError.errors
 
 reportErrors :: Reporter -> [Problem] -> IO ()
 reportErrors reporter = mapM_ $ \reportedError -> reporter.send $ Msg.Failure reportedError.headline reportedError.details
@@ -158,7 +146,7 @@ tryRunningCommand console cmd =
     -- An error's text is lazy, so an internal error hidden in it would only
     -- surface once the text is printed, outside of the handlers above.
     failWith cmdError = E.evaluate $ describeProblemsOf cmdError `deepseq` Failed cmdError
-    describeProblemsOf cmdError = map describeProblem $ cmdError.errors ++ cmdError.warnings
+    describeProblemsOf cmdError = map describeProblem cmdError.errors
 
 data CommandOutcome
   = Succeeded

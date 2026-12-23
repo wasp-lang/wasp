@@ -65,8 +65,8 @@ build = ProjectLock.acquireExclusive $ do
   runTaskC "Building wasp project" $ do
     console <- getConsole
     (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
-    unless (null errors) $ throwError $ makeCompileError errors warnings
     liftIO $ reportWarningsIfAny console.reporter warnings
+    unless (null errors) $ throwError $ makeCompileError errors
 
     liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
       Left err -> throwError $ singleProblemError "Failed to prepare files necessary for docker build" err
