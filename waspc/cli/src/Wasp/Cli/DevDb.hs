@@ -35,7 +35,7 @@ import Wasp.Project.Env (dotEnvServer)
 import Wasp.Util (checkExitSuccess, indent)
 import Wasp.Util.Docker qualified as Docker
 import Wasp.Util.IO.Process (WriteOutput)
-import Wasp.Util.TextStyle (styleCode, styleLiteral)
+import Wasp.Util.TextStyle (styleLiteral)
 
 startPostgresDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> Command ()
 startPostgresDevDb waspProjectDir appName devDbOptions =
