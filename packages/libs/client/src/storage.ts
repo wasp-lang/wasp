@@ -64,7 +64,9 @@ function createLocalStorageDataStore(prefix: string): DataStore {
     },
     clear() {
       Object.keys(localStorage).forEach((key) => {
-        if (key.startsWith(prefix)) {
+        // Match the namespace exactly, so keys like "wasp-theme" from the app
+        // or another Wasp app on the same origin are left alone.
+        if (key.startsWith(`${prefix}:`)) {
           localStorage.removeItem(key);
         }
       });
