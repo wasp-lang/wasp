@@ -10,12 +10,9 @@ import Test.Hspec
 import Wasp.Cli.Command.Show.Status (StatusReport (StatusReport))
 import Wasp.Cli.DevStatus.Internal
   ( CompileVersion (..),
+    DevStatus (..),
     DevUrls (..),
     GeneratedAppStatus (..),
-    makeInitialDevStatus,
-    setDevUrls,
-    setGeneratedAppStatus,
-    setServerStatus,
   )
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 
@@ -24,10 +21,12 @@ spec_ShowStatus = do
   describe "StatusReport JSON encoding" $ do
     it "encodes a running server" $ do
       let devStatus =
-            setServerStatus (ServerRunning compileTime)
-              $ setGeneratedAppStatus (UpToDate InitialCompile)
-              $ setDevUrls devUrls
-              $ makeInitialDevStatus 42
+            DevStatus
+              { pid = 42,
+                urls = Just devUrls,
+                generatedApp = UpToDate InitialCompile,
+                server = ServerRunning compileTime
+              }
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
@@ -42,9 +41,12 @@ spec_ShowStatus = do
 
     it "encodes an updating server" $ do
       let devStatus =
-            setServerStatus ServerUpdating
-              $ setGeneratedAppStatus (UpToDate InitialCompile)
-              $ makeInitialDevStatus 42
+            DevStatus
+              { pid = 42,
+                urls = Nothing,
+                generatedApp = UpToDate InitialCompile,
+                server = ServerUpdating
+              }
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
@@ -57,9 +59,12 @@ spec_ShowStatus = do
       mapM_
         ( \(downReason, expectedServerJson) -> it (show downReason) $ do
             let devStatus =
-                  setServerStatus (ServerDown downReason)
-                    $ setGeneratedAppStatus (UpToDate InitialCompile)
-                    $ makeInitialDevStatus 42
+                  DevStatus
+                    { pid = 42,
+                      urls = Nothing,
+                      generatedApp = UpToDate InitialCompile,
+                      server = ServerDown downReason
+                    }
             toJSON (StatusReport devStatus)
               `shouldBe` object
                 [ "pid" .= (42 :: Int),
