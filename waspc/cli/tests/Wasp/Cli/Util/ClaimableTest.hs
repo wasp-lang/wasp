@@ -8,10 +8,10 @@ spec_Claimable :: Spec
 spec_Claimable = do
   describe "claim" $ do
     it "returns Just and transitions Unclaimed to Claimed" $
-      claim (Unclaimed val) `shouldBe` (Just val, Claimed val)
+      claim (Unclaimed val) `shouldBe` (Claimed val, Just val)
 
     it "returns Nothing and keeps Claimed unchanged" $
-      claim (Claimed val) `shouldBe` (Nothing, Claimed val)
+      claim (Claimed val) `shouldBe` (Claimed val, Nothing)
 
   describe "latest" $ do
     it "returns the value for both Unclaimed and Claimed" $ do
