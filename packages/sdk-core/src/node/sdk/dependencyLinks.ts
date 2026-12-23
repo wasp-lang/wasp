@@ -18,6 +18,7 @@ walk under every package manager.
 
 type PackageJson = {
   name: string;
+  version?: string;
   bin?: string | Record<string, string>;
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
@@ -25,6 +26,12 @@ type PackageJson = {
 };
 
 const linksDirInGeneratedAppDir = "node_modules";
+
+/**
+ * `prisma generate` writes the client for the project's schema into `.prisma`
+ * next to this package.
+ */
+export const prismaClientPackageName = "@prisma/client";
 
 /** A link's path, and the path it points at. */
 type Links = ReadonlyMap<string, string>;
@@ -38,13 +45,20 @@ type Links = ReadonlyMap<string, string>;
  * packages from where each of them finds its own. That is the project's copy
  * when the project lists the package itself, so the generated code and the
  * project's code share it (e.g. React).
+ *
+ * The Prisma client is different when it's installed outside of the project,
+ * like in a monorepo or in pnpm's global store. Other projects can use the same
+ * installed package there, and each would overwrite the client that another one
+ * generated. So the project gets its own copy of the package.
  */
 export function linkWaspDependencies({
   waspPackageDir,
+  projectDir,
   generatedAppDir,
 }: {
   /** The real path of `@wasp/wasp`, next to which its dependencies are. */
   waspPackageDir: string;
+  projectDir: string;
   generatedAppDir: string;
 }): void {
   const linksDir = path.join(generatedAppDir, linksDirInGeneratedAppDir);
@@ -85,7 +99,18 @@ export function linkWaspDependencies({
 
   const links = new Map<string, string>();
   for (const [packageName, packageDir] of packageDirByName) {
-    links.set(path.join(linksDir, packageName), packageDir);
+    const linkPath = path.join(linksDir, packageName);
+    if (
+      packageName === prismaClientPackageName &&
+      !isPathInside(packageDir, fs.realpathSync(projectDir))
+    ) {
+      copyPrismaClientPackageFiles(packageDir, linkPath);
+      for (const dirName of listDirNames(packageDir)) {
+        links.set(path.join(linkPath, dirName), path.join(packageDir, dirName));
+      }
+    } else {
+      links.set(linkPath, packageDir);
+    }
     for (const [binName, binFile] of getBinFiles(packageDir)) {
       links.set(path.join(linksDir, ".bin", binName), binFile);
     }
@@ -217,6 +242,49 @@ function getBinFiles(packageDir: string): [string, string][] {
 }
 
 /**
+ * The package's own files import the generated client, and Node looks for it
+ * from where a file really is, so they can't be links. The folders in the
+ * package don't import it. They are also most of its size, so they stay links.
+ */
+function copyPrismaClientPackageFiles(
+  packageDir: string,
+  copyDir: string,
+): void {
+  if (fs.lstatSync(copyDir, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    fs.rmSync(copyDir);
+  }
+  const isCopyUpToDate =
+    fs.existsSync(path.join(copyDir, "package.json")) &&
+    readPackageJson(copyDir).version === readPackageJson(packageDir).version;
+  if (isCopyUpToDate) {
+    return;
+  }
+
+  fs.rmSync(copyDir, { recursive: true, force: true });
+  // The client that another version generated.
+  fs.rmSync(path.join(copyDir, "../../.prisma"), {
+    recursive: true,
+    force: true,
+  });
+  fs.mkdirSync(copyDir, { recursive: true });
+  for (const entry of fs.readdirSync(packageDir, { withFileTypes: true })) {
+    if (entry.isFile()) {
+      fs.copyFileSync(
+        path.join(packageDir, entry.name),
+        path.join(copyDir, entry.name),
+      );
+    }
+  }
+}
+
+function listDirNames(dir: string): string[] {
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+}
+
+/**
  * Only touches the links that changed. Vite and the server resolve packages
  * through them while Wasp recompiles the app.
  */
@@ -242,7 +310,10 @@ function syncLinks(linksDir: string, links: Links): void {
   }
 }
 
-/** The links are in `linksDir` itself, in scope dirs like `@wasp`, and in `.bin`. */
+/**
+ * The links are in `linksDir` itself, in scope dirs like `@wasp`, in `.bin`, and
+ * in the project's own copy of the Prisma client package.
+ */
 function listLinks(dir: string): string[] {
   if (!fs.existsSync(dir)) {
     return [];

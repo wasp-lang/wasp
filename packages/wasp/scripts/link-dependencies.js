@@ -8,5 +8,6 @@ import * as path from "node:path";
 // where the package manager keeps this package next to its dependencies.
 linkWaspDependencies({
   waspPackageDir: path.resolve(import.meta.dirname, ".."),
+  projectDir: process.cwd(),
   generatedAppDir: getGeneratedAppDir(process.cwd()),
 });

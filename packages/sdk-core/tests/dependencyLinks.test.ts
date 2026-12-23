@@ -50,7 +50,8 @@ describe("linkWaspDependencies", () => {
     fs.rmSync(projectDir, { recursive: true, force: true });
   });
 
-  const link = () => linkWaspDependencies({ waspPackageDir, generatedAppDir });
+  const link = () =>
+    linkWaspDependencies({ waspPackageDir, projectDir, generatedAppDir });
   const resolveLink = (linkPathInLinksDir: string) =>
     fs.realpathSync(
       path.join(generatedAppDir, "node_modules", linkPathInLinksDir),
@@ -153,6 +154,88 @@ describe("linkWaspDependencies", () => {
     link();
 
     expect(fs.lstatSync(linkPath).birthtimeMs).toBe(createdAt);
+  });
+
+  describe("with the Prisma client", () => {
+    const prismaClientDir = () =>
+      path.join(generatedAppDir, "node_modules/@prisma/client");
+    const installPrismaClient = (packageDir: string, version = "6.0.0") => {
+      writePackage(packageDir, { name: "@prisma/client", version });
+      fs.writeFileSync(path.join(packageDir, "index.js"), version);
+      fs.mkdirSync(path.join(packageDir, "runtime"), { recursive: true });
+    };
+    let dirOutsideProject: string;
+
+    beforeEach(() => {
+      dirOutsideProject = fs.realpathSync(
+        fs.mkdtempSync(path.join(os.tmpdir(), "wasp-shared-store-")),
+      );
+      writePackage(serverPackageDir(), {
+        name: "@wasp/server",
+        peerDependencies: { "@prisma/client": "6.0.0" },
+      });
+    });
+
+    afterEach(() => {
+      fs.rmSync(dirOutsideProject, { recursive: true, force: true });
+    });
+
+    it("links it when it's installed in the project", () => {
+      installPrismaClient(storeDirOf("server", "@prisma/client"));
+
+      link();
+
+      expect(fs.lstatSync(prismaClientDir()).isSymbolicLink()).toBe(true);
+    });
+
+    describe("installed outside of the project", () => {
+      beforeEach(() => {
+        installPrismaClient(dirOutsideProject);
+        linkInStore("server", "@prisma/client", dirOutsideProject);
+      });
+
+      it("copies its files and links its folders", () => {
+        link();
+
+        expect(fs.realpathSync(path.join(prismaClientDir(), "index.js"))).toBe(
+          path.join(prismaClientDir(), "index.js"),
+        );
+        expect(resolveLink("@prisma/client/runtime")).toBe(
+          path.join(dirOutsideProject, "runtime"),
+        );
+      });
+
+      it("keeps the generated client until the version changes", () => {
+        link();
+        const generatedClientDir = path.join(
+          generatedAppDir,
+          "node_modules/.prisma/client",
+        );
+        fs.mkdirSync(generatedClientDir, { recursive: true });
+
+        link();
+        expect(fs.existsSync(generatedClientDir)).toBe(true);
+
+        installPrismaClient(dirOutsideProject, "6.1.0");
+        link();
+        expect(fs.existsSync(generatedClientDir)).toBe(false);
+        expect(
+          fs.readFileSync(path.join(prismaClientDir(), "index.js"), "utf-8"),
+        ).toBe("6.1.0");
+      });
+
+      it("replaces an earlier link without touching the installed package", () => {
+        fs.mkdirSync(path.dirname(prismaClientDir()), { recursive: true });
+        fs.symlinkSync(dirOutsideProject, prismaClientDir());
+
+        link();
+
+        expect(fs.lstatSync(prismaClientDir()).isSymbolicLink()).toBe(false);
+        expect(
+          fs.lstatSync(path.join(dirOutsideProject, "runtime")).isDirectory(),
+        ).toBe(true);
+      });
+    });
   });
 
   describe("isWaspDependencyImport", () => {
