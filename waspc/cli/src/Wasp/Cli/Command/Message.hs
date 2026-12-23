@@ -8,7 +8,7 @@ where
 
 import Control.Monad.IO.Class (liftIO)
 import Data.Text qualified as T
-import Wasp.Cli.Command (Command, getConsole)
+import Wasp.Cli.Command (Command, getConsole, reportWarningsAddedBy)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Message qualified as Msg
 import Wasp.Reporter (Reporter (..), runTaskWithStatusReport)
@@ -27,7 +27,9 @@ cliWriteRawOutputC outputStream text = do
 cliWriteLineC :: String -> Command ()
 cliWriteLineC text = cliWriteRawOutputC Stdout $ text ++ "\n"
 
+-- | The warnings that a task adds are reported once it has succeeded, after
+-- the line that says so.
 runTaskC :: String -> Command a -> Command a
 runTaskC taskText task = do
   console <- getConsole
-  runTaskWithStatusReport console.reporter taskText task
+  reportWarningsAddedBy $ runTaskWithStatusReport console.reporter taskText task
