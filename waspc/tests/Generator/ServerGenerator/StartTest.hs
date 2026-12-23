@@ -1,5 +1,3 @@
-{-# LANGUAGE TupleSections #-}
-
 module Generator.ServerGenerator.StartTest where
 
 import Control.Concurrent.Async (Async, cancel, withAsync)
