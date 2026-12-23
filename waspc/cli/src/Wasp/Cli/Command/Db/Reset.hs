@@ -26,7 +26,7 @@ import Wasp.Project.Common (dotWaspDirInWaspProjectDir, generatedAppDirInDotWasp
 reset :: (ResetArgs, DevDbOptions) -> Command ()
 reset (resetArgs, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ \_appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
-  ValidNodeAndProjectPackageManager <- require
+  ValidNodeAndProjectPackageManager _ <- require
   let genProjectDir =
         waspProjectDir
           </> dotWaspDirInWaspProjectDir

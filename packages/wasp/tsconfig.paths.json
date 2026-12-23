@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "wasp/*": ["${configDir}/.wasp/out/sdk/wasp/dist/*"],
+      "wasp/spec": ["./lib/spec.d.ts"],
+      "wasp/spec/internal": ["./lib/spec-internal.d.ts"]
+    }
+  }
+}

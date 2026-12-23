@@ -4,7 +4,7 @@ module Wasp.Cli.Command.Doctor
 where
 
 import Control.Monad (forM_, when)
-import Control.Monad.Except (ExceptT (ExceptT), runExceptT, throwError, withExceptT)
+import Control.Monad.Except (ExceptT (ExceptT), catchError, runExceptT, throwError, withExceptT)
 import Control.Monad.IO.Class (liftIO)
 import Data.Either.Extra (eitherToMaybe)
 import Data.Functor ((<&>))
@@ -13,8 +13,16 @@ import System.Directory (findExecutable)
 import System.IO.Error (tryIOError)
 import System.Info qualified
 import System.Process (readProcessWithExitCode)
-import Wasp.Cli.Command (Command)
+import Wasp.Cli.Command (Command, require)
 import Wasp.Cli.Command.Message (cliWriteLineC)
+import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
+import Wasp.Node.PackageManager
+  ( PackageManager (..),
+    UnsupportedPackageManager,
+    detectInvokingPackageManager,
+    detectProjectPackageManager,
+    getUnsupportedPackageManagerErrorMessage,
+  )
 import Wasp.Node.Version qualified as NodeVersion
 import Wasp.SemanticVersion qualified as SV
 import Wasp.Util (trim)
@@ -35,26 +43,47 @@ doctor :: Command ()
 doctor = do
   cliWriteLineC $ TextStyle.styleStrong "Checking your environment...\n"
 
-  forM_ checks $ \(title, check) -> do
+  packageManager <- detectPackageManager
+
+  forM_ (makeChecks packageManager) $ \(title, check) -> do
     result <- liftIO $ runExceptT check
     cliWriteLineC $ renderCheckResult title result
 
-{- HLINT ignore checks "Avoid npm and npx" -}
+-- | The package manager that Wasp commands would use from the current
+-- directory: the project's one inside a Wasp project, otherwise the one that
+-- launched Wasp.
+detectPackageManager :: Command (Either UnsupportedPackageManager PackageManager)
+detectPackageManager = do
+  maybeWaspProjectDir <- (Just <$> require) `catchError` const (return Nothing)
+  liftIO $ case maybeWaspProjectDir of
+    Just (InWaspProject waspProjectDir) -> detectProjectPackageManager waspProjectDir
+    Nothing -> detectInvokingPackageManager
 
 -- | The checks to run, each as a (title, check) pair. A check returns the text
 -- to print after the title: `Right` if it succeeded, `Left` if it failed.
-checks :: [(String, Check String)]
-checks =
+makeChecks :: Either UnsupportedPackageManager PackageManager -> [(String, Check String)]
+makeChecks packageManager =
   [ ("Wasp", checkWasp),
     ("System", checkSystem),
-    ("Node.js", makeToolVersionCheck "node" NodeVersion.oldestWaspSupportedNodeVersion (ExceptT NodeVersion.getUserNodeVersion)),
-    ("npm", makeToolVersionCheck "npm" NodeVersion.oldestWaspSupportedNpmVersion (ExceptT NodeVersion.getUserNpmVersion)),
+    ("Node.js", makeToolVersionCheck "node" (Just NodeVersion.oldestWaspSupportedNodeVersion) (ExceptT NodeVersion.getUserNodeVersion)),
+    packageManagerCheck,
     ("Docker", checkDocker >> return "running")
   ]
   where
-    makeToolVersionCheck name minVersion getCurrentVersion =
-      checkToolExists name
-        >> checkToolVersion minVersion getCurrentVersion
+    packageManagerCheck = case packageManager of
+      Left unsupportedPackageManager ->
+        ("Package manager", throwError $ getUnsupportedPackageManagerErrorMessage unsupportedPackageManager)
+      Right supportedPackageManager ->
+        ( supportedPackageManager.name,
+          makeToolVersionCheck
+            supportedPackageManager.executableName
+            (NodeVersion.oldestWaspSupportedPackageManagerVersion supportedPackageManager)
+            (ExceptT $ NodeVersion.getUserPackageManagerVersion supportedPackageManager)
+        )
+
+    makeToolVersionCheck executableName maybeMinVersion getCurrentVersion =
+      checkToolExists executableName
+        >> checkToolVersion maybeMinVersion getCurrentVersion
         <&> show
 
 renderCheckResult :: String -> Either String String -> String
@@ -91,12 +120,13 @@ checkDocker =
       (const "docker daemon is not running")
       (ExceptT Docker.checkDockerDaemonConnection)
 
-checkToolVersion :: SV.Version -> Check SV.Version -> Check SV.Version
-checkToolVersion minVersion getUserVersion = do
+checkToolVersion :: Maybe SV.Version -> Check SV.Version -> Check SV.Version
+checkToolVersion maybeMinVersion getUserVersion = do
   userVersion <- getUserVersion
-  when (userVersion < minVersion) $ do
-    throwError $
-      show userVersion ++ " (Wasp requires at least " ++ show minVersion ++ ")"
+  forM_ maybeMinVersion $ \minVersion ->
+    when (userVersion < minVersion)
+      $ throwError
+      $ show userVersion ++ " (Wasp requires at least " ++ show minVersion ++ ")"
   return userVersion
 
 checkToolExists :: String -> Check ()

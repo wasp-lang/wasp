@@ -178,7 +178,6 @@ library
     Wasp.Db.Postgres
     Wasp.Env
     Wasp.ExternalConfig.Npm.PackageJson
-    Wasp.ExternalConfig.Npm.PackageJson.DepValidators
     Wasp.ExternalConfig.TsConfig
     Wasp.Generator
     Wasp.Generator.AuthProviders
@@ -410,6 +409,7 @@ library cli-lib
     lens ^>=5.3.6,
     lens-aeson ^>=1.2.3,
     lukko ^>=0.1.2,
+    memory ^>=0.18.0,
     mtl,
     neat-interpolation,
     network,
@@ -452,6 +452,8 @@ library cli-lib
     Wasp.Cli.Command.CreateNewProject.AvailableTemplates
     Wasp.Cli.Command.CreateNewProject.Common
     Wasp.Cli.Command.CreateNewProject.InstallDependencies
+    Wasp.Cli.Command.CreateNewProject.PackageManagerSetup
+    Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion
     Wasp.Cli.Command.CreateNewProject.ProjectDescription
     Wasp.Cli.Command.CreateNewProject.StarterTemplates
     Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled
@@ -493,6 +495,7 @@ library cli-lib
     Wasp.Cli.Command.Telemetry.Project
     Wasp.Cli.Command.Telemetry.User
     Wasp.Cli.Command.Uninstall
+    Wasp.Cli.Command.Version
     Wasp.Cli.Compile
     Wasp.Cli.Console
     Wasp.Cli.Console.Internal.TerminalReporter
@@ -503,6 +506,7 @@ library cli-lib
     Wasp.Cli.EnvVarWithCtx
     Wasp.Cli.FileSystem
     Wasp.Cli.GithubRepo
+    Wasp.Cli.PnpmWorkspaceFile
     Wasp.Cli.Port
     Wasp.Cli.ProjectLock
     Wasp.Cli.ProjectLock.Data
@@ -573,13 +577,13 @@ test-suite waspc-tests
     AppSpec.Valid.McpTest
     AppSpec.ValidTest
     EnvTest
-    ExternalConfig.Npm.PackageJson.DepValidatorsTest
     ExternalConfig.Npm.PackageJsonTest
     Fixtures.AppSpec
     Fixtures.Paths
     Generator.AuthInjectionTest
     Generator.CommonTest
     Generator.DbGeneratorTest
+    Generator.DockerGeneratorTest
     Generator.FileDraft.CopyAndModifyTextFileDraftTest
     Generator.FileDraft.CopyFileDraftTest
     Generator.FileDraft.TemplateFileDraftTest
@@ -672,14 +676,18 @@ test-suite wasp-cli-tests
     QuickCheck ^>=2.15.0,
     tasty,
     tasty-hspec,
+    text,
     time,
     waspc,
 
   other-modules:
     Paths_waspc
+    Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.ConversionTest
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
+    Wasp.Cli.DevWaspNpmPackagesTest
+    Wasp.Cli.PnpmWorkspaceFileTest
     Wasp.Cli.PortTest
     Wasp.Cli.ShellTest
     Wasp.Cli.Util.EnvVarArgumentTest

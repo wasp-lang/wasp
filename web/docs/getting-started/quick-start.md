@@ -25,7 +25,7 @@ Let's create and run our first Wasp app in 2 short steps:
    </Trackable>
 
    :::info
-   Wasp requires Node.js and npm, which are usually installed together: [check below](#requirements) for more details.
+   Wasp requires Node.js and a package manager (npm, which comes with Node.js, pnpm, or Bun): [check below](#requirements) for more details.
    :::
 
 2. **Then, run the app:**
@@ -104,12 +104,13 @@ Do, however, let us know about the issue on our [GitHub repo](https://github.com
 
 ### Requirements
 
-You must have Node.js (and NPM) installed on your machine and available in `PATH`.
+You must have Node.js and a package manager (npm, pnpm, or Bun) installed on your machine and available in `PATH`.
 <!--
   NOTE: Don't change Wasp's lowest supported Node version without updating it in
   all required places. Check /.node-version for the full list.
 -->
 A version of Node.js must be >= 26.15.1.
+The package manager must be npm >= 11.11.0, pnpm >= 10.26.0, or Bun >= 1.4.0.
 
 If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for managing your Node.js installation version(s).
 
@@ -149,7 +150,7 @@ If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for mana
 
 ### Installation {#detailed-installation}
 
-Wasp installs as an npm dependency of each project, the `@wasp/wasp` package. Read how to run the CLI in [Running Wasp commands](../advanced/cli.md#running-wasp-commands).
+Wasp installs as a dependency of each project, the `@wasp/wasp` package, with the [package manager](../advanced/dependencies.md#package-managers) you use. Read how to run the CLI in [Running Wasp commands](../advanced/cli.md#running-wasp-commands).
 
 #### Installing Wasp globally {#global-cli}
 
@@ -157,7 +158,9 @@ You don't need a global install to use Wasp. If you prefer shorter commands, lik
 
 <Trackable event="Install Command: Copy">
 
-<PackageManagerCommand npm="npm i -g @wasp/cli@latest" />
+```sh
+npm i -g @wasp/cli@latest
+```
 
 </Trackable>
 

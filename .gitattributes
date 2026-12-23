@@ -9,5 +9,7 @@
 /examples/** linguist-documentation
 
 **/package-lock.json linguist-generated=true
+**/pnpm-lock.yaml linguist-generated=true
+**/bun.lock linguist-generated=true
 
 *.snap linguist-generated

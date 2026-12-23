@@ -4,13 +4,16 @@ module Wasp.Cli.Command.CreateNewProject.ArgumentsParser
   )
 where
 
+import Data.List (find, intercalate)
 import Options.Applicative qualified as Opt
 import Wasp.Cli.Util.Parser (ArgsParser (..))
+import Wasp.Node.PackageManager (PackageManager (..), supportedPackageManagers)
 
 data NewProjectArgs = NewProjectArgs
   { projectName :: Maybe String,
     templateName :: Maybe String,
-    shouldInstallDeps :: Bool
+    shouldInstallDeps :: Bool,
+    packageManager :: Maybe PackageManager
   }
 
 newProjectArgsParser :: ArgsParser NewProjectArgs
@@ -20,6 +23,7 @@ newProjectArgsParser =
       <$> Opt.optional projectNameParser
       <*> Opt.optional templateNameParser
       <*> shouldInstallDepsParser
+      <*> Opt.optional packageManagerParser
   where
     projectNameParser :: Opt.Parser String
     projectNameParser =
@@ -40,3 +44,25 @@ newProjectArgsParser =
       fmap not . Opt.switch $
         Opt.long "no-install"
           <> Opt.help "Skip installing the project's dependencies"
+
+    packageManagerParser :: Opt.Parser PackageManager
+    packageManagerParser =
+      Opt.option (Opt.eitherReader parseSupportedPackageManager) $
+        Opt.long "package-manager"
+          <> Opt.metavar "PACKAGE_MANAGER"
+          <> Opt.help ("Package manager of the new project: " ++ supportedPackageManagerExecutableNames ++ ". Defaults to the one that ran Wasp")
+
+    parseSupportedPackageManager :: String -> Either String PackageManager
+    parseSupportedPackageManager executableName =
+      maybe (Left unsupportedPackageManagerError) Right $
+        find ((== executableName) . (.executableName)) supportedPackageManagers
+      where
+        unsupportedPackageManagerError =
+          "Wasp doesn't work with the package manager '"
+            ++ executableName
+            ++ "'. Choose one of: "
+            ++ supportedPackageManagerExecutableNames
+            ++ "."
+
+    supportedPackageManagerExecutableNames :: String
+    supportedPackageManagerExecutableNames = intercalate ", " $ (.executableName) <$> supportedPackageManagers

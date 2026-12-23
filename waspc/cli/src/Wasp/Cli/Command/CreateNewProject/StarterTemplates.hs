@@ -13,7 +13,7 @@ import StrongPath (Dir, Dir', Path', Rel, Rel', reldir)
 import Wasp.Cli.Command.CreateNewProject.Common (TemplateOutputDir)
 import Wasp.Cli.Console.Prompter qualified as Prompter
 import Wasp.Cli.GithubRepo qualified as GhRepo
-import Wasp.Node.PackageManager (PackageManager)
+import Wasp.Node.PackageManager (PackageManager (..))
 import Wasp.Project (WaspProjectDir)
 
 -- More on how starter templates work in Wasp, including the development process,

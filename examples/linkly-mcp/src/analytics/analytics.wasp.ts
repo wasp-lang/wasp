@@ -1,4 +1,4 @@
-import { api, page, query, route, type Spec } from "@wasp/spec";
+import { api, page, query, route, type Spec } from "wasp/spec";
 import { getLinkStats, getTopLinks } from "./operations" with { type: "ref" };
 import { redirect } from "./redirect" with { type: "ref" };
 import {

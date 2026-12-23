@@ -27,7 +27,7 @@ import Wasp.Util (checkExitSuccess)
 
 buildStart :: Arguments -> Command ()
 buildStart = withArguments buildStartArgsParser $ \args -> do
-  ValidNodeAndProjectPackageManager <- require
+  ValidNodeAndProjectPackageManager _ <- require
   GeneratedAppIsProduction _ <- require
 
   InWaspProject waspProjectDir <- require

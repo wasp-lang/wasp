@@ -9,6 +9,7 @@ where
 import Wasp.Node.PackageManager.Command
   ( DependencyType (..),
     PackageManagerCommand (..),
+    makeAddExactPackagesCommand,
     makeAddPackagesCommand,
     makeInstallCommand,
     makeLockedInstallCommand,
@@ -19,6 +20,7 @@ import Wasp.Node.PackageManager.Detection
   ( UnsupportedPackageManager,
     detectInvokingPackageManager,
     detectProjectPackageManager,
+    detectProjectPackageManagerOrDefault,
     getUnsupportedPackageManagerErrorMessage,
   )
 import Wasp.Node.PackageManager.PackageManager
@@ -27,5 +29,6 @@ import Wasp.Node.PackageManager.PackageManager
     defaultPackageManager,
     npmPackageManager,
     pnpmPackageManager,
+    supportedPackageManagers,
     yarnBerryPackageManager,
   )

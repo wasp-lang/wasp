@@ -716,7 +716,7 @@ import OptionalFeaturesPackages from './_optional-features-packages.md';
 
 Your project now depends on Wasp through the `@wasp/wasp` npm package, which brings the Wasp CLI and the Wasp Spec.
 
-The `@wasp/wasp` version in `package.json` sets the project's Wasp version, so the `wasp: { version }` field in `main.wasp.ts` is gone. `npm install` installs Wasp and the packages it uses with the rest of your dependencies. So the `wasp install` and `wasp deps` commands are gone too, and you use `npm install` and `npm ls` instead.
+The `@wasp/wasp` version in `package.json` sets the project's Wasp version, so the `wasp: { version }` field in `main.wasp.ts` is gone. Your package manager installs Wasp and the packages it uses with the rest of your dependencies. So the `wasp install` and `wasp deps` commands are gone too, and you use your package manager's commands instead (e.g. `npm install` and `npm ls`).
 
 The global `wasp` command keeps working. Inside a project, it hands each command over to the project's own Wasp.
 
@@ -725,6 +725,16 @@ The global `wasp` command keeps working. Inside a project, it hands each command
 Wasp projects no longer depend on npm workspaces, which also means that Wasp no longer needs to run `npm install` when it compiles your project.
 
 The side effect is that now you need to list the dependencies of the optional Wasp features you are using in your own `package.json` (e.g. `pg-boss` if you are using Wasp jobs). Wasp stops with an error if any of the packages are missing, and names the command you can run to install them.
+
+### `wasp/*` imports without a dependency
+
+Wasp's generated code is no longer a package in your `node_modules`. TypeScript finds your `wasp/...` imports through a tsconfig file that comes with `@wasp/wasp`.
+
+You import the Wasp Spec from `wasp/spec` in `main.wasp.ts`, and the Wasp Vite plugin from `@wasp/wasp/vite` in `vite.config.ts`.
+
+### pnpm and Bun
+
+Wasp now works with pnpm and Bun, next to npm. `wasp new` sets a new project up for the package manager that ran it. Wasp uses your project's package manager in the commands it tells you to run and in the Dockerfile it generates. Read more in [Package managers](./advanced/dependencies.md#package-managers).
 
 ### Testing helpers in their own package
 
@@ -746,9 +756,9 @@ If you don't want a global Wasp CLI anymore, uninstall it with `npm uninstall -g
 
 Make these changes:
 
-- Remove Wasp's two entries from `workspaces`. If it has no other entries, remove the field.
+- Remove Wasp's two entries from `workspaces`. If it has no other entries, remove the field. Your `wasp/...` imports keep working, and [step 6](#extend-tsconfig) sets up how TypeScript finds them.
 - Replace the `@wasp/spec` devDependency with the `@wasp/wasp` dependency.
-- Add the `"wasp": "file:.wasp/out/sdk/wasp"` dependency.
+- Add `@prisma/client` to `dependencies` if it isn't there, in the same version as `prisma`. Your code can then import it with any package manager.
 - Add the npm scripts that new projects come with, for example `npm run dev`. See [Running Wasp commands](./advanced/cli.md#running-wasp-commands) for more details.
 
 <Tabs sideBySide>
@@ -784,11 +794,11 @@ Make these changes:
       },
       // highlight-end
       "dependencies": {
-        // highlight-next-line
+        // highlight-start
+        "@prisma/client": "6.19.3",
         "@wasp/wasp": "0.28.0",
-        "react-router": "^8.5.3",
-        // highlight-next-line
-        "wasp": "file:.wasp/out/sdk/wasp"
+        // highlight-end
+        "react-router": "^8.5.3"
       },
       "devDependencies": {
         "prisma": "6.19.3"
@@ -860,11 +870,12 @@ min-release-age-exclude[]=@wasp/*
 
 #### 4. Update your `main.wasp.ts`
 
-Remove the `wasp` field, because `package.json` now sets the Wasp version:
+Import from `wasp/spec`, and remove the `wasp` field, because `package.json` now sets the Wasp version:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```ts title="main.wasp.ts"
+    // highlight-next-line
     import { app, page, route } from "@wasp/spec";
 
     export default app({
@@ -876,7 +887,8 @@ Remove the `wasp` field, because `package.json` now sets the Wasp version:
   </TabItem>
   <TabItem value="after" label="After">
     ```ts title="main.wasp.ts"
-    import { app, page, route } from "@wasp/spec";
+    // highlight-next-line
+    import { app, page, route } from "wasp/spec";
 
     export default app({
       // ...
@@ -885,11 +897,78 @@ Remove the `wasp` field, because `package.json` now sets the Wasp version:
   </TabItem>
 </Tabs>
 
+Then replace `@wasp/spec` with `wasp/spec` in any other `*.wasp.ts` files.
+
 #### 5. Update your `AGENTS.md`
 
 If your project has an `AGENTS.md` or `CLAUDE.md` from a Wasp starter, replace it with the [`AGENTS.md` of the latest Wasp release](https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/Cli/starters/skeleton/AGENTS.md), so coding agents don't follow outdated instructions. Keep any lines you added yourself.
 
-#### 6. Reinstall your dependencies {#reinstall-dependencies}
+#### 6. Extend the tsconfig that comes with `@wasp/wasp` {#extend-tsconfig}
+
+TypeScript now finds your `wasp/...` imports through a tsconfig file that comes with `@wasp/wasp`. Extend it in `tsconfig.src.json` and in `tsconfig.wasp.json`:
+
+```json title="tsconfig.src.json"
+{
+  // highlight-next-line
+  "extends": "@wasp/wasp/tsconfig.paths.json",
+  "compilerOptions": {
+    // ...
+  }
+}
+```
+
+```json title="tsconfig.wasp.json"
+{
+  // highlight-next-line
+  "extends": "@wasp/wasp/tsconfig.paths.json",
+  "compilerOptions": {
+    // ...
+  }
+}
+```
+
+If `tsconfig.src.json` sets its own `compilerOptions.paths`, add Wasp's `wasp/*` entry to them. TypeScript doesn't merge `paths` with the ones of the extended tsconfig, so yours replace Wasp's:
+
+```json title="tsconfig.src.json"
+{
+  "extends": "@wasp/wasp/tsconfig.paths.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      // highlight-next-line
+      "wasp/*": ["./.wasp/out/sdk/wasp/dist/*"]
+    }
+    // ...
+  }
+}
+```
+
+If `tsconfig.wasp.json` sets `compilerOptions.paths`, remove them. Wasp doesn't support custom `paths` in that file.
+
+Your editor can't find the extended file until you install `@wasp/wasp` in [step 8](#reinstall-dependencies).
+
+#### 7. Import the Wasp Vite plugin from `@wasp/wasp/vite` {#vite-plugin-import}
+
+The Wasp Vite plugin moved from the generated code into the `@wasp/wasp` package. Update the import in your `vite.config.ts`:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="vite.config.ts"
+    import { defineConfig } from "vite";
+    // highlight-next-line
+    import { wasp } from "wasp/client/vite";
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="vite.config.ts"
+    import { defineConfig } from "vite";
+    // highlight-next-line
+    import { wasp } from "@wasp/wasp/vite";
+    ```
+  </TabItem>
+</Tabs>
+
+#### 8. Reinstall your dependencies {#reinstall-dependencies}
 
 :::caution Back up your SQLite development database
 If your app uses SQLite in development, its database is `.wasp/out/db/dev.db`, so deleting `.wasp` deletes your development data too. Copy the file somewhere outside `.wasp` first if you want to keep it.
@@ -902,7 +981,7 @@ rm -rf .wasp node_modules
 npm install
 ```
 
-#### 7. Install the packages of the optional features you use {#optional-features-packages}
+#### 9. Install the packages of the optional features you use {#optional-features-packages}
 
 Wasp used to install the packages that only some optional features need for you.
 Now you install them yourself. Run the command of each optional feature your app uses:
@@ -911,7 +990,7 @@ Now you install them yourself. Run the command of each optional feature your app
 
 You don't have to get the list right. If a package is missing, Wasp stops with an error that names the package and the command that installs it.
 
-#### 8. Import the testing helpers from `@wasp/test-utils`
+#### 10. Import the testing helpers from `@wasp/test-utils`
 
 > Skip this step if you don't use Wasp's testing helpers.
 
@@ -925,7 +1004,7 @@ You don't have to get the list right. If a package is missing, Wasp stops with a
      <TabItem value="before" label="Before">
        ```ts title="vite.config.ts"
        import { defineConfig } from "vitest/config";
-       import { wasp } from "wasp/client/vite";
+       import { wasp } from "@wasp/wasp/vite";
        // highlight-next-line
        import { waspTestConfig } from "wasp/test";
        ```
@@ -935,7 +1014,7 @@ You don't have to get the list right. If a package is missing, Wasp stops with a
        // highlight-next-line
        import { waspTestConfig } from "@wasp/test-utils/config";
        import { defineConfig } from "vitest/config";
-       import { wasp } from "wasp/client/vite";
+       import { wasp } from "@wasp/wasp/vite";
        ```
      </TabItem>
    </Tabs>
@@ -957,25 +1036,17 @@ You don't have to get the list right. If a package is missing, Wasp stops with a
      </TabItem>
    </Tabs>
 
-#### 9. Compile your app and install once more
-
-Compile your app, so that Wasp generates its code:
-
-<WaspCommand command="wasp compile" />
-
-Then run `npm install` once more. npm now removes the old workspace entries from your `package-lock.json`:
-
-```sh
-npm install
-```
-
-Commit the `package-lock.json`.
-
-#### 10. Check your scripts, CI workflows, and custom Dockerfile
+#### 11. Check your scripts, CI workflows, and custom Dockerfile
 
 - Replace `wasp install` with `npm install`, or with `npm ci` in CI workflows and deployment scripts.
 - Replace `wasp deps` with `npm ls`.
 - You can stop installing the Wasp CLI globally in CI workflows. Run your project's own Wasp through its npm scripts instead, for example `npm run build`.
 - If you have a custom Dockerfile, run <InlineWaspCommand command="wasp dockerfile" /> to print the generated one with yours appended at the bottom, and check that your steps still apply.
+
+#### 12. Switch to pnpm or Bun (optional)
+
+> Skip this step if you want to stay on npm.
+
+To move your project to pnpm or Bun, follow the steps in [Package managers](./advanced/dependencies.md#package-managers).
 
 That's it! Enjoy your updated Wasp app.

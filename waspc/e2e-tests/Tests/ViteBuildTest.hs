@@ -10,6 +10,7 @@ import ShellCommands
     WaspProjectContext (..),
     appendToFile,
     assertCommandFails,
+    assertCommandFailsWith,
     createTestWaspProject,
     inTestWaspProjectDir,
     setWaspDbToPSQL,
@@ -72,6 +73,13 @@ viteBuildTest =
             ]
         ),
       TestCase
+        "fail-on-server-import-in-client-code"
+        ( createViteBuildTestCase
+            [ addServerImportToSrcFile,
+              assertCommandFailsWith "Server code cannot be imported in the client code" viteBuildWithApiUrl
+            ]
+        ),
+      TestCase
         "ignore-wasp-ts-type-errors"
         ( createViteBuildTestCase
             [ addTypeErrorToWaspTsFile,
@@ -121,7 +129,7 @@ viteBuildTest =
       writeToFile
         (waspProjectContext.waspProjectDir </> [relfile|vite.config.ts|])
         [trimming|
-          import { wasp } from "wasp/client/vite";
+          import { wasp } from "@wasp/wasp/vite";
           import { defineConfig } from "vite";
 
           export default defineConfig({
@@ -141,6 +149,9 @@ viteBuildTest =
 
     addTypeErrorToSrcFile :: ShellCommandBuilder WaspProjectContext ShellCommand
     addTypeErrorToSrcFile = appendToFile "src/MainPage.tsx" typeError
+
+    addServerImportToSrcFile :: ShellCommandBuilder WaspProjectContext ShellCommand
+    addServerImportToSrcFile = appendToFile "src/MainPage.tsx" "import 'wasp/server'"
 
     addTypeErrorToWaspTsFile :: ShellCommandBuilder WaspProjectContext ShellCommand
     addTypeErrorToWaspTsFile = appendToFile "main.wasp.ts" typeError

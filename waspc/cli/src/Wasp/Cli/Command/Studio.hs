@@ -53,7 +53,7 @@ studioArgsParser =
 
 studio :: Arguments -> Command ()
 studio = withArguments studioArgsParser $ \args -> do
-  ValidNodeAndProjectPackageManager <- require
+  ValidNodeAndProjectPackageManager _ <- require
   InWaspProject waspDir <- require
   WaspNpmPackageAvailable <- require
 

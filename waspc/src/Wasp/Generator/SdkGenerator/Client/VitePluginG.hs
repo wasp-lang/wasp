@@ -13,7 +13,6 @@ import Wasp.Generator.JsImport qualified as GJI
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryModuleId, routesModuleId, spaFallbackFile, ssrEntryModuleId)
 import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesG (genVirtualWaspModules)
-import Wasp.Generator.SdkGenerator.Common (sdkPackageName)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.SdkGenerator.VirtualUserModules qualified as VUM
 import Wasp.Generator.WebAppGenerator (viteBuildDirPath)
@@ -31,16 +30,8 @@ import Wasp.Util.Aeson (encodePrettyToText)
 -- Here we just generate its configuration and virtual files.
 genVitePlugin :: AppSpec -> Generator [FileDraft]
 genVitePlugin spec =
-  sequence
-    [ genViteIndex,
-      genWaspVitePluginConfigJson spec
-    ]
+  sequence [genWaspVitePluginConfigJson spec]
     <++> genVirtualWaspModules spec
-
-genViteIndex :: Generator FileDraft
-genViteIndex = return $ C.mkTmplFd tmplPath
-  where
-    tmplPath = C.viteDirInSdkTemplatesDir </> [relfile|index.ts|]
 
 -- | Keep in sync with the @WaspVitePluginConfig@ type in \@wasp/client.
 genWaspVitePluginConfigJson :: AppSpec -> Generator FileDraft
@@ -73,7 +64,6 @@ genWaspVitePluginConfigJson spec =
               [ "paths" .= concatMap AS.Route.prerender (AS.getRoutes spec),
                 "spaFallbackFile" .= SP.fromRelFileP spaFallbackFile
               ],
-          "depsExcludedFromOptimization" .= depsExcludedFromOptimization,
           "ssrNoExternal" .= ssrNoExternal,
           "virtualUserModuleMap"
             .= VUM.mkVirtualUserModulePathMap
@@ -88,12 +78,3 @@ genWaspVitePluginConfigJson spec =
     ssrNoExternal =
       -- @wasp/mcp/browser imports CSS, which Node can't load during SSR.
       [waspMcpNpmPackageName | isMcpEnabled spec]
-
-    depsExcludedFromOptimization =
-      -- Why do we exclude Wasp SDK from optimization?
-      -- - Wasp SDK is a dep that's regenerated over time and we don't want Vite to optimize it
-      --   and cache it (which would break hot module reloading).
-      -- - Accidentally, we don't need to do this because Wasp SDK is symlinked and Vite would
-      --   exclude it anyways - but we are keeping it here because we want to be explicit.
-      --   Read more: https://vite.dev/guide/dep-pre-bundling#monorepos-and-linked-dependencies
-      [sdkPackageName]

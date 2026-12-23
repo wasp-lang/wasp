@@ -6,19 +6,24 @@
 
 Remember to check out the [migration guide](https://wasp.sh/docs/0.28/migration-guide) for step-by-step documentation on how to upgrade.
 
-- Wasp projects now depend on the `@wasp/wasp` npm package, which brings `@wasp/spec` and the Wasp CLI. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
+- Wasp projects now depend on the `@wasp/wasp` npm package, which brings the Wasp Spec and the Wasp CLI. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - Removed the `wasp install` command. Run `npm install` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - Removed the `wasp deps` command. The packages Wasp uses are regular npm packages of your project now, so `npm ls` shows them. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - `app()` in `main.wasp.ts` no longer takes a `wasp: { version }` field. The `@wasp/wasp` version in `package.json` decides which Wasp a project runs. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
-- `wasp.overriddenDeps` no longer works. Use npm's `overrides` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238), [#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- `wasp.overriddenDeps` no longer works. Use your package manager's `overrides` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238), [#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - React, Vite, Express and the other packages that come with `@wasp/wasp` are now peer dependencies, so Wasp projects no longer work with npm's `legacy-peer-deps` or `omit=peer` settings. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
-- Wasp projects no longer use npm workspaces, and depend on the generated `wasp` package through `"wasp": "file:.wasp/out/sdk/wasp"` in `package.json` instead. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- Wasp projects no longer use npm workspaces. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- `tsconfig.src.json` and `tsconfig.wasp.json` now need to extend `@wasp/wasp/tsconfig.paths.json`, which maps the `wasp/*` imports. ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - Wasp projects now need to list the packages that optional features use in their own `package.json` (e.g. `pg-boss` for jobs). ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - Wasp no longer runs `npm install` after compiling a project (no more double `npm install`). ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - The testing helpers from `wasp/client/test` (`renderInContext` and `mockServer`) and `wasp/test` (`waspTestConfig`) moved to the `@wasp/test-utils` package. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- The Wasp Spec is now imported from `wasp/spec` (previously `@wasp/spec`). ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
+- The Wasp Vite plugin is now imported from `@wasp/wasp/vite` (previously `wasp/client/vite`). ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
 
 ### 🎉 New Features
 
+- Wasp projects can now use pnpm (10.26 or newer) or Bun (1.4 or newer) instead of npm, and `wasp new` sets the project up for the package manager that ran it or the one from `--package-manager`. ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
+- `tsconfig.src.json` can now set its own `paths` (e.g. an `@/*` alias), as long as they keep Wasp's `wasp/*` entry. ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - A globally installed `wasp` now runs the Wasp version of the project you call it in, so each project keeps the version it installed. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - New Wasp projects come with `dev`, `build`, `preview` and `wasp` npm scripts, which run the project's own Wasp. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - New Wasp projects exclude the `@wasp/*` packages from `min-release-age` in their `.npmrc`, so you can upgrade Wasp on the day a release comes out. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))

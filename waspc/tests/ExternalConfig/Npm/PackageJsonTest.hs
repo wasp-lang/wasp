@@ -51,11 +51,11 @@ spec_ExternalConfig_Npm_PackageJson = do
   describe "devEngines" $ do
     it "parses one package manager" $
       (P.devEngines <$> parse [trimming|{ "devEngines": { "packageManager": { "name": "pnpm", "version": "^10", "onFail": "warn" } } }|])
-        `shouldReturn` Just (P.DevEngines [P.DevEnginePackageManager "pnpm"])
+        `shouldReturn` Just (P.DevEngines [P.DevEnginePackageManager "pnpm" (Just "^10")])
 
     it "parses a list of alternatives in order" $
       (P.devEngines <$> parse [trimming|{ "devEngines": { "packageManager": [{ "name": "yarn" }, { "name": "npm" }] } }|])
-        `shouldReturn` Just (P.DevEngines [P.DevEnginePackageManager "yarn", P.DevEnginePackageManager "npm"])
+        `shouldReturn` Just (P.DevEngines [P.DevEnginePackageManager "yarn" Nothing, P.DevEnginePackageManager "npm" Nothing])
 
     it "parses devEngines without a package manager" $
       (P.devEngines <$> parse [trimming|{ "devEngines": { "runtime": { "name": "node" } } }|])

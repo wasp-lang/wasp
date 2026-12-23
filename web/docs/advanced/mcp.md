@@ -31,7 +31,7 @@ MCP requires [auth](../features/auth/overview.md) because every tool runs as a l
 Add `mcp` to your app config and declare a route for the consent page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec";
+import { app, page, route } from "wasp/spec";
 import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" };
 
 export default app({
@@ -88,7 +88,7 @@ The consent screen shows which agent is requesting access and its domain, and le
 Add `expose.mcp` to the queries and actions an agent should be able to call:
 
 ```ts title="main.wasp.ts"
-import { action, app, query } from "@wasp/spec";
+import { action, app, query } from "wasp/spec";
 import {
   createTask,
   getTasks,

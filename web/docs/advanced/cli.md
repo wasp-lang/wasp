@@ -9,15 +9,15 @@ This guide provides an overview of the Wasp CLI commands, arguments, and options
 
 ## Running Wasp commands
 
-Once you've [set up Wasp](../getting-started/quick-start.md), you can run Wasp commands through your project's [npm scripts](#npm-scripts), or through the [global Wasp CLI](#global-cli). The docs show each Wasp command both ways. Pick a tab once, and the docs remember your choice:
+Once you've [set up Wasp](../getting-started/quick-start.md), you can run Wasp commands through your project's [`package.json` scripts](#npm-scripts), or through the [global Wasp CLI](#global-cli). The docs show each Wasp command both ways. Pick a tab once, and the docs remember your choice:
 
 <WaspCommand command="wasp db migrate-dev --name init" />
 
-### npm scripts {#npm-scripts}
+### Package manager scripts {#npm-scripts}
 
 Each Wasp project has `@wasp/wasp` as a dependency, which brings the Wasp CLI.
 
-Each project also comes with npm scripts to run its Wasp CLI:
+Each project also comes with `package.json` scripts to run its Wasp CLI. With npm:
 
 | Script | Runs |
 | --- | --- |
@@ -30,11 +30,15 @@ Each project also comes with npm scripts to run its Wasp CLI:
 npm reads the arguments after the script name as its own. Use `--` to pass the rest to Wasp:
 
 `npm run wasp -- db migrate-dev --name init`
+
+pnpm and Bun run the same scripts with `pnpm run` and `bun run`, and pass the arguments on without the `--`:
+
+`pnpm run wasp db migrate-dev --name init`
 :::
 
 :::caution Don't run `npx wasp`
 
-The `wasp` package on npm is not Wasp. In a project with installed dependencies, `npx wasp` happens to run the project's Wasp, but in a fresh clone npx downloads that unrelated package instead. Use `npm run wasp --` instead.
+The `wasp` package on npm is not Wasp. In a project with installed dependencies, `npx wasp` happens to run the project's Wasp, but in a fresh clone npx downloads that unrelated package instead. Use the project's `wasp` script instead (`npm run wasp --`, `pnpm run wasp` or `bun run wasp`).
 
 :::
 
@@ -42,13 +46,15 @@ The `wasp` package on npm is not Wasp. In a project with installed dependencies,
 
 The global Wasp CLI is optional. Install it if you prefer typing `wasp <command>` directly, from any directory:
 
-<PackageManagerCommand npm="npm i -g @wasp/cli@latest" />
+```sh
+npm i -g @wasp/cli@latest
+```
 
 Inside a project, the global CLI hands each command over to the project's own Wasp, so it always runs the `@wasp/wasp` version from your `package.json`.
 
 Outside of a project, there's no project Wasp to hand the command over to, so the global CLI runs it with its own version. For example, `wasp new` creates projects on the global CLI's version. Update the global CLI at any time to run these commands with the latest Wasp.
 
-To run a command outside of a project without installing the global CLI, run it through npx with the latest version, e.g. creating a new project:
+To run a command outside of a project without installing the global CLI, run the latest version with your package manager, e.g. creating a new project:
 
 <PackageManagerCommand npm="npx @wasp/cli@latest new" />
 
@@ -74,6 +80,8 @@ COMMANDS
            Available starter templates are: basic, minimal, saas.
         --no-install
            Skips installing the project's dependencies.
+        --package-manager <name>
+           Package manager of the new project: npm, pnpm, bun. Defaults to the one that ran Wasp.
 
     help                  Prints this help message.
     version               Prints current version of CLI.
@@ -182,12 +190,14 @@ To run your new app, do:
 Check the README.md for additional guidance!
 ```
 
-`wasp new` automatically runs `npm install` for you, which also installs Wasp itself through the `@wasp/wasp` package. Pass `--no-install` to skip it.
+- `wasp new` sets the project up for the package manager that ran it, e.g. pnpm for `pnpm dlx @wasp/cli@latest new MyFirstProject`, and for npm otherwise. To choose another one, pass `--package-manager` with `npm`, `pnpm`, or `bun`, e.g. `wasp new MyFirstProject --package-manager pnpm`. Read more in [Package managers](./dependencies.md#package-managers).
+
+- `wasp new` automatically installs the project's dependencies for you, which also installs Wasp itself through the `@wasp/wasp` package. Pass `--no-install` to skip it.
 
 ### Project Commands
 
 - `wasp dev` launches the Wasp app in development mode. It watches for any changes to files in `src/` and in the root of your project (e.g. `main.wasp.ts` and `schema.prisma`) to automatically reflect in the browser. It also shows messages from the web app, the server, and any database it started on stdout/stderr. By default, the client runs on port 3000 and the server on 3001, and if those are taken Wasp picks the next free ones. Wasp prints the client and server URLs when it starts your app. Use `--client-port <port>` and `--server-port <port>` to choose the ports yourself. If your app needs to be reachable at a different URL (e.g. from other devices on your network, or through an HTTPS tunnel), use `--client-url <url>` and `--server-url <url>`. Wasp passes these URLs to both the client and the server, so API requests, CORS, and OAuth redirects all use the same addresses. The URLs don't change the ports Wasp runs on, so a tunnel or a proxy can forward a different public address to them. Wasp prints both the custom URL and the local one when it starts your app. It starts the development database if needed and accepts `--db-port <port>`, `--db-image <image>`, and `--db-volume-mount-path <path>`. See [development database behavior and options](../features/data/databases.md#using-the-dev-database-provided-by-wasp). `wasp start` is a deprecated alias for this command.
-- `wasp clean` removes all generated code, `node_modules/`, and other cached artifacts. If using SQLite, it also deletes the SQLite database. Run `npm install` afterwards to reinstall the dependencies. Think of this as the Wasp version of the classic "turn it off and on again" solution.
+- `wasp clean` removes all generated code, `node_modules/`, and other cached artifacts. If using SQLite, it also deletes the SQLite database. Install the dependencies again afterwards. Think of this as the Wasp version of the classic "turn it off and on again" solution.
 
 ```
 
@@ -277,7 +287,7 @@ Check https://github.com/wasp-lang/wasp/releases for the list of valid versions,
 
 ```
 
-- `wasp doctor` runs a series of sanity checks on your setup and prints a report. It checks your Wasp, Node.js, and npm versions, and whether Docker is installed and running. It's a good first stop when something isn't working, and the output is handy to include in bug reports.
+- `wasp doctor` runs a series of sanity checks on your setup and prints a report. It checks your Wasp and Node.js versions, the version of the package manager Wasp would use (your project's, or outside of a project the one that ran Wasp), and whether Docker is installed and running. It's a good first stop when something isn't working, and the output is handy to include in bug reports.
 
 ```
 

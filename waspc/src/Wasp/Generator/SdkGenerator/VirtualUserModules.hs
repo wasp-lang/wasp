@@ -193,6 +193,7 @@ mkVirtualUserModulePluginData extImportToImportJson virtualUserModule =
       "importJson" .= extImportToImportJson virtualUserModule.extImport
     ]
 
+-- | Maps the ID of each virtual user module to the path of the user's module.
 mkVirtualUserModulePathMap :: (EI.ExtImport -> JsImport) -> [VirtualUserModule] -> Aeson.Value
 mkVirtualUserModulePathMap extImportToJsImport virtualUserModules =
   object

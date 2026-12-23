@@ -9,6 +9,7 @@ import Util.Prisma qualified as Util
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.ExternalConfig.Npm.PackageJson qualified as Npm.PackageJson
+import Wasp.Node.PackageManager (npmPackageManager)
 import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Psl.Ast.Schema qualified as Psl.Schema
 
@@ -36,6 +37,7 @@ basicAppSpec =
       AS.waspProjectDir = systemSPRoot SP.</> [SP.reldir|test/|],
       AS.userPackageJson = makeEmptyPackageJson "testApp",
       AS.waspPackageJson = makeEmptyPackageJson "@wasp/wasp",
+      AS.packageManager = npmPackageManager,
       AS.buildType = BuildType.Development,
       AS.migrationsDir = Nothing,
       AS.devEnvVarsClient = [],

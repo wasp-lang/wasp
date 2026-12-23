@@ -19,9 +19,14 @@
   "funding": "https://github.com/wasp-lang/wasp?sponsor=1",
   "license": "MIT",
   "exports": {
+    "./package.json": "./package.json",
     ".": {
       "types": "./dist/index.d.mts",
       "default": "./dist/index.mjs"
+    },
+    "./node/sdk": {
+      "types": "./dist/sdk.d.mts",
+      "default": "./dist/sdk.mjs"
     }
   },
   "files": [
@@ -51,7 +56,8 @@
     "zod": "^4.6.7"
   },
   "dependencies": {
-    "@wasp/auth": "workspace:*"
+    "@wasp/auth": "workspace:*",
+    "get-tsconfig": "^4.14.3"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.2",

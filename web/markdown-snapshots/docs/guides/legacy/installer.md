@@ -62,7 +62,7 @@ Since Wasp 0.27, the npm Wasp CLI (`@wasp/cli`) and the installer don't check fo
 type -a wasp
 ```
 
-A `wasp` in `~/.local/bin` is the installer's. [Migrate off the legacy installer](#migrate) to remove it. Inside a project, `npm run wasp` always runs the project's own Wasp.
+A `wasp` in `~/.local/bin` is the installer's. [Migrate off the legacy installer](#migrate) to remove it. Inside a project, the project's `wasp` script (e.g. `npm run wasp`) always runs the project's own Wasp.
 
 ## Troubleshooting
 

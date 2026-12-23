@@ -1,0 +1,9 @@
+{
+  "name": "wasp-package-api-docs",
+  "type": "module",
+  "description": "The package your project depends on to use Wasp.",
+  "private": true,
+  "devDependencies": {
+    "@wasp/client": "workspace:*"
+  }
+}

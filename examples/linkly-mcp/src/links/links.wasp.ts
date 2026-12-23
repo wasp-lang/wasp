@@ -1,4 +1,4 @@
-import { action, page, query, route, type Spec } from "@wasp/spec";
+import { action, page, query, route, type Spec } from "wasp/spec";
 import { describeDeleteLink } from "./describeDeleteLink" with { type: "ref" };
 import {
   createLink,

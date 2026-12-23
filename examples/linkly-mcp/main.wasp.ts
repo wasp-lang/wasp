@@ -1,4 +1,4 @@
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 import { analyticsSpec } from "./src/analytics/analytics.wasp";
 import { appSpec } from "./src/app/app.wasp";
 import { Layout } from "./src/app/Layout" with { type: "ref" };

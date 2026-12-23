@@ -3,7 +3,7 @@ import { createContext, useState, useEffect, type Context, type ReactNode } from
 import { io, type Socket } from 'socket.io-client'
 import { apiEventsEmitter } from '@wasp/client'
 
-import { getSessionId } from '../../api/index.js'
+import { getSessionId } from '../api/index.js'
 import { config } from '../index.js'
 
 import type { ClientToServerEvents, ServerToClientEvents } from '../../server/webSocket/index.js';

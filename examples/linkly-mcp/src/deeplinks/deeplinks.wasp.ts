@@ -1,4 +1,4 @@
-import { page, query, route, type Spec } from "@wasp/spec";
+import { page, query, route, type Spec } from "wasp/spec";
 import { getDashboardUrl } from "./dashboardUrl" with { type: "ref" };
 import {
   DashboardUrlInput,

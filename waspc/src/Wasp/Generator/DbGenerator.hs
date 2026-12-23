@@ -11,7 +11,7 @@ import Data.Aeson (object, (.=))
 import Data.List (find)
 import Data.Maybe (maybeToList)
 import Data.Text qualified as T
-import StrongPath (Abs, Dir, File, Path', Rel, (</>))
+import StrongPath (Abs, Dir, File, Path', (</>))
 import Wasp.AppSpec (AppSpec, getEntities)
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App qualified as AS.App
@@ -34,8 +34,8 @@ import Wasp.Generator.DbGenerator.Common
     dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir,
     dbSchemaFileInDbTemplatesDir,
     dbSchemaFileInGeneratedAppDir,
-    dbSchemaFileInNodeModulesDir,
     dbTemplatesDirInTemplatesDir,
+    findGeneratedPrismaClientSchemaFile,
   )
 import Wasp.Generator.DbGenerator.Mcp qualified as DbMcp
 import Wasp.Generator.DbGenerator.Operations qualified as DbOps
@@ -233,25 +233,23 @@ warnIfProjectDoesNotMatchDb writeOutput envVars generatedAppDir = do
 
 generatePrismaClient :: WriteOutput -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> IO (Maybe GeneratorError)
 generatePrismaClient writeOutput spec generatedAppDir = do
-  isGeneratedPrismaClientValid <- and <$> sequence [isCurrentSchemaUpToDate, isNodeModulesSchemaSameAsProjectSchema]
+  isGeneratedPrismaClientValid <- and <$> sequence [isCurrentSchemaUpToDate, isGeneratedClientSchemaSameAsProjectSchema]
   if not isGeneratedPrismaClientValid
     then generatePrismaClientIfEntitiesExist
     else return Nothing
   where
     isCurrentSchemaUpToDate :: IO Bool
     isCurrentSchemaUpToDate =
-      checksumFileExistsAndMatchesSchema
-        generatedAppDir
-        Wasp.Generator.DbGenerator.Common.dbSchemaFileInGeneratedAppDir
+      checksumFileExistsAndMatchesSchema generatedAppDir $
+        generatedAppDir </> Wasp.Generator.DbGenerator.Common.dbSchemaFileInGeneratedAppDir
 
     -- If the generated client's schema doesn't match the current Wasp schema.prisma,
     -- we should regenerate the client.
     -- This can happen if the user runs `npx prisma generate` manually.
-    isNodeModulesSchemaSameAsProjectSchema :: IO Bool
-    isNodeModulesSchemaSameAsProjectSchema =
-      checksumFileExistsAndMatchesSchema
-        generatedAppDir
-        Wasp.Generator.DbGenerator.Common.dbSchemaFileInNodeModulesDir
+    isGeneratedClientSchemaSameAsProjectSchema :: IO Bool
+    isGeneratedClientSchemaSameAsProjectSchema =
+      Wasp.Generator.DbGenerator.Common.findGeneratedPrismaClientSchemaFile generatedAppDir
+        >>= maybe (return False) (checksumFileExistsAndMatchesSchema generatedAppDir)
 
     generatePrismaClientIfEntitiesExist :: IO (Maybe GeneratorError)
     generatePrismaClientIfEntitiesExist
@@ -263,15 +261,14 @@ generatePrismaClient writeOutput spec generatedAppDir = do
 
 checksumFileExistsAndMatchesSchema ::
   Path' Abs (Dir GeneratedAppDir) ->
-  Path' (Rel GeneratedAppDir) (File PrismaDbSchema) ->
+  Path' Abs (File PrismaDbSchema) ->
   IO Bool
-checksumFileExistsAndMatchesSchema generatedAppDir schemaFileInProjectDir =
+checksumFileExistsAndMatchesSchema generatedAppDir dbSchemaFileAbs =
   ifM
     (IOUtil.doesFileExist checksumFileAbs)
     (checksumFileMatchesSchema dbSchemaFileAbs checksumFileAbs)
     (return False)
   where
-    dbSchemaFileAbs = generatedAppDir </> schemaFileInProjectDir
     checksumFileAbs = generatedAppDir </> Wasp.Generator.DbGenerator.Common.dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir
 
 checksumFileMatchesSchema :: (Wasp.Generator.DbGenerator.Common.DbSchemaChecksumFile f) => Path' Abs (File Wasp.Generator.DbGenerator.Common.PrismaDbSchema) -> Path' Abs (File f) -> IO Bool

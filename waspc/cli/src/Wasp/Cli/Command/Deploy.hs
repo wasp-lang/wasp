@@ -14,7 +14,7 @@ import Wasp.Project.Deployment qualified
 
 deploy :: [String] -> Command ()
 deploy cmdArgs = do
-  ValidNodeAndProjectPackageManager <- require
+  ValidNodeAndProjectPackageManager _ <- require
   InWaspProject waspProjectDir <- require
   WaspNpmPackageAvailable <- require
   deployResult <- liftIO $ do

@@ -6,7 +6,12 @@ where
 import Control.Monad (unless, when)
 import Control.Monad.Except (ExceptT (ExceptT), runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
+import Data.Text qualified as T
+import Data.Text.IO qualified as T.IO
 import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
+import StrongPath qualified as SP
+import System.Directory qualified as SD
+import System.FilePath qualified as FP
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Compile (compileIOWithOptions, reportErrorsThenWarnings)
 import Wasp.Cli.Command.Message (runTaskC)
@@ -15,10 +20,13 @@ import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectP
 import Wasp.Cli.Command.Require.WaspNpmPackageAvailable (WaspNpmPackageAvailable (WaspNpmPackageAvailable))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevWaspNpmPackages (isDevWaspCli, prepareDevWaspNpmPackagesForDockerBuild)
+import Wasp.Cli.PnpmWorkspaceFile (pnpmWorkspaceFileName)
+import Wasp.Cli.PnpmWorkspaceFile qualified as PnpmWorkspaceFile
 import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.Setup (allSetupGoals)
+import Wasp.Node.PackageManager (PackageManager (..), pnpmPackageManager)
 import Wasp.Project (compileResultWarningsAndErrors)
 import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common
@@ -26,13 +34,12 @@ import Wasp.Project.Common
     CompileWarning,
     WaspProjectDir,
     generatedAppDirInWaspProjectDir,
-    packageLockJsonInWaspProjectDir,
     srcDirInWaspProjectDir,
     srcTsConfig,
     tsConfigPaths,
     userPackageJsonInWaspProjectDir,
   )
-import Wasp.Util.IO (copyDirectory, copyFile, doesDirectoryExist, removeDirectory)
+import Wasp.Util.IO (copyDirectory, copyFile, doesDirectoryExist, doesFileExist, removeDirectory)
 
 -- | Builds Wasp project that the current working directory is part of.
 -- Does all the steps, from analysis to generation, and at the end writes generated code
@@ -45,7 +52,7 @@ build :: Command ()
 build = ProjectLock.acquireExclusive $ do
   InWaspProject waspProjectDir <- require
   WaspNpmPackageAvailable <- require
-  ValidNodeAndProjectPackageManager <- require
+  ValidNodeAndProjectPackageManager packageManager <- require
 
   let buildDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
@@ -69,11 +76,11 @@ build = ProjectLock.acquireExclusive $ do
         $ CommandError "Building of wasp project failed"
         $ show (length errors) ++ " errors found."
 
-      liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
+      liftIO (prepareFilesNecessaryForDockerBuild packageManager waspProjectDir buildDir) >>= \case
         Left err -> throwError $ CommandError "Failed to prepare files necessary for docker build" err
         Right () -> return ()
   where
-    prepareFilesNecessaryForDockerBuild waspProjectDir buildDir = runExceptT $ do
+    prepareFilesNecessaryForDockerBuild packageManager waspProjectDir buildDir = runExceptT $ do
       let srcTsConfigPath = tsConfigPaths.srcTsConfig
 
       -- Until we implement the solution described in https://github.com/wasp-lang/wasp/issues/1769,
@@ -91,7 +98,6 @@ build = ProjectLock.acquireExclusive $ do
           (buildDir </> castRel srcDirInWaspProjectDir)
 
       let packageJsonInBuildDir = buildDir </> castRel userPackageJsonInWaspProjectDir
-      let packageLockJsonInBuildDir = buildDir </> castRel packageLockJsonInWaspProjectDir
       let tsconfigJsonInBuildDir = buildDir </> castRel srcTsConfigPath
 
       liftIO $
@@ -99,10 +105,8 @@ build = ProjectLock.acquireExclusive $ do
           (waspProjectDir </> userPackageJsonInWaspProjectDir)
           packageJsonInBuildDir
 
-      liftIO $
-        copyFile
-          (waspProjectDir </> packageLockJsonInWaspProjectDir)
-          packageLockJsonInBuildDir
+      liftIO $ mapM_ (copyLockfileIfExists waspProjectDir buildDir) packageManager.lockfiles
+      when (packageManager == pnpmPackageManager) $ liftIO $ writePnpmWorkspaceFile waspProjectDir buildDir
 
       -- We need the main tsconfig.json file since the built server's TS config
       -- extends from it.
@@ -112,7 +116,34 @@ build = ProjectLock.acquireExclusive $ do
           tsconfigJsonInBuildDir
 
       isDev <- liftIO isDevWaspCli
-      when isDev $ ExceptT $ prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir
+      when isDev
+        $ ExceptT
+        $ prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir packageJsonInBuildDir packageManager
+
+    -- A project in a workspace has no lockfile of its own, its workspace root
+    -- does. The Dockerfile then installs without one.
+    copyLockfileIfExists waspProjectDir buildDir lockfile = do
+      let lockfileInProjectDir = waspProjectDir </> castRel lockfile
+      doesLockfileExist <- doesFileExist lockfileInProjectDir
+      when doesLockfileExist $ copyFile lockfileInProjectDir (buildDir </> castRel lockfile)
+
+    -- pnpm's settings, like the overrides and which packages may run install
+    -- scripts. A project in a workspace takes them from its workspace root,
+    -- without the root's list of workspace packages.
+    writePnpmWorkspaceFile waspProjectDir buildDir =
+      findInDirOrItsAncestors pnpmWorkspaceFileName (SP.fromAbsDir waspProjectDir) >>= \case
+        Nothing -> return ()
+        Just pnpmWorkspaceFile -> do
+          settings <- PnpmWorkspaceFile.removeTopLevelKey "packages" . T.unpack <$> T.IO.readFile pnpmWorkspaceFile
+          writeFile (SP.fromAbsDir buildDir FP.</> pnpmWorkspaceFileName) settings
+
+    findInDirOrItsAncestors fileName dir = do
+      let file = dir FP.</> fileName
+      let parentDir = FP.takeDirectory dir
+      doesFileExistInDir <- SD.doesFileExist file
+      if doesFileExistInDir
+        then return $ Just file
+        else if parentDir == dir then return Nothing else findInDirOrItsAncestors fileName parentDir
 
 buildIO ::
   Console ->

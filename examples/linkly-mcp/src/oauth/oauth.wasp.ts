@@ -1,4 +1,4 @@
-import { page, route, type Spec } from "@wasp/spec";
+import { page, route, type Spec } from "wasp/spec";
 import { ConnectionsPage } from "./ui/ConnectionsPage" with { type: "ref" };
 import { ConsentPage } from "./ui/ConsentPage" with { type: "ref" };
 

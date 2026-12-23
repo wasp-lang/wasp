@@ -10,6 +10,7 @@ import ShellCommands
     createTestWaspProject,
     inTestWaspProjectDir,
     replaceMainWaspTsFile,
+    useDevWaspNpmPackages,
     waspCliCompile,
     writeToFile,
   )
@@ -48,11 +49,10 @@ vitestTest =
     ]
   where
     -- A user installs \@wasp/test-utils from npm. The dev one isn't there, so
-    -- the project lists its tarball, which `wasp new` put into the project
-    -- (see "Wasp.Cli.DevWaspNpmPackages").
+    -- the project lists it and we point it at its tarball.
     addDevWaspTestUtilsPackage :: ShellCommandBuilder WaspProjectContext ShellCommand
     addDevWaspTestUtilsPackage =
-      return "npm pkg set 'devDependencies.@wasp/test-utils=file:./.wasp-dev-test-utils.tgz'"
+      ("npm pkg set 'devDependencies.@wasp/test-utils=*' && " ++) <$> useDevWaspNpmPackages
 
     installTestingLibraries :: ShellCommandBuilder WaspProjectContext ShellCommand
     installTestingLibraries = return "npm install -D vitest jsdom @testing-library/react msw"
@@ -65,7 +65,7 @@ vitestTest =
     mainWaspTs :: T.Text
     mainWaspTs =
       [trimming|
-        import { app, page, query, route } from "@wasp/spec";
+        import { app, page, query, route } from "wasp/spec";
         import { MainPage } from "./src/MainPage" with { type: "ref" };
         import { getTasks } from "./src/queries" with { type: "ref" };
 
@@ -142,7 +142,7 @@ vitestTest =
       [trimming|
         import { waspTestConfig } from "@wasp/test-utils/config";
         import { defineConfig } from "vitest/config";
-        import { wasp } from "wasp/client/vite";
+        import { wasp } from "@wasp/wasp/vite";
 
         export default defineConfig({
           plugins: [wasp()],

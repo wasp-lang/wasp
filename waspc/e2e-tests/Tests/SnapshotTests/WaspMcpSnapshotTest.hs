@@ -44,7 +44,7 @@ waspMcpSnapshotTest =
     mainWaspTs :: T.Text
     mainWaspTs =
       [trimming|
-        import { action, app, page, query, route } from "@wasp/spec";
+        import { action, app, page, query, route } from "wasp/spec";
         import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" };
         import { ConnectionsPage } from "./src/mcp/ConnectionsPage" with { type: "ref" };
         import { ConfirmPage } from "./src/mcp/ConfirmPage" with { type: "ref" };

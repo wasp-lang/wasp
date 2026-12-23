@@ -1,4 +1,4 @@
-import { page, route, type Spec } from "@wasp/spec";
+import { page, route, type Spec } from "wasp/spec";
 import { ConsentPage } from "./ConsentPage" with { type: "ref" };
 
 export const mcpConfig = {

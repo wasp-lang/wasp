@@ -1,7 +1,7 @@
 {{={= =}=}}
 import type { McpAppCall } from '@wasp/mcp'
 import { createMcpComponents, createMcpHooks } from '@wasp/mcp/browser'
-import { api, handleApiError } from '../../api/index.js'
+import { api, handleApiError } from '../api/index.js'
 import { config } from '../config.js'
 
 // PUBLIC API

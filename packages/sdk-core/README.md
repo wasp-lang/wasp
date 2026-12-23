@@ -13,6 +13,7 @@ This package is a part of [Wasp](https://wasp.sh/) and comes with `@wasp/wasp`, 
 Entry points:
 
 - `@wasp/sdk-core`
+- `@wasp/sdk-core/node/sdk`
 
 Read more about the naming convention for exports in the parent [README](../README.md#exports-naming-convention).
 

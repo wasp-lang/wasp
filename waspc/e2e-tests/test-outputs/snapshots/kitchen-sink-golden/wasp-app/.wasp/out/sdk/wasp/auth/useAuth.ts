@@ -1,7 +1,7 @@
 import { deserialize } from '../core/serialization/index.js'
 import { buildAndRegisterQuery, useQuery } from '@wasp/client'
 import type { QueryFunction, Query  } from '@wasp/sdk-core'
-import { api, handleApiError } from '../api/index.js'
+import { api, handleApiError } from '../client/api/index.js'
 import { HttpMethod } from '../client/index.js'
 import type { AuthUser, AuthUserData } from './user.js'
 import { makeAuthUserIfPossible } from './user.js'

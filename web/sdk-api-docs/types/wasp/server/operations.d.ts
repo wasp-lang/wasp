@@ -69,7 +69,7 @@ import type { McpCallContext } from "./mcp";
  * With the Query `getFoo` declared like this:
  *
  * ```ts
- * import { app, query } from "@wasp/spec";
+ * import { app, query } from "wasp/spec";
  * import { getFoo } from "./src/queries" with { type: "ref" };
  *
  * export default app({

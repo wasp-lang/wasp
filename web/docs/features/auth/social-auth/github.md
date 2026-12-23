@@ -44,7 +44,7 @@ Enabling GitHub Authentication comes down to a series of steps:
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 
 export default app({
   name: "myApp",
@@ -121,7 +121,7 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec";
+import { app, page, route } from "wasp/spec";
 import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
@@ -150,7 +150,7 @@ To see how to protect specific pages (i.e., hide them from non-authenticated use
 Add `gitHub: {}` to the `auth.methods` object to use it with default settings.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 
 export default app({
   name: "myApp",
@@ -226,7 +226,7 @@ By default, you only receive the data from the `/user` endpoint. To also get the
    ```
 
    ```ts title="main.wasp.ts"
-   import { app } from "@wasp/spec";
+   import { app } from "wasp/spec";
    import { getConfig } from "./src/auth/github" with { type: "ref" };
 
    export default app({
@@ -255,7 +255,7 @@ Wasp lets you access this data inside the `userSignupFields` getters.
 For example, the User entity can include a `displayName` field which you can set based on the details received from the provider:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 import { userSignupFields } from "./src/auth/github" with { type: "ref" };
 
 export default app({

@@ -128,8 +128,8 @@ function resolveTraceDeps(traceDeps: string[]): TraceSelection {
 }
 
 /**
- * `production/` has no `node_modules/.bin`, because `npm install` never ran in
- * it. `npm rebuild` links the traced packages' bins, so production scripts can
+ * `production/` has no `node_modules/.bin`, because no install ever ran in it.
+ * `npm rebuild` links the traced packages' bins, so production scripts can
  * call them (e.g. `prisma`).
  */
 async function linkPackageBins(): Promise<void> {

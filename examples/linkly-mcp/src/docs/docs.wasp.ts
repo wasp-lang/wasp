@@ -1,4 +1,4 @@
-import { page, query, route, type Spec } from "@wasp/spec";
+import { page, query, route, type Spec } from "wasp/spec";
 import { DOCS } from "./content";
 import { readDoc, searchDocs } from "./operations" with { type: "ref" };
 import {

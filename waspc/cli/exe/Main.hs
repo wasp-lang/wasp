@@ -30,23 +30,21 @@ import Wasp.Cli.Command.Dev (dev)
 import Wasp.Cli.Command.Dockerfile (printDockerfile)
 import Wasp.Cli.Command.Doctor (doctor)
 import Wasp.Cli.Command.Install (install)
-import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteLineC, cliWriteRawOutputC)
+import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteLineC)
 import Wasp.Cli.Command.News (news)
 import Wasp.Cli.Command.Show (showCommand)
 import Wasp.Cli.Command.Studio (studio)
 import Wasp.Cli.Command.Telemetry qualified as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
+import Wasp.Cli.Command.Version (printVersion)
 import Wasp.Cli.Console (newConsoleViaShell)
 import Wasp.Cli.Shell (Shell, newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Message qualified as Msg
-import Wasp.NpmPackageNames (waspNpmPackageName)
-import Wasp.Util (indent)
+import Wasp.Node.PackageManager (PackageManager (..), supportedPackageManagers)
 import Wasp.Util.IO.Process (OutputStream (..))
-import Wasp.Util.InstallMethod (getGlobalInstallationCommand, getProjectInstallationCommand, legacyVersionsNote)
 import Wasp.Util.TextStyle qualified as TextStyle
-import Wasp.Version (getWaspCliNpmPackageVersion)
 
 main :: IO ()
 main = withUtf8 $ do
@@ -178,6 +176,8 @@ printUsage =
               "           Available starter templates are: " <> intercalate ", " (map show availableStarterTemplates) <> ".",
               "        --no-install",
               "           Skips installing the project's dependencies.",
+              "        --package-manager <name>",
+              "           Package manager of the new project: " <> intercalate ", " ((.executableName) <$> supportedPackageManagers) <> ". Defaults to the one that ran Wasp.",
               "",
         cmd   "    help                  Prints this help message.",
         cmd   "    version               Prints current version of CLI.",
@@ -221,22 +221,6 @@ printUsage =
         TextStyle.applyStyles [TextStyle.Cyan]    "Newsletter:" ++ " https://wasp.sh/#signup"
       ]
 {- ORMOLU_ENABLE -}
-
-printVersion :: Command ()
-printVersion = do
-  liftIO getWaspCliNpmPackageVersion >>= cliWriteLineC . show
-  cliWriteRawOutputC Stderr . (++ "\n") $
-    unlines
-      [ "",
-        "Each project runs the Wasp version of its `" ++ waspNpmPackageName ++ "` dependency. To switch a project to Wasp x.y.z, run this in the project directory:",
-        indent 2 $ getProjectInstallationCommand "x.y.z",
-        "",
-        "To instead install the latest Wasp CLI globally, run:",
-        indent 2 $ getGlobalInstallationCommand Nothing,
-        legacyVersionsNote,
-        "",
-        "Check https://github.com/wasp-lang/wasp/releases for the list of valid versions, including the latest one."
-      ]
 
 -- TODO: maybe extract to a separate module, e.g. DbCli.hs?
 dbCli :: [String] -> Command ()

@@ -19,7 +19,7 @@ This project uses the Wasp framework.
 ### Running Wasp
 
 - Prefer using `package.json` scripts.
-- Prefer `npm run wasp --` over `npx wasp`. In a fresh clone, `npx wasp` downloads an unrelated npm package named `wasp`.
+- Run Wasp with `npm run wasp -- <command>`. Don't run `wasp` with a package runner like `npx`. In a fresh clone, that downloads an unrelated package named `wasp`.
 
 ### Fresh checkout
 

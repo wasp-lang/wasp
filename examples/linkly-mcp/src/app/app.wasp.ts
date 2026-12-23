@@ -1,4 +1,4 @@
-import { page, route, type Spec } from "@wasp/spec";
+import { page, route, type Spec } from "wasp/spec";
 import { LoginPage, SignupPage } from "./AuthPages" with { type: "ref" };
 import { HomePage } from "./HomePage" with { type: "ref" };
 
