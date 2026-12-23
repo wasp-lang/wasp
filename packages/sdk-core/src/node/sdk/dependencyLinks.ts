@@ -53,20 +53,24 @@ export function linkWaspDependencies({
   for (const appPartPackageName of getRequiredPeerDependencyNames(
     readPackageJson(waspPackageDir),
   )) {
-    const appPartPackageDir = findPackageDir(
+    const appPartPackageDir = findRequiredPackageDir(
       appPartPackageName,
       waspPackageDir,
       linksDir,
     );
-    if (appPartPackageDir === undefined) {
-      throw new Error(
-        `Couldn't find ${appPartPackageName}, which comes with @wasp/wasp. Install your project's dependencies again.`,
-      );
-    }
     packageDirByName.set(appPartPackageName, appPartPackageDir);
 
-    for (const dependencyName of getDependencyNames(
-      readPackageJson(appPartPackageDir),
+    const appPartPackageJson = readPackageJson(appPartPackageDir);
+    for (const dependencyName of getRequiredDependencyNames(
+      appPartPackageJson,
+    )) {
+      packageDirByName.set(
+        dependencyName,
+        findRequiredPackageDir(dependencyName, appPartPackageDir, linksDir),
+      );
+    }
+    for (const dependencyName of getOptionalPeerDependencyNames(
+      appPartPackageJson,
     )) {
       const dependencyDir = findPackageDir(
         dependencyName,
@@ -127,17 +131,44 @@ export function getImportedPackageName(
     : `${scopeOrName}/${nameInScope}`;
 }
 
+function getRequiredDependencyNames(packageJson: PackageJson): string[] {
+  return [
+    ...Object.keys(packageJson.dependencies ?? {}),
+    ...getRequiredPeerDependencyNames(packageJson),
+  ];
+}
+
 function getRequiredPeerDependencyNames(packageJson: PackageJson): string[] {
   return Object.keys(packageJson.peerDependencies ?? {}).filter(
-    (name) => packageJson.peerDependenciesMeta?.[name]?.optional !== true,
+    (name) => !isOptionalPeerDependency(packageJson, name),
   );
 }
 
-function getDependencyNames(packageJson: PackageJson): string[] {
-  return [
-    ...Object.keys(packageJson.dependencies ?? {}),
-    ...Object.keys(packageJson.peerDependencies ?? {}),
-  ];
+function getOptionalPeerDependencyNames(packageJson: PackageJson): string[] {
+  return Object.keys(packageJson.peerDependencies ?? {}).filter((name) =>
+    isOptionalPeerDependency(packageJson, name),
+  );
+}
+
+function isOptionalPeerDependency(
+  packageJson: PackageJson,
+  name: string,
+): boolean {
+  return packageJson.peerDependenciesMeta?.[name]?.optional === true;
+}
+
+function findRequiredPackageDir(
+  packageName: string,
+  fromDir: string,
+  linksDir: string,
+): string {
+  const packageDir = findPackageDir(packageName, fromDir, linksDir);
+  if (packageDir === undefined) {
+    throw new Error(
+      `Couldn't find ${packageName}, which comes with @wasp/wasp. Install your project's dependencies again.`,
+    );
+  }
+  return packageDir;
 }
 
 /**
