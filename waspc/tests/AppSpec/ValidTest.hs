@@ -31,7 +31,7 @@ import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
 import Wasp.Psl.Ast.Model qualified as Psl.Model
 import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.SemanticVersion qualified as SV
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 import Wasp.Valid qualified as Valid
 import Wasp.Version qualified as WV
 
@@ -44,7 +44,7 @@ spec_AppSpecValid = do
       it "returns an error if there is no 'app' declaration." $ do
         ASV.validateAppSpec (basicAppSpec {AS.decls = []})
           `shouldBe` [ Valid.GenericValidationError
-                         "You are missing an 'app' declaration in your Wasp app."
+                         ("You are missing an " ++ styleCode "app" ++ " declaration in your Wasp app.")
                      ]
       it "returns an error if there are 2 'app' declarations." $ do
         ASV.validateAppSpec
@@ -56,7 +56,7 @@ spec_AppSpecValid = do
               }
           )
           `shouldBe` [ Valid.GenericValidationError
-                         "You have more than one 'app' declaration in your Wasp app. You have 2."
+                         ("You have more than one " ++ styleCode "app" ++ " declaration in your Wasp app. You have 2.")
                      ]
 
     describe "'waspVersion' validation" $ do
@@ -99,12 +99,12 @@ spec_AppSpecValid = do
             `shouldBe` [ Valid.GenericValidationError $
                            unlines
                              [ "Your Wasp version does not match the app's requirements.",
-                               "You are running Wasp " ++ show WV.waspVersion ++ ".",
-                               "This app requires Wasp ^" ++ show incompatibleWaspVersion ++ ".",
+                               "You are running Wasp " ++ styleLiteral (show WV.waspVersion) ++ ".",
+                               "This app requires Wasp " ++ styleLiteral ("^" ++ show incompatibleWaspVersion) ++ ".",
                                "To install a specific version of Wasp, do:",
-                               "  npm i -g @wasp/cli@x.y.z",
+                               "  " ++ styleLiteral "npm i -g @wasp/cli@x.y.z",
                                "where x.y.z is your desired version.",
-                               "Wasp versions before 0.27 are published under \"@wasp.sh/wasp-cli\" instead.",
+                               "Wasp versions before 0.27 are published under " ++ styleLiteral "@wasp.sh/wasp-cli" ++ " instead.",
                                "Check " ++ styleLiteral "https://github.com/wasp-lang/wasp/releases" ++ " for the list of valid versions."
                              ]
                        ]
@@ -321,12 +321,12 @@ spec_AppSpecValid = do
         it "returns an error if app.auth is set and user entity without an ID field" $ do
           ASV.validateAppSpec (makeSpec (Just validAppAuth) invalidUserEntityWithoutIdField)
             `shouldBe` [ Valid.GenericValidationError
-                           "Entity 'User' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute)"
+                           ("Entity " ++ styleLiteral "User" ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute)")
                        ]
         it "returns an error if app.auth is set and user entity with an ID field that is missing the default attr" $ do
           ASV.validateAppSpec (makeSpec (Just validAppAuth) invalidUserEntityWithoutDefaultAttr)
             `shouldBe` [ Valid.GenericValidationError
-                           "Entity 'User' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute) with a default value"
+                           ("Entity " ++ styleLiteral "User" ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute) with a default value")
                        ]
 
       describe "should validate email sender setup." $ do
@@ -482,12 +482,12 @@ spec_AppSpecValid = do
       it "returns an error when an action lists the same entity more than once" $ do
         ASV.validateAppSpec (makeSpecWithDecls [makeActionDeclWithEntities "myAction" ["Task", "User", "Task"]])
           `shouldBe` [ Valid.GenericValidationError
-                         "The action 'myAction' lists the same entity more than once in its 'entities' list: \"Task\". Please remove the duplicate entity references."
+                         ("The action " ++ styleLiteral "myAction" ++ " lists the same entity more than once in its " ++ styleCode "entities" ++ " list: " ++ styleLiteral "Task" ++ ". Please remove the duplicate entity references.")
                      ]
       it "returns an error when a query lists the same entity more than once" $ do
         ASV.validateAppSpec (makeSpecWithDecls [makeQueryDeclWithEntities "myQuery" ["Task", "Task"]])
           `shouldBe` [ Valid.GenericValidationError
-                         "The query 'myQuery' lists the same entity more than once in its 'entities' list: \"Task\". Please remove the duplicate entity references."
+                         ("The query " ++ styleLiteral "myQuery" ++ " lists the same entity more than once in its " ++ styleCode "entities" ++ " list: " ++ styleLiteral "Task" ++ ". Please remove the duplicate entity references.")
                      ]
 
     describe "should validate that there's at least one 'route' declaration" $ do
@@ -496,7 +496,7 @@ spec_AppSpecValid = do
       it "returns an error if there are no 'route' declarations" $ do
         ASV.validateAppSpec (basicAppSpec {AS.decls = [basicAppDecl]})
           `shouldBe` [ Valid.GenericValidationError
-                         "You must have at least one route in your app. You can add it using the 'route' declaration."
+                         ("You must have at least one route in your app. You can add it using the " ++ styleCode "route" ++ " declaration.")
                      ]
 
     describe "prerender route validation" $ do
