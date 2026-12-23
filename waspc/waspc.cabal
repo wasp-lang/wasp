@@ -32,10 +32,12 @@ data-files:
   Cli/starters/**/*.ts
   Cli/starters/**/*.tsx
   Cli/starters/basic/.prettierignore
+  Cli/starters/package-managers/bun/bunfig.toml
+  Cli/starters/package-managers/npm/npmrc
+  Cli/starters/package-managers/pnpm/pnpm-workspace.yaml
   Cli/starters/skeleton/.waspignore
   Cli/starters/skeleton/.wasproot
   Cli/starters/skeleton/gitignore
-  Cli/starters/skeleton/npmrc
   Cli/starters/skeleton/public/favicon.ico
   Generator/templates/**/*.cjs
   Generator/templates/**/*.css
@@ -452,12 +454,11 @@ library cli-lib
     Wasp.Cli.Command.CreateNewProject.AvailableTemplates
     Wasp.Cli.Command.CreateNewProject.Common
     Wasp.Cli.Command.CreateNewProject.InstallDependencies
-    Wasp.Cli.Command.CreateNewProject.PackageManagerSetup
-    Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion
     Wasp.Cli.Command.CreateNewProject.ProjectDescription
     Wasp.Cli.Command.CreateNewProject.StarterTemplates
     Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled
     Wasp.Cli.Command.CreateNewProject.StarterTemplates.GhReleaseArchive
+    Wasp.Cli.Command.CreateNewProject.StarterTemplates.PackageManagerTemplate
     Wasp.Cli.Command.CreateNewProject.StarterTemplates.Templating
     Wasp.Cli.Command.Db
     Wasp.Cli.Command.Db.Migrate
@@ -669,6 +670,7 @@ test-suite wasp-cli-tests
     async,
     base,
     cli-lib,
+    directory,
     hspec,
     network,
     network-uri,
@@ -682,8 +684,8 @@ test-suite wasp-cli-tests
 
   other-modules:
     Paths_waspc
-    Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.ConversionTest
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
+    Wasp.Cli.Command.CreateNewProject.StarterTemplates.PackageManagerTemplateTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
     Wasp.Cli.DevWaspNpmPackagesTest

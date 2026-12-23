@@ -75,7 +75,7 @@ genDockerfile spec = do
     -- npm packages next to its package.json.
     installInputFileNames =
       lockfileNames
-        ++ (SP.fromRelFile <$> packageManager.configFiles)
+        ++ (SP.fromRelFile <$> packageManager.configFiles ++ packageManager.sharedConfigFiles)
         ++ [devTarballFilePattern | dependsOnDevWaspNpmPackages spec.userPackageJson]
 
     -- Follows the lockfile when the project has one. A project in a workspace

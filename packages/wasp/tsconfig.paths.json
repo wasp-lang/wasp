@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "paths": {
+      "@prisma/client": ["${configDir}/.wasp/out/node_modules/@prisma/client"],
       "wasp/*": ["${configDir}/.wasp/out/sdk/wasp/dist/*"],
       "wasp/spec": ["./lib/spec.d.ts"],
       "wasp/spec/internal": ["./lib/spec-internal.d.ts"]

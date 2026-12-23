@@ -3,7 +3,7 @@ module Wasp.Cli.Command.CreateNewProject.StarterTemplates
     TemplateMetadata (..),
     findTemplateByString,
     getTemplateStartingInstructions,
-    skeletonDotfiles,
+    restoreLeadingDot,
     getWaspProjectDirFromTemplateOutputDir,
   )
 where
@@ -80,9 +80,10 @@ getTemplateStartingInstructions packageManager projectDirName = \case
 findTemplateByString :: [StarterTemplate] -> String -> Maybe StarterTemplate
 findTemplateByString templates query = find ((== query) . show) templates
 
--- | Files stored without their leading dot in the skeleton template directory.
--- They are stored this way to prevent tools (e.g. npm) from stripping them
--- during packaging. Both bundled and AI template paths use this list to
--- restore the leading dot.
-skeletonDotfiles :: [String]
-skeletonDotfiles = ["gitignore", "npmrc"]
+-- | Gives the name that a template's file has in the project. Some dotfiles are
+-- stored without their leading dot, because tools (e.g. npm) would strip them
+-- during packaging.
+restoreLeadingDot :: FilePath -> FilePath
+restoreLeadingDot fileName
+  | fileName `elem` ["gitignore", "npmrc"] = "." ++ fileName
+  | otherwise = fileName

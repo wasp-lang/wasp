@@ -138,6 +138,8 @@ data WaspNpmPackageScript
   | -- | Links the packages that come with \@wasp/wasp into the generated app
     -- dir, where the generated code finds them under any package manager.
     WaspDependencyLinksScript
+  | -- | Prints a tsconfig as JSON, with everything it extends applied.
+    WaspTsConfigReaderScript
 
 -- | Runs the script from the project's \@wasp/wasp, or from the \@wasp/cli it brings.
 -- The scripts must handle `--eval` arguments, which have no script path in `process.argv`.
@@ -151,6 +153,7 @@ waspNpmPackageScriptCommand script args =
       WaspDeployScript -> importFromWaspCliNpmPackage "internal/run-deploy"
       WaspStudioScript -> importFromWaspCliNpmPackage "internal/run-studio"
       WaspDependencyLinksScript -> importFromWaspNpmPackage "internal/link-dependencies"
+      WaspTsConfigReaderScript -> importFromWaspNpmPackage "internal/read-tsconfig"
 
     importFromWaspNpmPackage :: String -> String
     importFromWaspNpmPackage exportName =

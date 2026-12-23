@@ -40,6 +40,7 @@ WORKDIR /app
 # A name with square brackets is a pattern, so Docker skips the file when the
 # project doesn't have it.
 COPY --link package.json {=& optionalInstallInputFiles =} ./
+COPY --link patche[s] ./patches/
 # Install scripts can read project files, so the full install runs again below,
 # once the code is in place. This first install fills the package manager's
 # cache, so the second one doesn't download the packages again.

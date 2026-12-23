@@ -1,6 +1,7 @@
 module Project.ExternalConfig.WaspTsConfigTest (spec_WaspTsConfig) where
 
 import Data.List (isInfixOf)
+import Data.Map.Strict qualified as M
 import Test.Hspec
 import Wasp.ExternalConfig.TsConfig qualified as T
 import Wasp.Project.ExternalConfig.TsConfig (validateTsConfig)
@@ -16,13 +17,10 @@ spec_WaspTsConfig = do
       $ assertReturnsValidationErrorMentioningField "strict"
       $ validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.strict = Just False})}
 
-    it "returns an error when it doesn't extend the tsconfig that comes with Wasp"
-      $ assertReturnsValidationErrorMentioningField "extends"
-      $ validTsConfig {T.extends = Nothing}
-
-    it "returns an error when it sets its own `paths`"
-      $ assertReturnsValidationErrorMentioningField "paths"
-      $ validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.paths = Just mempty})}
+    it "returns an error when nothing maps the `wasp/spec` import" $ do
+      let withPaths paths = validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.paths})}
+      assertReturnsValidationErrorMentioningField "paths" $ withPaths Nothing
+      assertReturnsValidationErrorMentioningField "paths" $ withPaths $ Just $ M.fromList [("@/*", ["src/*"])]
 
     it "returns an error when allowJs has a wrong value"
       $ assertReturnsValidationErrorMentioningField "allowJs"
@@ -74,8 +72,7 @@ assertReturnsValidationErrorMentioningField fieldName config =
 validTsConfig :: T.TsConfig
 validTsConfig =
   T.TsConfig
-    { T.extends = Just (T.TsConfigExtends ["@wasp/wasp/tsconfig.paths.json"]),
-      T.compilerOptions = Just validCompilerOptions,
+    { T.compilerOptions = Just validCompilerOptions,
       T.include = Just ["**/*.wasp.ts", ".wasp/out/types/spec"],
       T.exclude = Nothing,
       T.files = Nothing,
@@ -86,7 +83,7 @@ validCompilerOptions :: T.CompilerOptions
 validCompilerOptions =
   T.CompilerOptions
     { T._module = Just "esnext",
-      T.target = Just "ES2025",
+      T.target = Just "es2025",
       T.composite = Nothing,
       T.skipLibCheck = Just True,
       T.moduleResolution = Just "bundler",
@@ -95,9 +92,9 @@ validCompilerOptions =
       T.jsx = Just "preserve",
       T.strict = Just True,
       T.esModuleInterop = Nothing,
-      T.lib = Just ["ES2025"],
+      T.lib = Just ["es2025"],
       T.types = Just ["node"],
-      T.paths = Nothing,
+      T.paths = Just $ M.fromList [("wasp/spec", ["node_modules/@wasp/wasp/lib/spec.d.ts"])],
       T.allowJs = Just True,
       T.outDir = Nothing,
       T.noEmit = Just True,

@@ -1,4 +1,6 @@
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import * as path from "node:path";
 import type { Plugin } from "vite";
 
 interface TypeScriptCheckOptions {
@@ -22,11 +24,11 @@ export function typescriptCheck(options: TypeScriptCheckOptions): Plugin {
 
 function runTsc(rootDir: string, srcTsConfigPath: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn("tsc", ["--project", srcTsConfigPath, "--noEmit"], {
-      cwd: rootDir,
-      stdio: "inherit",
-      shell: process.platform === "win32",
-    });
+    const child = spawn(
+      process.execPath,
+      [findTscFile(), "--project", srcTsConfigPath, "--noEmit"],
+      { cwd: rootDir, stdio: "inherit" },
+    );
 
     child.once("error", reject);
     child.once("close", (code) =>
@@ -35,4 +37,12 @@ function runTsc(rootDir: string, srcTsConfigPath: string): Promise<void> {
         : reject(new Error(`TypeScript check failed (exit ${code})`)),
     );
   });
+}
+
+/** `tsc` is only in the `PATH` when a package manager runs Vite. */
+function findTscFile(): string {
+  const require = createRequire(import.meta.url);
+  const packageJsonPath = require.resolve("typescript/package.json");
+  const packageJson: { bin: { tsc: string } } = require(packageJsonPath);
+  return path.join(path.dirname(packageJsonPath), packageJson.bin.tsc);
 }

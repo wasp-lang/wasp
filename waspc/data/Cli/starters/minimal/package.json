@@ -1,11 +1,6 @@
 {
   "name": "__waspAppName__",
   "type": "module",
-  "devEngines": {
-    "packageManager": {
-      "name": "__waspPackageManagerExecutableName__"
-    }
-  },
   "scripts": {
     "wasp": "wasp",
     "dev": "wasp dev",
@@ -26,12 +21,5 @@
     "prisma": "6.19.3",
     "typescript": "6.0.3",
     "vite": "^8.4.4"
-  },
-  "allowScripts": {
-    "prisma": true,
-    "@prisma/client": true,
-    "@prisma/engines": true,
-    "esbuild": true,
-    "fsevents": true
   }
 }

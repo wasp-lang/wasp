@@ -17,8 +17,7 @@ spec_TsConfig = do
 anyTsConfig :: T.TsConfig
 anyTsConfig =
   T.TsConfig
-    { T.extends = Nothing,
-      T.compilerOptions = Nothing,
+    { T.compilerOptions = Nothing,
       T.include = Nothing,
       T.exclude = Nothing,
       T.files = Nothing,

@@ -8,7 +8,7 @@ import Control.Monad.Except (ExceptT (ExceptT), runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T.IO
-import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
+import StrongPath (Abs, Dir, Path', castRel, fromRelDir, reldir, (</>))
 import StrongPath qualified as SP
 import System.Directory qualified as SD
 import System.FilePath qualified as FP
@@ -105,8 +105,11 @@ build = ProjectLock.acquireExclusive $ do
           (waspProjectDir </> userPackageJsonInWaspProjectDir)
           packageJsonInBuildDir
 
-      liftIO $ mapM_ (copyLockfileIfExists waspProjectDir buildDir) packageManager.lockfiles
-      when (packageManager == pnpmPackageManager) $ liftIO $ writePnpmWorkspaceFile waspProjectDir buildDir
+      liftIO $ mapM_ (copyFileFromProjectIfExists waspProjectDir buildDir) $ packageManager.lockfiles ++ packageManager.sharedConfigFiles
+      liftIO $
+        if packageManager == pnpmPackageManager
+          then copyPnpmSettings waspProjectDir buildDir
+          else copyPatches (SP.fromAbsDir waspProjectDir) buildDir
 
       -- We need the main tsconfig.json file since the built server's TS config
       -- extends from it.
@@ -122,20 +125,29 @@ build = ProjectLock.acquireExclusive $ do
 
     -- A project in a workspace has no lockfile of its own, its workspace root
     -- does. The Dockerfile then installs without one.
-    copyLockfileIfExists waspProjectDir buildDir lockfile = do
-      let lockfileInProjectDir = waspProjectDir </> castRel lockfile
-      doesLockfileExist <- doesFileExist lockfileInProjectDir
-      when doesLockfileExist $ copyFile lockfileInProjectDir (buildDir </> castRel lockfile)
+    copyFileFromProjectIfExists waspProjectDir buildDir file = do
+      let fileInProjectDir = waspProjectDir </> castRel file
+      doesExist <- doesFileExist fileInProjectDir
+      when doesExist $ copyFile fileInProjectDir (buildDir </> castRel file)
+
+    -- The changes to installed packages that `pnpm patch`, `bun patch` and
+    -- patch-package keep in `patches/` by default, next to the settings that
+    -- name them.
+    copyPatches dirWithSettings buildDir = do
+      patchesDir <- SP.parseAbsDir $ dirWithSettings FP.</> "patches"
+      doPatchesExist <- doesDirectoryExist patchesDir
+      when doPatchesExist $ copyDirectory patchesDir (buildDir </> [reldir|patches|])
 
     -- pnpm's settings, like the overrides and which packages may run install
     -- scripts. A project in a workspace takes them from its workspace root,
     -- without the root's list of workspace packages.
-    writePnpmWorkspaceFile waspProjectDir buildDir =
+    copyPnpmSettings waspProjectDir buildDir =
       findInDirOrItsAncestors pnpmWorkspaceFileName (SP.fromAbsDir waspProjectDir) >>= \case
-        Nothing -> return ()
+        Nothing -> copyPatches (SP.fromAbsDir waspProjectDir) buildDir
         Just pnpmWorkspaceFile -> do
           settings <- PnpmWorkspaceFile.removeTopLevelKey "packages" . T.unpack <$> T.IO.readFile pnpmWorkspaceFile
           writeFile (SP.fromAbsDir buildDir FP.</> pnpmWorkspaceFileName) settings
+          copyPatches (FP.takeDirectory pnpmWorkspaceFile) buildDir
 
     findInDirOrItsAncestors fileName dir = do
       let file = dir FP.</> fileName

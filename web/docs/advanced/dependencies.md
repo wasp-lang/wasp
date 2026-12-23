@@ -24,7 +24,7 @@ You will notice that `package.json` already lists some packages, like `@wasp/was
 
 Wasp works with npm, pnpm, and Bun. It doesn't work with Yarn.
 
-When you create a project, <InlineWaspCommand command="wasp new" /> sets it up for the package manager that ran it. For example, `pnpm dlx @wasp/cli@latest new my-app` creates a pnpm project. To choose another one, pass `--package-manager` with `npm`, `pnpm`, or `bun`. The new project names its package manager in the `devEngines.packageManager` field of `package.json`, with the major version you use, so a new major version can't break your installs.
+When you create a project, <InlineWaspCommand command="wasp new" /> sets it up for the package manager that ran it. For example, `pnpm dlx @wasp/cli@latest new my-app` creates a pnpm project. To choose another one, pass `--package-manager` with `npm`, `pnpm`, or `bun`. The new project names its package manager in the `devEngines.packageManager` field of `package.json`, with the major version you use, so a new major version can't break your installs. Another major version of npm still works, but it prints a warning.
 
 In an existing project, Wasp looks for the package manager in this order:
 
@@ -37,7 +37,13 @@ If none of them say anything, Wasp uses npm. If they name a package manager that
 
 Wasp uses your package manager in the commands it tells you to run and in the Dockerfile it generates. Wasp only installs packages when it creates a new project, so you run the install command after you change `package.json` or pull your teammates' changes.
 
-When you build your app, <InlineWaspCommand command="wasp build" /> copies your lockfile into the build, and with pnpm also the settings from your `pnpm-workspace.yaml`. The Dockerfile that Wasp generates installs your package manager in the version from the `packageManager` or `devEngines.packageManager` field of your `package.json`. If you don't set a version, it uses the npm that comes with Node.js, or the latest pnpm or Bun.
+When you build your app, <InlineWaspCommand command="wasp build" /> copies your lockfile into the build, along with your `pnpm-workspace.yaml` or `bunfig.toml`. It also copies the `patches` folder, where `pnpm patch` and `bun patch` save your changes to packages. If you keep patches in another folder, move them there. The Dockerfile that Wasp generates installs your package manager in the version from the `packageManager` or `devEngines.packageManager` field of your `package.json`. If you don't set a version, it uses the npm that comes with Node.js, or the latest pnpm or Bun.
+
+In a monorepo, several projects can share one installed `@prisma/client`. Wasp then generates each project's Prisma client into its own `.wasp/out`, so they don't overwrite each other. If such a project sets its own `paths` in `tsconfig.src.json`, add an entry for it, so TypeScript finds the project's client:
+
+```json title="tsconfig.src.json"
+"@prisma/client": ["./.wasp/out/node_modules/@prisma/client"]
+```
 
 To move an existing project to another package manager:
 
@@ -58,7 +64,7 @@ To move an existing project to another package manager:
    strictDepBuilds: false
    ```
 
-   Bun needs neither of them to run Wasp.
+   In Bun, the release age goes into [`bunfig.toml`](https://bun.com/docs/runtime/bunfig#install-minimumreleaseage). Bun runs the install scripts that Wasp needs without any settings.
 
 4. Add `@prisma/client` to your `package.json`, in the version of your `prisma` package, if it isn't there yet.
 5. Install the packages with the new package manager, and commit its lockfile.
@@ -138,13 +144,11 @@ To override a dependency that Wasp uses, use the overrides of your package manag
 
 ### Supply Chain Protection
 
-New npm projects include an `.npmrc` file with [`min-release-age`](https://docs.npmjs.com/cli/v11/using-npm/config#min-release-age) set to **7 days** by default, and new pnpm projects have the same setting, [`minimumReleaseAge`](https://pnpm.io/settings#minimumreleaseage), in `pnpm-workspace.yaml`. This prevents the package manager from installing any package version that was published less than 7 days ago, which helps protect against [supply chain attacks](https://en.wikipedia.org/wiki/Supply_chain_attack). Malicious packages are typically detected and removed within hours of publication, so by adding a short delay there's a much smaller chance of being targeted by these attacks.
+New npm projects include an `.npmrc` file with [`min-release-age`](https://docs.npmjs.com/cli/v11/using-npm/config#min-release-age) set to **7 days** by default, and new pnpm projects have the same setting, [`minimumReleaseAge`](https://pnpm.io/settings#minimumreleaseage), in `pnpm-workspace.yaml`. New Bun projects have it as [`minimumReleaseAge`](https://bun.com/docs/runtime/bunfig#install-minimumreleaseage) in `bunfig.toml`. This prevents the package manager from installing any package version that was published less than 7 days ago, which helps protect against [supply chain attacks](https://en.wikipedia.org/wiki/Supply_chain_attack). Malicious packages are typically detected and removed within hours of publication, so by adding a short delay there's a much smaller chance of being targeted by these attacks.
 
-The same file excludes Wasp's own `@wasp/*` packages, so you can upgrade Wasp on the day a release comes out. Keep that setting when you edit the file.
+The same file excludes Wasp's own `@wasp/*` packages, so you can upgrade Wasp on the day a release comes out. Keep that setting when you edit the file. Bun only takes exact package names there, so a Wasp release that adds a new `@wasp/*` package needs its name on the list too.
 
-New Bun projects don't get this setting.
-
-If you need to install a recently published package, adjust the value in your `.npmrc` or `pnpm-workspace.yaml`. With npm, you can also override it for one command by passing the flag directly:
+If you need to install a recently published package, adjust the value in your `.npmrc`, `pnpm-workspace.yaml` or `bunfig.toml`. With npm, you can also override it for one command by passing the flag directly:
 
 ```sh
 npm install some-package --min-release-age=0

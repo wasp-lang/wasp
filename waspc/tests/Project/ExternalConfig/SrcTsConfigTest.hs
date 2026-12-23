@@ -13,38 +13,23 @@ spec_SrcTsConfig = do
     it "returns no errors for a valid tsconfig" $
       validate validTsConfig `shouldBe` []
 
-    it "returns an error when it doesn't extend the tsconfig that comes with Wasp" $ do
-      assertReturnsValidationErrorMentioningField "extends" $ validTsConfig {T.extends = Nothing}
-      assertReturnsValidationErrorMentioningField "extends" $
-        validTsConfig {T.extends = Just (T.TsConfigExtends ["./tsconfig.base.json"])}
-
-    it "accepts other extended configs before the one that comes with Wasp" $
-      validate (validTsConfig {T.extends = Just (T.TsConfigExtends ["./tsconfig.base.json", "@wasp/wasp/tsconfig.paths.json"])})
-        `shouldBe` []
-
-    it "returns an error when another extended config comes after the one that comes with Wasp"
-      $ assertReturnsValidationErrorMentioningField "extends"
-      $ validTsConfig {T.extends = Just (T.TsConfigExtends ["@wasp/wasp/tsconfig.paths.json", "./tsconfig.base.json"])}
-
     describe "with its own `paths`" $ do
-      let withPaths paths = validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.paths = Just $ M.fromList paths})}
-          customAlias = ("@/*", ["./src/*"])
+      let withPaths paths = validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.paths = paths})}
+          customAlias = ("@/*", ["src/*"])
 
-      it "returns an error that names the entry to add when they don't map the `wasp/*` imports" $ do
-        validate (withPaths [customAlias])
+      it "returns an error that names the entry to add when nothing maps the `wasp/*` imports" $ do
+        validate (withPaths Nothing)
           `shouldSatisfy` any ("\"wasp/*\": [\"./.wasp/out/sdk/wasp/dist/*\"]" `isInfixOf`)
-        assertReturnsValidationErrorMentioningField "compilerOptions.paths" $ withPaths []
+        assertReturnsValidationErrorMentioningField "compilerOptions.paths" $ withPaths $ Just $ M.fromList [customAlias]
 
       it "returns an error when they map the `wasp/*` imports somewhere else"
         $ assertReturnsValidationErrorMentioningField "compilerOptions.paths"
-        $ withPaths [customAlias, ("wasp/*", ["./src/wasp/*"])]
+        $ withPaths
+        $ Just
+        $ M.fromList [customAlias, ("wasp/*", ["src/wasp/*"])]
 
-      it "accepts them when they map the `wasp/*` imports to the generated SDK" $ do
-        validate (withPaths [customAlias, ("wasp/*", ["./.wasp/out/sdk/wasp/dist/*"])]) `shouldBe` []
-        validate (withPaths [customAlias, ("wasp/*", ["${configDir}/.wasp/out/sdk/wasp/dist/*"])]) `shouldBe` []
-
-      it "doesn't need to extend the tsconfig that comes with Wasp" $
-        validate ((withPaths [("wasp/*", ["./.wasp/out/sdk/wasp/dist/*"])]) {T.extends = Nothing}) `shouldBe` []
+      it "accepts them when they map the `wasp/*` imports to the generated SDK" $
+        validate (withPaths $ Just $ M.fromList [customAlias, ("wasp/*", [".wasp/out/sdk/wasp/dist/*"])]) `shouldBe` []
 
     it "returns an error when a compilerOption has a wrong value"
       $ assertReturnsValidationErrorMentioningField "moduleResolution"
@@ -143,8 +128,7 @@ assertReturnsValidationErrorMentioningField fieldName config =
 validTsConfig :: T.TsConfig
 validTsConfig =
   T.TsConfig
-    { T.extends = Just (T.TsConfigExtends ["@wasp/wasp/tsconfig.paths.json"]),
-      T.compilerOptions = Just validCompilerOptions,
+    { T.compilerOptions = Just validCompilerOptions,
       T.include = Just ["src", ".wasp/out/types/app"],
       T.exclude = Just ["**/*.wasp.ts"],
       T.files = Nothing,
@@ -166,7 +150,7 @@ validCompilerOptions =
       T.esModuleInterop = Just True,
       T.lib = Just ["dom", "dom.iterable", "esnext"],
       T.types = Just ["react", "node"],
-      T.paths = Nothing,
+      T.paths = Just $ M.fromList [("wasp/*", [".wasp/out/sdk/wasp/dist/*"])],
       T.allowJs = Just True,
       T.outDir = Just ".wasp/out/user",
       T.noEmit = Nothing,

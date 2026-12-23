@@ -8,12 +8,27 @@ When you create a new project using `wasp new`, Wasp creates the project in 4 st
 
 1. **Copy skeleton files**: Wasp copies the [`skeleton`](./skeleton) files into the project directory
 2. **Copy starter template files**: Wasp copies the chosen starter template files (e.g., `basic`) into the project directory
-3. **Replace placeholders**: Wasp replaces template placeholders in the project files (e.g., app name)
-4. **Set up the package manager**: The starters are written for npm. For pnpm, Wasp moves the npm settings (`.npmrc`, `allowScripts`) into `pnpm-workspace.yaml`. For Bun, it removes them. For both, it turns the npm commands in `README.md` and `AGENTS.md` into the ones of the project's package manager
+3. **Add package manager files**: Wasp adds the files from [`package-managers`](./package-managers) that belong to the project's package manager. See [Package managers](#package-managers)
+4. **Replace placeholders**: Wasp replaces template placeholders in the project files (e.g., app name)
 
 Due to this behavior, all files shared by all starters are placed in the [`skeleton`](./skeleton) directory.
 
 The `basic` starter builds on top of `minimal`: `basic/src/Main.css` is a copy of `minimal/src/Main.css`, which `basic` loads into Tailwind's base layer. Keep both files identical.
+
+## Package managers
+
+The skeleton and the starters work with every package manager. What differs between package managers is in `package-managers/<name>`:
+
+- The fields of `package.json` there are added to the end of the project's `package.json`. If the starter's own `package.json` already has any of them, it stays as it is.
+- Every other file is copied into the project, unless the starter already has it.
+
+`README.md` and `AGENTS.md` name commands through placeholders:
+
+| Placeholder               | npm                | pnpm            |
+| ------------------------- | ------------------ | --------------- |
+| `__waspInstallCommand__`  | `npm install`      | `pnpm install`  |
+| `__waspDevCommand__`      | `npm run dev`      | `pnpm run dev`  |
+| `__waspCommand__`         | `npm run wasp --`  | `pnpm run wasp` |
 
 ## Development Workflow
 

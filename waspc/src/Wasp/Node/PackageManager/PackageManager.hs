@@ -25,7 +25,11 @@ data PackageManager = PackageManager
   { name :: String,
     executableName :: String,
     lockfiles :: [Path' (Rel ProjectRootDir) File'],
+    -- | Only projects that use the package manager have these.
     configFiles :: [Path' (Rel ProjectRootDir) File'],
+    -- | These have settings for installing packages, but also for something
+    -- else, so a project can have them and use another package manager.
+    sharedConfigFiles :: [Path' (Rel ProjectRootDir) File'],
     installMetadataFiles :: [Path' (Rel ProjectRootDir) File']
   }
   deriving (Eq, Show)
@@ -59,6 +63,7 @@ npmPackageManager =
       executableName = "npm",
       lockfiles = [[relfile|package-lock.json|], [relfile|npm-shrinkwrap.json|]],
       configFiles = [],
+      sharedConfigFiles = [],
       installMetadataFiles = [[relfile|node_modules/.package-lock.json|]]
     }
 
@@ -69,6 +74,7 @@ pnpmPackageManager =
       executableName = "pnpm",
       lockfiles = [[relfile|pnpm-lock.yaml|]],
       configFiles = [[relfile|pnpm-workspace.yaml|]],
+      sharedConfigFiles = [],
       installMetadataFiles = [[relfile|node_modules/.modules.yaml|]]
     }
 
@@ -82,6 +88,7 @@ yarnBerryPackageManager =
       executableName = "yarn",
       lockfiles = [[relfile|yarn.lock|]],
       configFiles = [[relfile|.yarnrc.yml|]],
+      sharedConfigFiles = [],
       installMetadataFiles =
         [ [relfile|node_modules/.yarn-state.yml|],
           [relfile|node_modules/.yarn-integrity|],
@@ -96,5 +103,6 @@ bunPackageManager =
       executableName = "bun",
       lockfiles = [[relfile|bun.lock|], [relfile|bun.lockb|]],
       configFiles = [],
+      sharedConfigFiles = [[relfile|bunfig.toml|]],
       installMetadataFiles = []
     }

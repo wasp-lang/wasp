@@ -901,7 +901,7 @@ Then replace `@wasp/spec` with `wasp/spec` in any other `*.wasp.ts` files.
 
 #### 5. Update your `AGENTS.md`
 
-If your project has an `AGENTS.md` or `CLAUDE.md` from a Wasp starter, replace it with the [`AGENTS.md` of the latest Wasp release](https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/Cli/starters/skeleton/AGENTS.md), so coding agents don't follow outdated instructions. Keep any lines you added yourself.
+If your project has an `AGENTS.md` or `CLAUDE.md` from a Wasp starter, replace it with the [`AGENTS.md` of the latest Wasp release](https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/Cli/starters/skeleton/AGENTS.md), so coding agents don't follow outdated instructions. Keep any lines you added yourself. In the new file, replace `__waspInstallCommand__` and `__waspCommand__` with your package manager's commands, e.g. `npm install` and `npm run wasp --`.
 
 #### 6. Extend the tsconfig that comes with `@wasp/wasp` {#extend-tsconfig}
 

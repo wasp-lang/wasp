@@ -4,20 +4,21 @@ module Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled
 where
 
 import Path.IO (copyDirRecur)
-import StrongPath (Abs, Dir, Dir', Path', Rel', fromAbsDir, reldir, (</>))
+import StrongPath (Dir', Path', Rel', fromAbsDir, reldir, (</>))
 import StrongPath.Path (toPathAbsDir)
 import System.Directory (renameFile)
 import System.FilePath qualified as FP
 import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectDescription (..), getAbsWaspProjectDir)
-import Wasp.Cli.Command.CreateNewProject.StarterTemplates (skeletonDotfiles)
+import Wasp.Cli.Command.CreateNewProject.StarterTemplates (restoreLeadingDot)
+import Wasp.Cli.Command.CreateNewProject.StarterTemplates.PackageManagerTemplate (addPackageManagerTemplateToProject)
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Templating (replaceTemplatePlaceholdersInTemplateFiles)
 import Wasp.Data qualified as Data
-import Wasp.Project (WaspProjectDir)
 
 createProjectOnDiskFromBundledTemplate ::
   NewProjectDescription -> Path' Rel' Dir' -> IO ()
 createProjectOnDiskFromBundledTemplate newProjectDescription templatePath = do
   copyBundledTemplateToNewProjectDir templatePath
+  addPackageManagerTemplateToProject newProjectDescription.packageManager absWaspProjectDir
   replaceTemplatePlaceholdersInTemplateFiles newProjectDescription.appName newProjectDescription.projectName newProjectDescription.packageManager absWaspProjectDir
   where
     copyBundledTemplateToNewProjectDir :: Path' Rel' Dir' -> IO ()
@@ -30,12 +31,9 @@ createProjectOnDiskFromBundledTemplate newProjectDescription templatePath = do
       -- First we copy skeleton files, which form the basis of any Wasp project,
       -- and then on top of that we add files specific to the specified local template.
       copyDirRecur (toPathAbsDir absSkeletonTemplateDir) (toPathAbsDir absWaspProjectDir)
-      renameDotfiles absWaspProjectDir skeletonDotfiles
+      renameFile (fromAbsDir absWaspProjectDir FP.</> gitignore) (fromAbsDir absWaspProjectDir FP.</> restoreLeadingDot gitignore)
       copyDirRecur (toPathAbsDir absLocalTemplateDir) (toPathAbsDir absWaspProjectDir)
 
-    renameDotfiles :: Path' Abs (Dir WaspProjectDir) -> [String] -> IO ()
-    renameDotfiles projectDir dotfiles = do
-      let dir = fromAbsDir projectDir
-      mapM_ (\name -> renameFile (dir FP.</> name) (dir FP.</> ("." <> name))) dotfiles
+    gitignore = "gitignore"
 
     absWaspProjectDir = getAbsWaspProjectDir newProjectDescription

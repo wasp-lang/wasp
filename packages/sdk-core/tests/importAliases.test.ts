@@ -72,6 +72,28 @@ describe("importAliases", () => {
     });
   });
 
+  it("resolves the Prisma client the way the generated SDK does", async () => {
+    writeFile("tsconfig.src.json", {});
+    const importers: (string | undefined)[] = [];
+    const plugin = importAliases(path.join(projectDir, "tsconfig.src.json"));
+
+    await plugin.resolveId.call(
+      {
+        resolve: async (source: string, importer: string | undefined) => {
+          importers.push(importer);
+          return { id: source };
+        },
+      },
+      "@prisma/client",
+      path.join(projectDir, "src/index.ts"),
+      {},
+    );
+
+    expect(importers).toEqual([
+      path.join(projectDir, ".wasp/out/sdk/wasp/package.json"),
+    ]);
+  });
+
   describe("with the project's own `paths`", () => {
     beforeEach(() => {
       writeFile("tsconfig.src.json", {

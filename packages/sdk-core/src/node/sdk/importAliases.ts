@@ -1,5 +1,7 @@
 import { createPathsMatcher, parseTsconfig } from "get-tsconfig";
 import * as path from "node:path";
+import { prismaClientPackageName } from "./dependencyLinks.js";
+import { getGeneratedAppDir, getSdkDir } from "./generatedAppDirs.js";
 
 /**
  * Resolves imports through the `paths` of the project's tsconfig, the way
@@ -7,8 +9,17 @@ import * as path from "node:path";
  * generated SDK, and the aliases that the project sets itself (e.g. `@/*`).
  * Neither is a package in `node_modules`, so a bundler can't find them on its
  * own.
+ *
+ * The Prisma client is a package, but the project's code can find another copy
+ * of it than the SDK (see `linkWaspDependencies`). So it resolves the way it
+ * does for the SDK, whose copy has the client generated for this project.
  */
 export function importAliases(tsConfigFile: string): ImportAliasesPlugin {
+  const projectDir = path.dirname(path.resolve(tsConfigFile));
+  const sdkPackageJsonFile = path.join(
+    getSdkDir(getGeneratedAppDir(projectDir)),
+    "package.json",
+  );
   let matchPaths: MatchPaths | undefined;
 
   return {
@@ -18,6 +29,12 @@ export function importAliases(tsConfigFile: string): ImportAliasesPlugin {
       // A package's own imports are never the project's aliases.
       if (importer !== undefined && isInNodeModules(importer)) {
         return null;
+      }
+      if (source === prismaClientPackageName) {
+        return this.resolve(source, sdkPackageJsonFile, {
+          ...options,
+          skipSelf: true,
+        });
       }
       matchPaths ??= readPathsMatcher(tsConfigFile);
       for (const candidatePath of matchPaths(source)) {
