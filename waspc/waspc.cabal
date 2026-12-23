@@ -542,6 +542,7 @@ library cli-lib
     Wasp.Cli.Shell
     Wasp.Cli.Shell.Internal
     Wasp.Cli.TerminationSignals
+    Wasp.Cli.Util.Claimable
     Wasp.Cli.Util.EnvVarArgument
     Wasp.Cli.Util.HttpUrlArgument
     Wasp.Cli.Util.Parser
@@ -720,6 +721,7 @@ test-suite wasp-cli-tests
     Wasp.Cli.PortTest
     Wasp.Cli.ProjectLock.HandleTest
     Wasp.Cli.ShellTest
+    Wasp.Cli.Util.ClaimableTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest
 

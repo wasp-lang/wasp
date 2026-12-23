@@ -4,8 +4,7 @@ module Wasp.Cli.Command.Dev
 where
 
 import Control.Concurrent.Async (race)
-import Control.Concurrent.MVar (MVar, newMVar, tryPutMVar, tryTakeMVar)
-import Control.Monad (void, when)
+import Control.Monad (unless, void, when)
 import Control.Monad.Except (runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
@@ -23,7 +22,7 @@ import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-import Wasp.Cli.DevStatus (DevStatusEvent (..), DevStatusReporter (..))
+import Wasp.Cli.DevStatus (DevStatus (..), DevStatusEvent (..), DevStatusReporter (..), GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
@@ -36,7 +35,7 @@ import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.ServerGenerator.Start qualified as ServerGenerator.Start
 import Wasp.Generator.WebAppGenerator.RunConfig qualified as WebAppGenerator
 import Wasp.Message qualified as Msg
-import Wasp.Project (CompileError, CompileWarning, checkDbMigrationStatus, compileResultWarningsAndErrors, dbMigrationWarnings)
+import Wasp.Project (CompileWarning, checkDbMigrationStatus, compileResultWarningsAndErrors, dbMigrationWarnings)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.Env qualified as Env
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
@@ -81,7 +80,6 @@ dev = withArguments devArgsParser $ \args ->
         throwIfDbConnectionNotEstablished projectRunConfig
         dbMigrationStatus <- liftIO $ checkDbMigrationStatus console.writeRawOutput appSpec outDir
         liftIO $ devStatusReporter.recordEvent $ DbMigrationChecked dbMigrationStatus
-        let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
 
         cliSendMessageC $ Msg.Start "Listening for file changes..."
         cliSendMessageC $ Msg.Start "Starting up generated project..."
@@ -92,17 +90,11 @@ dev = withArguments devArgsParser $ \args ->
           $ " ℹ MCP server: " ++ stripTrailingSlash (showUri projectRunConfig.serverUrl) ++ "/mcp"
 
         watchOrStartResult <- liftIO $ do
-          -- This MVar is used to exchange information between the two processes below running in
-          -- parallel, specifically to allow us to pass the results of re-compilation triggered by 'watch'
-          -- into the 'onJobsQuietDown' handler used by 'startWebApp'.
-          -- This way we can show newest Wasp compile warnings and errors (produced by recompilation triggered by
-          -- 'watch') once jobs from 'start' quiet down a bit.
-          ongoingCompilationResultMVar <- newMVar (warnings, [])
           serverInbox <- ServerGenerator.Start.newServerInbox
           let watchWaspProjectSource =
                 watch waspProjectDir $
-                  keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter ongoingCompilationResultMVar makeProjectRunConfig serverInbox
-          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (devStatusReporter.recordEvent . ServerStatusChanged) (onJobsQuietDown console ongoingCompilationResultMVar)
+                  keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter compileWarnings makeProjectRunConfig serverInbox
+          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (devStatusReporter.recordEvent . ServerStatusChanged) (onJobsQuietDown console devStatusReporter)
           -- In parallel:
           -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
           --    code. On any change, Wasp is recompiled (and generated app is re-generated).
@@ -119,35 +111,43 @@ dev = withArguments devArgsParser $ \args ->
   where
     stripTrailingSlash = reverse . dropWhile (== '/') . reverse
 
-    onJobsQuietDown :: Console -> MVar ([CompileWarning], [CompileError]) -> IO ()
-    onJobsQuietDown console ongoingCompilationResultMVar = do
+    onJobsQuietDown :: Console -> DevStatusReporter -> IO ()
+    onJobsQuietDown console devStatusReporter = do
       -- Once jobs from generated web app quiet down a bit, we print any warnings / errors from the
       -- latest (re)compile that haven't yet been printed in this situation.
       -- This way we ensure that even if web app jobs print a lot of output, users
       -- won't miss wasp compiler warnings and errors, since they will be again printed after all
       -- of that output.
-      maybeOngoingCompilationResult <- tryTakeMVar ongoingCompilationResultMVar
-      case maybeOngoingCompilationResult of
-        Nothing -> return ()
-        Just ([], []) -> return ()
-        Just (warnings, errors) -> do
-          console.writeRawOutput Stdout "\n"
-          reportWarningsThenErrors console.reporter (warnings, errors)
-          console.writeRawOutput Stdout "\n"
+      maybeDevStatus <- devStatusReporter.claimDevStatus
+      mapM_ printDiagnostics maybeDevStatus
+      where
+        printDiagnostics devStatus = do
+          let (warnings, errors) = extractDiagnostics devStatus
+          unless (null warnings && null errors) $ do
+            console.writeRawOutput Stdout "\n"
+            reportWarningsThenErrors console.reporter (warnings, errors)
+            console.writeRawOutput Stdout "\n"
+
+        extractDiagnostics devStatus = case devStatus.generatedApp of
+          Compiling -> ([], [])
+          UpToDate _ compileWarnings ->
+            (compileWarnings ++ maybe [] dbMigrationWarnings devStatus.database, [])
+          CompilationFailed compileWarnings compileErrors ->
+            (compileWarnings, compileErrors)
 
 keepAppInSyncWithProject ::
   Console ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   DevStatusReporter ->
-  MVar ([CompileWarning], [CompileError]) ->
+  [CompileWarning] ->
   (AppSpec -> IO ProjectRunConfig) ->
   ServerGenerator.Start.ServerInbox ->
   WatcherEvent ->
   IO ()
-keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
+keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter initialCompileWarnings makeProjectRunConfig serverInbox = \case
   WatchStarted ->
-    devStatusReporter.recordEvent InitialCompileSucceeded
+    devStatusReporter.recordEvent $ InitialCompileSucceeded initialCompileWarnings
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   ChangesStarted ->
@@ -160,9 +160,8 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter ongoing
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
       compileResult <- liftIO $ compileIO console waspProjectDir outDir
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-          notifyRecompileOutcome warnings devStatusEvent compileOutcome = liftIO $ do
+          notifyRecompileOutcome devStatusEvent compileOutcome = liftIO $ do
             devStatusReporter.recordEvent devStatusEvent
-            updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
       case compileResult.compileOutcome of
         Right appSpec -> do
@@ -178,30 +177,16 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter ongoing
                   }
           liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
           notifyRecompileOutcome
-            warnings
-            (RecompileSucceeded compileStartTime dbMigrationStatus)
+            (RecompileSucceeded compileStartTime compileWarnings dbMigrationStatus)
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
         Left _ -> do
           liftIO $ reportErrorsThenWarnings console.reporter (compileWarnings, errors)
           liftIO $ console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
           notifyRecompileOutcome
-            compileWarnings
-            CompileFailed
+            (CompileFailed compileWarnings errors)
             ServerGenerator.Start.FailedCompile
           -- Ends the task without its success text.
           throwError ()
-
-updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
-updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors) =
-  -- Here we first ensure that MVar is empty, by taking from it if there is anything in it,
-  -- and then we put into it the new compilation result.
-  -- This is not atomic so in theory somebody could interject and put their own value
-  -- just before we put the new value, but there is nobody else putting stuff into it
-  -- at this moment so it will always be ok. We still use `tryPut` to avoid blocking in such
-  -- case, even if only theoretical.
-  tryTakeMVar ongoingCompilationResultMVar
-    >> tryPutMVar ongoingCompilationResultMVar (warnings, errors)
-    >> return ()
 
 -- | The web app and server have their own logic for reading environment
 -- variables autonomously, so we don't need to merge the different sources of

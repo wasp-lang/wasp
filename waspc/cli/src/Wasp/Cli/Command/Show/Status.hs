@@ -48,8 +48,8 @@ instance ToJSON StatusReport where
     where
       generatedAppJson :: GeneratedAppStatus -> String
       generatedAppJson Compiling = "Compiling"
-      generatedAppJson (UpToDate _) = "UpToDate"
-      generatedAppJson CompilationFailed = "CompilationFailed"
+      generatedAppJson (UpToDate _ _) = "UpToDate"
+      generatedAppJson (CompilationFailed _ _) = "CompilationFailed"
 
       databaseJson :: DbMigrationStatus -> Value
       databaseJson DbUpToDate = object ["status" .= ("UpToDate" :: String)]
@@ -109,8 +109,8 @@ instance Inspectable StatusReport where
           reasonText DbDoesNotExist = "Database has not been created yet"
 
       showGeneratedAppStatus Compiling = "Compiling"
-      showGeneratedAppStatus (UpToDate _) = "Up to date"
-      showGeneratedAppStatus CompilationFailed = "Compilation failed"
+      showGeneratedAppStatus (UpToDate _ _) = "Up to date"
+      showGeneratedAppStatus (CompilationFailed _ _) = "Compilation failed"
 
       showServerStatus (ServerRunning _) = "Running"
       showServerStatus ServerUpdating = "Updating"

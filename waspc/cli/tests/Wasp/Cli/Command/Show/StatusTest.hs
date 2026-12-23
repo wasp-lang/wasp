@@ -26,7 +26,7 @@ spec_ShowStatus = do
             DevStatus
               { pid = 42,
                 urls = Just devUrls,
-                generatedApp = UpToDate InitialCompile,
+                generatedApp = UpToDate InitialCompile [],
                 server = ServerRunning compileTime,
                 database = Just DbUpToDate
               }
@@ -59,7 +59,7 @@ spec_ShowStatus = do
             DevStatus
               { pid = 42,
                 urls = Nothing,
-                generatedApp = UpToDate InitialCompile,
+                generatedApp = UpToDate InitialCompile [],
                 server = ServerRunning compileTime,
                 database = Just $ DbNeedsMigration SchemaChanged
               }
@@ -77,7 +77,7 @@ spec_ShowStatus = do
             DevStatus
               { pid = 42,
                 urls = Nothing,
-                generatedApp = UpToDate InitialCompile,
+                generatedApp = UpToDate InitialCompile [],
                 server = ServerRunning compileTime,
                 database = Just DbMigrationCheckFailed
               }
@@ -97,7 +97,7 @@ spec_ShowStatus = do
                   DevStatus
                     { pid = 42,
                       urls = Nothing,
-                      generatedApp = UpToDate InitialCompile,
+                      generatedApp = UpToDate InitialCompile [],
                       server = ServerDown downReason,
                       database = Nothing
                     }

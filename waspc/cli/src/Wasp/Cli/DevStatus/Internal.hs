@@ -21,7 +21,7 @@ module Wasp.Cli.DevStatus.Internal
   )
 where
 
-import Control.Concurrent.MVar (modifyMVar_, newMVar)
+import Control.Concurrent.MVar (modifyMVar, modifyMVar_, newMVar)
 import Control.Exception (IOException, try)
 import Control.Monad (when)
 import Control.Monad.Catch (MonadMask, bracket_)
@@ -36,9 +36,10 @@ import System.Directory qualified as Directory
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Cli.ProjectLock.Handle qualified as ProjectLock.Handle
+import Wasp.Cli.Util.Claimable (Claimable (..), claim, latest)
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
 import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus (..), initialServerStatus)
-import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
+import Wasp.Project.Common (CompileError, CompileWarning, WaspProjectDir, dotWaspDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
 import Wasp.Util.IO qualified as IOUtil
 
@@ -54,8 +55,8 @@ data DevStatus = DevStatus
 
 data GeneratedAppStatus
   = Compiling
-  | UpToDate CompileVersion
-  | CompilationFailed
+  | UpToDate CompileVersion [CompileWarning]
+  | CompilationFailed [CompileWarning] [CompileError]
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
 data CompileVersion
@@ -73,14 +74,15 @@ data DevStatusEvent
   = DevUrlsUpdated DevUrls
   | DbMigrationChecked DbMigrationStatus
   | CompileStarted
-  | InitialCompileSucceeded
-  | RecompileSucceeded CompileStartTime DbMigrationStatus
-  | CompileFailed
+  | InitialCompileSucceeded [CompileWarning]
+  | RecompileSucceeded CompileStartTime [CompileWarning] DbMigrationStatus
+  | CompileFailed [CompileWarning] [CompileError]
   | ServerStatusChanged ServerStatus
   deriving (Show, Eq)
 
-newtype DevStatusReporter = DevStatusReporter
-  { recordEvent :: DevStatusEvent -> IO ()
+data DevStatusReporter = DevStatusReporter
+  { recordEvent :: DevStatusEvent -> IO (),
+    claimDevStatus :: IO (Maybe DevStatus)
   }
 
 -- | Writes the initial dev status file, marks the held 'ProjectLock' as a live
@@ -96,17 +98,19 @@ withDevStatusReportingInDir ::
 withDevStatusReportingInDir projectLock waspProjectDir pid action =
   withStatusFile $
     ProjectLock.Handle.withDevLock projectLock $ do
-      devStatusMVar <- liftIO $ newMVar initialDevStatus
+      devStatusMVar <- liftIO $ newMVar $ Claimed initialDevStatus
       action
         DevStatusReporter
           { recordEvent = \event ->
               -- Holding the 'MVar' while writing the file keeps concurrent updates from
               -- overwriting each other's changes, in the value and in the file.
-              modifyMVar_ devStatusMVar $ \devStatus -> do
-                let updatedDevStatus = applyEvent event devStatus
-                when (updatedDevStatus /= devStatus) $
+              modifyMVar_ devStatusMVar $ \claimableDevStatus -> do
+                let updatedClaimableDevStatus = applyEvent event claimableDevStatus
+                    updatedDevStatus = latest updatedClaimableDevStatus
+                when (updatedDevStatus /= latest claimableDevStatus) $
                   writeDevStatusFile waspProjectDir updatedDevStatus
-                return updatedDevStatus
+                return updatedClaimableDevStatus,
+            claimDevStatus = modifyMVar devStatusMVar (return . claim)
           }
   where
     initialDevStatus = makeInitialDevStatus pid
@@ -146,25 +150,35 @@ makeDevUrls projectRunConfig =
 
 isServerUpToDate :: DevStatus -> Bool
 isServerUpToDate devStatus = case (devStatus.generatedApp, devStatus.server) of
-  (UpToDate InitialCompile, ServerRunning _) -> True
-  (UpToDate (RecompiledAt compileStartTime), ServerRunning serverCompileStartTime) ->
+  (UpToDate InitialCompile _, ServerRunning _) -> True
+  (UpToDate (RecompiledAt compileStartTime) _, ServerRunning serverCompileStartTime) ->
     serverCompileStartTime >= compileStartTime
   _ -> False
 
-applyEvent :: DevStatusEvent -> DevStatus -> DevStatus
+applyEvent :: DevStatusEvent -> Claimable DevStatus -> Claimable DevStatus
 applyEvent = \case
-  DevUrlsUpdated devUrls -> \devStatus -> devStatus {urls = Just devUrls}
-  DbMigrationChecked dbStatus -> \devStatus -> devStatus {database = Just dbStatus}
-  CompileStarted -> \devStatus -> devStatus {generatedApp = Compiling}
-  InitialCompileSucceeded -> \devStatus -> devStatus {generatedApp = UpToDate InitialCompile}
-  RecompileSucceeded compileStartTime dbStatus -> \devStatus ->
-    devStatus
-      { generatedApp = UpToDate $ RecompiledAt compileStartTime,
-        database = Just dbStatus
-      }
-  CompileFailed -> \devStatus -> devStatus {generatedApp = CompilationFailed}
-  ServerStatusChanged serverStatus -> \DevStatus {pid, urls, generatedApp, database} ->
-    DevStatus {pid, urls, generatedApp, server = serverStatus, database}
+  DevUrlsUpdated devUrls ->
+    keepClaimState $ \devStatus -> devStatus {urls = Just devUrls}
+  DbMigrationChecked dbStatus ->
+    keepClaimState $ \devStatus -> devStatus {database = Just dbStatus}
+  CompileStarted ->
+    keepClaimState $ \devStatus -> devStatus {generatedApp = Compiling}
+  InitialCompileSucceeded warnings ->
+    markUnclaimed $ \devStatus -> devStatus {generatedApp = UpToDate InitialCompile warnings}
+  RecompileSucceeded compileStartTime warnings dbStatus ->
+    markUnclaimed $ \devStatus ->
+      devStatus
+        { generatedApp = UpToDate (RecompiledAt compileStartTime) warnings,
+          database = Just dbStatus
+        }
+  CompileFailed warnings errors ->
+    markUnclaimed $ \devStatus -> devStatus {generatedApp = CompilationFailed warnings errors}
+  ServerStatusChanged serverStatus ->
+    keepClaimState $ \DevStatus {pid, urls, generatedApp, database} ->
+      DevStatus {pid, urls, generatedApp, server = serverStatus, database}
+  where
+    keepClaimState = fmap
+    markUnclaimed f = Unclaimed . f . latest
 
 -- | Mirrors the 'DevStatus' of the running `wasp dev` session, for other
 -- processes to read. It only exists while `wasp dev` runs.
