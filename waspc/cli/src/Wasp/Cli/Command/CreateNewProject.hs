@@ -8,6 +8,7 @@ import Control.Monad.Catch (bracket_)
 import Control.Monad.Except (catchError, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Functor (($>))
+import Data.List (intercalate)
 import Data.Maybe (isJust)
 import Data.Text qualified as T
 import StrongPath qualified as SP
@@ -125,7 +126,7 @@ migrateDbForNewProject absWaspProjectDir =
       cliSendMessageC $
         Msg.Warning
           "The project was created, but its database wasn't migrated"
-          (commandError.errorTitle ++ ": " ++ commandError.errorMsg ++ "\n")
+          (commandError.errorTitle ++ ": " ++ commandError.errorMsg)
       return False
 
 -- | This function assumes that the project dir was created inside the current working directory.
@@ -144,5 +145,5 @@ printExtraInstructionsForProject reporter steps =
     Msg.Warning
       "Manual setup required"
       ( "Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
-          ++ concatMap (\step -> indent 4 (styleLiteral step) ++ "\n") steps
+          ++ intercalate "\n" (map (indent 4 . styleLiteral) steps)
       )
