@@ -199,7 +199,8 @@ npmDepsForSdk spec =
             ("react-router", show reactRouterVersionRange),
             ("react-hook-form", "^7.45.4"),
             ("superjson", show superjsonVersionRange),
-            ("@vitejs/plugin-react", "^6.0.3")
+            ("@vitejs/plugin-react", "^6.0.3"),
+            ("@vitejs/devtools", "^0.9.2")
           ]
           ++ depsRequiredByOAuth spec
           ++ ServerAuthG.depsRequiredByAuth spec
@@ -232,6 +233,7 @@ waspLibsUsedBySdk :: AppSpec -> [WaspLib]
 waspLibsUsedBySdk spec =
   [ WaspLibs.authLib,
     WaspLibs.clientLib,
+    WaspLibs.devtoolsLib,
     WaspLibs.sdkCoreLib,
     WaspLibs.serverLib,
     WaspLibs.testUtilsLib,
