@@ -32,7 +32,8 @@ FROM base AS server-builder
 # `python3` fixes the issue.
 RUN apk add --no-cache python3 build-base libtool autoconf automake
 {=# installPackageManagerCommand =}
-# The Node.js image doesn't come with the project's package manager.
+# The Node.js image only comes with npm, and not always in the version that the
+# project asks for.
 RUN {=& installPackageManagerCommand =}
 {=/ installPackageManagerCommand =}
 WORKDIR /app

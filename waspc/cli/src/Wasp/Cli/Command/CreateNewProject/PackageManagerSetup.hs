@@ -20,10 +20,12 @@ import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
 import Wasp.SemanticVersion qualified as SV
 import Wasp.Util.IO qualified as IOUtil
 
--- | The starter templates are set up for npm. This turns what is specific to
--- npm in a new project into what the project's package manager uses.
+-- | Sets the version of the project's package manager. The starter templates
+-- are set up for npm, so for the other package managers this also turns what is
+-- specific to npm into what they use.
 setUpProjectForPackageManager :: PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO ()
-setUpProjectForPackageManager packageManager projectDir =
+setUpProjectForPackageManager packageManager projectDir = do
+  pinMajorVersionOfPackageManager
   unless (packageManager == npmPackageManager) $ do
     packagesAllowedToRunScripts <- removeNpmSettings
     -- Bun allows the install scripts of well-known packages on its own, and
@@ -31,16 +33,20 @@ setUpProjectForPackageManager packageManager projectDir =
     when (packageManager == pnpmPackageManager)
       $ IOUtil.writeFile pnpmWorkspaceFile
       $ makePnpmWorkspaceFileContent packagesAllowedToRunScripts
-    pinMajorVersionOfPackageManager
     useCommandsOfPackageManagerInDocs
   where
     -- A new major version could break the project's installs, e.g. in Docker.
+    -- The minor version is left out, since npm fails to install when it is
+    -- older than what the project asks for.
     pinMajorVersionOfPackageManager :: IO ()
     pinMajorVersionOfPackageManager =
       getUserPackageManagerVersion packageManager >>= \case
         Left _unknownVersion -> return ()
         Right version ->
-          findUserPackageJsonFile projectDir >>= mapM_ (updateFile $ addDevEnginesVersion packageManager $ SV.backwardsCompatibleWith version)
+          findUserPackageJsonFile projectDir >>= mapM_ (updateFile $ addDevEnginesVersion packageManager $ makeMajorVersionRange version)
+
+    makeMajorVersionRange :: SV.Version -> SV.Range
+    makeMajorVersionRange version = SV.backwardsCompatibleWith $ SV.releaseVersion version.major 0 0
 
     -- Returns the names of the packages that npm was allowed to run install
     -- scripts of.
