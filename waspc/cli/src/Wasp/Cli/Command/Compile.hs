@@ -154,10 +154,9 @@ analyze waspProjectDir = do
 analyzeWithOptions :: Path' Abs (Dir WaspProjectDir) -> CompileOptions -> Command AS.AppSpec
 analyzeWithOptions waspProjectDir options = do
   (appSpecOrErrors, warnings) <- liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir options
-  console <- getConsole
-  liftIO $ reportWarningsIfAny console.reporter warnings
   case appSpecOrErrors of
-    -- The warnings are not a part of the error, because they have already been
-    -- reported.
-    Left errors -> throwError $ makeCompileError errors []
-    Right spec -> return spec
+    Left errors -> throwError $ makeCompileError errors warnings
+    Right spec -> do
+      console <- getConsole
+      liftIO $ reportWarningsIfAny console.reporter warnings
+      return spec
