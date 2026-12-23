@@ -40,7 +40,7 @@ renderLabeledMessage label headline details =
     -- break, which would show up as an empty line after the message.
     trimmedDetails = dropWhileEnd isSpace details
 
--- | The label stands on a colored background.
+-- | The spaces around the name widen the background that @styleLabel@ gives it.
 renderProblemLabel :: (String -> String) -> (String -> String) -> String -> String
 renderProblemLabel styleSymbol styleLabel labelName = styleSymbol problemLabelSymbol ++ " " ++ styleLabel (" " ++ labelName ++ " ")
 
