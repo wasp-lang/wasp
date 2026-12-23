@@ -317,7 +317,6 @@ library
     Wasp.Job.Process
     Wasp.JsImport
     Wasp.Message
-    Wasp.Problem
     Wasp.Node.Internal
     Wasp.Node.PackageManager
     Wasp.Node.PackageManager.Command
@@ -329,6 +328,7 @@ library
     Wasp.Node.PackageManager.PackageManager
     Wasp.Node.Version
     Wasp.NodePackageFFI
+    Wasp.Problem
     Wasp.Project
     Wasp.Project.Analyze
     Wasp.Project.BuildType
