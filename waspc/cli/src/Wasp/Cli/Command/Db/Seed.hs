@@ -29,7 +29,7 @@ import Wasp.Generator.DbGenerator.Operations (dbSeed)
 import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal (PrismaCliReady, SdkReady, UserCodeTypeChecked))
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 -- | Seed functions import the SDK.--
 -- Seeding type-checks the user's code with `tsc --build`, which doesn't notice
@@ -96,7 +96,7 @@ obtainNameOfExistingSeedToRun maybeUserProvidedSeedName spec = do
         (E.throwError . singleProblemError "No seeds defined") $
           "You haven't defined any database seeding functions, so there is nothing to run.\n"
             <> "To do so, define seeding functions via "
-            <> styleLiteral "app.db.seeds"
+            <> styleCode "app.db.seeds"
             <> " in your Wasp spec."
 
     getSeedNames :: (Functor f) => f AS.ExtImport.ExtImport -> f String
