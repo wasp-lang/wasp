@@ -98,7 +98,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The warnings of `wasp new` and the removal list of `wasp uninstall` now look like the other Wasp messages. ([#5795](https://github.com/wasp-lang/wasp/pull/5795))
 - The Wasp CLI no longer prints colors when its output isn't shown in a terminal (e.g. it goes to a file or a pipe), when `NO_COLOR` is set to a non-empty value, or when `TERM` is `dumb`. ([#5563](https://github.com/wasp-lang/wasp/pull/5563))
 - When a step fails, the Wasp CLI now says so on a line of its own (e.g. `✖ FAILED Compiling wasp project`). ([#5567](https://github.com/wasp-lang/wasp/pull/5567))
-- Every compile error and warning is now shown as a message of its own, and a failed compile no longer ends with a count of its errors. ([#5624](https://github.com/wasp-lang/wasp/pull/5624))
+- Every compile error and warning is now shown as a message of its own. ([#5624](https://github.com/wasp-lang/wasp/pull/5624))
 - The Wasp CLI's messages have a new look: steps are marked with `▶` and `✔`, errors and warnings start with an `ERROR` or a `WARNING` label, and code is shown in yellow. In a terminal, a running step shows a spinner that turns into `✔ DONE` or `✖ FAILED` once the step ends. ([#5565](https://github.com/wasp-lang/wasp/pull/5565), [#5568](https://github.com/wasp-lang/wasp/pull/5568))
 - A compile's last line now counts its errors and warnings (e.g. `✖ FAILED Compiling wasp project: 2 errors, 1 warning`). Other failed steps count theirs too, when they have more than one error or any warning. ([#5570](https://github.com/wasp-lang/wasp/pull/5570))
 - `wasp db start` now reports an already running dev database as an error. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
