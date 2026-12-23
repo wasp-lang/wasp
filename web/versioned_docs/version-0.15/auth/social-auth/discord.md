@@ -312,7 +312,7 @@ The data we receive from Discord on the `/users/@me` endpoint looks something li
   "id": "80351110224678912",
   "username": "Nelly",
   "discriminator": "1337",
-  "avatar": "https://cdn.discordapp.com/avatars/80351110224678912/8342729096ea3675442027381ff50dfe.png",
+  "avatar": "8342729096ea3675442027381ff50dfe",
   "verified": true,
   "flags": 64,
   "banner": "06c16474723fe537c283b8efa61a30c8",

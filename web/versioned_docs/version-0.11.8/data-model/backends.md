@@ -141,7 +141,7 @@ You can define as many **seed functions** as you want in an array under the `app
   </TabItem>
 </Tabs>
 
-Each seed function must be an async function that takes one argument, `prismaClient`, which is a [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud) instance used to interact with the database.
+Each seed function must be an async function that takes one argument, `prismaClient`, which is a [Prisma Client](https://www.prisma.io/docs/concepts/components/prisma-client/crud) instance used to interact with the database.
 This is the same Prisma Client instance that Wasp uses internally and thus includes all of the usual features (e.g., password hashing).
 
 Since a seed function falls under server-side code, it can import other server-side functions. This is convenient because you might want to seed the database using Actions.
@@ -240,7 +240,7 @@ app MyApp {
 ```
 
 <small>
-  Read more about Prisma preview features in the [Prisma docs](https://www.prisma.io/docs/orm/v6/reference/preview-features/client-preview-features).
+  Read more about Prisma preview features in the [Prisma docs](https://www.prisma.io/docs/concepts/components/preview-features/client-preview-features).
 </small>
 
 ### PostgreSQL Extensions
@@ -354,11 +354,11 @@ Here's an example that uses the `app.db` field to its full potential:
 
   - `clientPreviewFeatures : [string]`
 
-    Allows you to define [Prisma client preview features](https://www.prisma.io/docs/orm/v6/reference/preview-features/client-preview-features), like for example, `"postgresqlExtensions"`.
+    Allows you to define [Prisma client preview features](https://www.prisma.io/docs/concepts/components/preview-features/client-preview-features), like for example, `"postgresqlExtensions"`.
 
   - `dbExtensions: DbExtension[]`
 
-    It allows you to define PostgreSQL extensions that should be enabled for your database. Read more about [PostgreSQL extensions in Prisma](https://www.prisma.io/docs/orm/v6/prisma-schema/postgresql-extensions).
+    It allows you to define PostgreSQL extensions that should be enabled for your database. Read more about [PostgreSQL extensions in Prisma](https://www.prisma.io/docs/concepts/components/prisma-schema/postgresql-extensions).
 
     For each extension you define a dict with the following fields:
 

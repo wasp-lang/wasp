@@ -603,7 +603,7 @@ The following properties are available in all auth hooks:
 
 - `req: Request`
 
-  The [Express request object](https://expressjs.com/en/api.html#req) from which you can access the request headers, cookies, etc.
+  The [Express request object](https://expressjs.com/en/4x/api/request/) from which you can access the request headers, cookies, etc.
 
 ### The `onBeforeSignup` hook
 

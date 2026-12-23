@@ -284,7 +284,6 @@ You can see some tests in a Wasp project [here](https://github.com/wasp-lang/was
     import { test, expect } from "vitest";
     import { screen } from "@testing-library/react";
 
-    import { HttpMethod } from "wasp/client";
     import { mockServer, renderInContext } from "wasp/client/test";
     import Todo from "./Todo";
 
@@ -300,7 +299,7 @@ You can see some tests in a Wasp project [here](https://github.com/wasp-lang/was
     ];
 
     test("handles mock data", async () => {
-      mockApi({ method: HttpMethod.Get, path: "/tasks" }, mockTasks);
+      mockApi("/tasks", { res: mockTasks });
 
       renderInContext(<Todo />);
 
@@ -346,7 +345,6 @@ You can see some tests in a Wasp project [here](https://github.com/wasp-lang/was
     import { test, expect } from "vitest";
     import { screen } from "@testing-library/react";
 
-    import { HttpMethod } from "wasp/client";
     import { mockServer, renderInContext } from "wasp/client/test";
     import Todo from "./Todo";
 
@@ -362,7 +360,7 @@ You can see some tests in a Wasp project [here](https://github.com/wasp-lang/was
     ];
 
     test("handles mock data", async () => {
-      mockApi({ method: HttpMethod.Get, path: "/tasks" }, mockTasks);
+      mockApi("/tasks", mockTasks);
 
       renderInContext(<Todo />);
 

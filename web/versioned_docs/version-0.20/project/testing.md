@@ -28,7 +28,7 @@ Wasp enables you to quickly and easily write both unit tests and React component
 
 ### Writing Tests
 
-For Wasp to pick up your tests, they should be placed within the `src` directory and use an extension that matches [these glob patterns](https://vitest.dev/config#include). Some of the file names that Wasp will pick up as tests:
+For Wasp to pick up your tests, they should be placed within the `src` directory and use an extension that matches [these glob patterns](https://v1.vitest.dev/config/#include). Some of the file names that Wasp will pick up as tests:
 
 - `yourFile.test.ts`
 - `YourComponent.spec.jsx`
@@ -42,7 +42,7 @@ Running `wasp test client` will start Vitest in watch mode and recompile your Wa
 - If you want to see a real-time UI, pass `--ui` as an option.
 - To run the tests just once, use `wasp test client run`.
 
-All arguments after `wasp test client` are passed directly to the Vitest CLI, so check out [their documentation](https://vitest.dev/guide/cli.html) for all of the options.
+All arguments after `wasp test client` are passed directly to the Vitest CLI, so check out [their documentation](https://v1.vitest.dev/guide/cli.html) for all of the options.
 
 :::warning Be Careful
 You should not run `wasp test` while `wasp start` is running. Both will try to compile your project to `.wasp/out`.

@@ -182,4 +182,4 @@ generator client {
 // ...
 ```
 
-Read more about preview features in the Prisma docs [here](https://www.prisma.io/docs/orm/v6/reference/preview-features/client-preview-features) or about using PostgreSQL extensions [here](https://www.prisma.io/docs/orm/v6/prisma-schema/postgresql-extensions).
+Read more about preview features in the Prisma docs [here](https://www.prisma.io/docs/orm/reference/preview-features/client-preview-features) or about using PostgreSQL extensions [here](https://www.prisma.io/docs/orm/prisma-schema/postgresql-extensions).

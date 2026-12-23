@@ -111,13 +111,8 @@ action addRecipe {
 // Wasp generates the types for you.
 import { type GetRecipes } from "wasp/server/operations";
 import { type Recipe } from "wasp/entities";
-import { HttpError } from "wasp/server";
 
 export const getRecipes: GetRecipes<{}, Recipe[]> = async (_args, context) => {
-  if (!context.user) {
-    throw new HttpError(401);
-  }
-
   return context.entities.Recipe.findMany( // Prisma query
     { where: { user: { id: context.user.id } } }
   );
@@ -146,9 +141,9 @@ and then implement it as a React component in JS/TS (that calls the Operations w
 
 ```tsx title="src/pages/HomePage.tsx"
 import { useQuery, getRecipes } from "wasp/client/operations";
-import { type AuthUser } from "wasp/auth";
+import { type User } from "wasp/entities";
 
-export function HomePage({ user }: { user: AuthUser }) {
+export function HomePage({ user }: { user: User }) {
   // Due to full-stack type safety, `recipes` will be of type `Recipe[]` here.
   const { data: recipes, isLoading } = useQuery(getRecipes); // Calling our query here!
 

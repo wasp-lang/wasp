@@ -258,11 +258,11 @@ PG_BOSS_NEW_OPTIONS='{"connectionString":"...db url...","expireInSeconds":60,"re
 
 ## Custom Env Var Validations
 
-If your code requires some environment variables, you usually want to ensure that they are correctly defined. In Wasp, you can define your environment variables validation by defining a [Zod object schema](https://zod.dev/?id=basic-usage) and telling Wasp to use it.
+If your code requires some environment variables, you usually want to ensure that they are correctly defined. In Wasp, you can define your environment variables validation by defining a [Zod object schema](https://v3.zod.dev/?id=basic-usage) and telling Wasp to use it.
 
 :::info What is Zod?
 
-[Zod](https://zod.dev/) is a library that lets you define what you expect from your data. For example, you can use Zod to define that:
+[Zod](https://v3.zod.dev/) is a library that lets you define what you expect from your data. For example, you can use Zod to define that:
 
 - A value should be a string that's a valid email address.
 - A value should be a number between 0 and 100.

@@ -117,7 +117,7 @@ Dummy example of such function and its usage:
     ```ts title="src/server/myServerSetupCode.ts"
     import { ServerSetupFn } from '@wasp/types'
 
-    let someResource: SomeResource | undefined
+    let someResource = undefined
 
     export const mySetupFunction: ServerSetupFn = async () => {
       // Let's pretend functions setUpSomeResource and startSomeCronJob

@@ -635,21 +635,17 @@ The code of your custom sign-up action can look like this:
             {},
           )
 
-          // `createProviderId` normalizes the email. Send the link to the normalized
-          // address, because that's the one the link verifies.
-          const email = providerId.providerUserId
-
           // Verification link links to a client route e.g. /email-verification
-          const verificationLink = await createEmailVerificationLink(email, '/email-verification');
+          const verificationLink = await createEmailVerificationLink(args.email, '/email-verification');
           try {
               await sendEmailVerificationEmail(
-                  email,
+                  args.email,
                   {
                       from: {
                         name: "My App Postman",
                         email: "hello@itsme.com",
                       },
-                      to: email,
+                      to: args.email,
                       subject: "Verify your email",
                       text: `Click the link below to verify your email: ${verificationLink}`,
                       html: `
@@ -747,22 +743,18 @@ The code of your custom sign-up action can look like this:
             {}
           )
 
-          // `createProviderId` normalizes the email. Send the link to the normalized
-          // address, because that's the one the link verifies.
-          const email = providerId.providerUserId
-
           // Verification link links to a client route e.g. /email-verification
           const verificationLink = await createEmailVerificationLink(
-            email,
+            args.email,
             '/email-verification'
           )
           try {
-            await sendEmailVerificationEmail(email, {
+            await sendEmailVerificationEmail(args.email, {
               from: {
                 name: 'My App Postman',
                 email: 'hello@itsme.com',
               },
-              to: email,
+              to: args.email,
               subject: 'Verify your email',
               text: `Click the link below to verify your email: ${verificationLink}`,
               html: `
