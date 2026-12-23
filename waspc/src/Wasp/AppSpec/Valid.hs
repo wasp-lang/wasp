@@ -152,8 +152,8 @@ validateUserEntity spec =
 
 validateAppAuthIsSetIfAnyPageRequiresAuth :: AppSpec -> [ValidationError]
 validateAppAuthIsSetIfAnyPageRequiresAuth spec =
-  [ GenericValidationError
-      "Expected app.auth to be defined since there are Pages with authRequired set to true."
+  [ GenericValidationError $
+      "Expected " ++ styleCode "app.auth" ++ " to be defined since there are Pages with " ++ styleCode "authRequired" ++ " set to " ++ styleCode "true" ++ "."
   | anyPageRequiresAuth && not (isAuthEnabled spec)
   ]
   where
@@ -164,8 +164,8 @@ validateOnlyEmailOrUsernameAndPasswordAuthIsUsed spec =
   case (getApp spec).auth of
     Nothing -> []
     Just auth ->
-      [ GenericValidationError
-          "Expected app.auth to use either email or username and password authentication, but not both."
+      [ GenericValidationError $
+          "Expected " ++ styleCode "app.auth" ++ " to use either email or username and password authentication, but not both."
       | areBothAuthMethodsUsed
       ]
       where

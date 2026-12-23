@@ -160,8 +160,8 @@ setDefaultCliEnvVars = do
 throwUnknownCommandError :: [String] -> String -> Command a
 throwUnknownCommandError unknownArgs helpCommand = throwError $ singleProblemError errorTitle errorMessage
   where
-    errorTitle = "Unknown command `" ++ unwords unknownArgs ++ "`"
-    errorMessage = "Run `" ++ helpCommand ++ "` to see the available commands."
+    errorTitle = "Unknown command " ++ TextStyle.styleCode (unwords unknownArgs)
+    errorMessage = "Run " ++ TextStyle.styleCode helpCommand ++ " to see the available commands."
 
 {- ORMOLU_DISABLE -}
 printUsage :: Command ()
