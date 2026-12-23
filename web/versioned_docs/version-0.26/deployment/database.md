@@ -14,7 +14,7 @@ In this section, we'll discuss what happens with the database when your app goes
 
 The server app that Wasp generates uses a PostgreSQL database. The only requirement from Wasp's point of view is that the database is accessible from the server via the `DATABASE_URL` server env variable.
 
-It can be a PostgreSQL database running on the same server as the server app, or it can be a managed PostgreSQL database service like [Fly Postgres](https://fly.io/docs/postgres/), [AWS RDS](https://aws.amazon.com/rds/), [Prisma Postgres](https://www.prisma.io/postgres), or some other service. PostgreSQL can behave differently across major versions, so development and production work best when they use the same major version.
+It can be a PostgreSQL database running on the same server as the server app, or it can be a managed PostgreSQL database service like [Fly Managed Postgres](https://docs.fly.io/postgres), [AWS RDS](https://aws.amazon.com/rds/), [Prisma Postgres](https://www.prisma.io/postgres), or some other service. PostgreSQL can behave differently across major versions, so development and production work best when they use the same major version.
 
 If your provider gives you a pooled and a direct connection string, read [Connection poolers](#connection-poolers) to choose which one to use.
 
@@ -36,7 +36,7 @@ This command will create a new migration in the `migrations` directory. The migr
 
 ### Applying migrations
 
-**In development**, the migrations are applied as soon as you run the `wasp start` command.
+**In development**, you apply the migrations by running the `wasp db migrate-dev` command. The `wasp start` command doesn't apply them, but it warns you when your Prisma schema has changes you haven't migrated yet.
 
 **In production**, the server app first checks if there are any new migrations that need to be applied, and if there are, it applies them before starting the server. This way, the database schema is always in sync with the Prisma schema.
 

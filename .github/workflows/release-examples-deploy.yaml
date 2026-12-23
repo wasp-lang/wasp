@@ -110,7 +110,8 @@ jobs:
       url: https://ask-the-documents-client.up.railway.app
 
     env:
-      RAILWAY_PROJECT_ID: d5be4f30-4193-4c2e-9f0c-fa9444654693
+      # The Railway CLI reads `RAILWAY_PROJECT_ID` itself, so we use a different name.
+      WASP_RAILWAY_PROJECT_ID: d5be4f30-4193-4c2e-9f0c-fa9444654693
       RAILWAY_ENVIRONMENT: production
       SERVER_URL: https://ask-the-documents-server.up.railway.app
       CLIENT_URL: https://ask-the-documents-client.up.railway.app
@@ -138,7 +139,7 @@ jobs:
           RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_GITHUB_PRODUCTION_TOKEN }}
         run: |
           wasp deploy railway deploy ask-the-documents \
-            --existing-project-id "$RAILWAY_PROJECT_ID" \
+            --existing-project-id "$WASP_RAILWAY_PROJECT_ID" \
             --custom-server-url "$SERVER_URL"
 
       - name: Verify Railway deployments
@@ -148,11 +149,11 @@ jobs:
           wait_for_deployment() {
             local service="$1"
             local deployments deployment_id status current_id
-            deployments=$(railway deployment list --project "$RAILWAY_PROJECT_ID" --environment "$RAILWAY_ENVIRONMENT" --service "$service" --limit 1 --json)
+            deployments=$(railway deployment list --project "$WASP_RAILWAY_PROJECT_ID" --environment "$RAILWAY_ENVIRONMENT" --service "$service" --limit 1 --json)
             deployment_id=$(jq -er '.[0].id' <<< "$deployments")
 
             for attempt in $(seq 1 60); do
-              deployments=$(railway deployment list --project "$RAILWAY_PROJECT_ID" --environment "$RAILWAY_ENVIRONMENT" --service "$service" --limit 1 --json)
+              deployments=$(railway deployment list --project "$WASP_RAILWAY_PROJECT_ID" --environment "$RAILWAY_ENVIRONMENT" --service "$service" --limit 1 --json)
               current_id=$(jq -er '.[0].id' <<< "$deployments")
               status=$(jq -er '.[0].status' <<< "$deployments")
               if [ "$current_id" != "$deployment_id" ]; then

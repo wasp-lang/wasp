@@ -17,6 +17,7 @@ export type WaspVitePluginConfig = {
   };
 
   depsExcludedFromOptimization: string[];
+  ssrNoExternal: string[];
 
   virtualWaspModuleIds: {
     clientEntry: string;
