@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   codeBlockMetaStringFromMap,
   codeBlockMetaStringToMap,
+  removeFlagFromCodeBlockMetaString,
 } from "./code-blocks";
 
 describe("codeBlockMetaStringToMap", () => {
@@ -30,6 +31,20 @@ describe("codeBlockMetaStringFromMap", () => {
 
     expect(codeBlockMetaStringFromMap(meta)).toBe(
       "title='The \"main\" file' auto-js",
+    );
+  });
+});
+
+describe("removeFlagFromCodeBlockMetaString", () => {
+  it.each([
+    ["auto-cli", ""],
+    ["auto-cli showLineNumbers=3 {1,3}", "showLineNumbers=3 {1,3}"],
+    ["showLineNumbers=3  auto-cli", "showLineNumbers=3"],
+    ["title='Use auto-cli here' auto-cli", "title='Use auto-cli here'"],
+    ["auto-cli-extra", "auto-cli-extra"],
+  ])("removes only the flag from %j", (metaString, expected) => {
+    expect(removeFlagFromCodeBlockMetaString(metaString, "auto-cli")).toBe(
+      expected,
     );
   });
 });

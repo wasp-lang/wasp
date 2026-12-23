@@ -1,9 +1,9 @@
 import type * as md from "mdast";
 import { unified } from "unified";
 import { describe, expect, it } from "vitest";
-import autoCliCodePlugin from "./auto-cli-code";
+import autoCLICodePlugin from "./auto-cli-code";
 
-describe("autoCliCodePlugin", () => {
+describe("autoCLICodePlugin", () => {
   it("turns code that runs wasp into a WaspCommandBlock", async () => {
     const code = "npm install\nwasp dev \\\n  --client-port 3000";
 
@@ -86,7 +86,7 @@ describe("autoCliCodePlugin", () => {
 
 async function transform(codeBlock: md.Code): Promise<md.RootContent> {
   const tree: md.Root = { type: "root", children: [codeBlock] };
-  const transformedTree = await unified().use(autoCliCodePlugin).run(tree);
+  const transformedTree = await unified().use(autoCLICodePlugin).run(tree);
   return transformedTree.children[0];
 }
 
