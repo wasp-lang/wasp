@@ -8,6 +8,7 @@ module Wasp.Cli.Command.Compile
     defaultCompileOptions,
     withSetupGoals,
     makeCompileError,
+    describeWarningsCount,
     reportWarningsIfAny,
     reportWarningsThenErrors,
     analyze,
@@ -22,7 +23,7 @@ import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec qualified as AS
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, reportErrors, reportWarnings, require)
-import Wasp.Cli.Command.Message (runTaskC)
+import Wasp.Cli.Command.Message (describeProblemCounts, runTaskC, runTaskWithSuccessDetailsC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
@@ -82,7 +83,7 @@ compileWithOptions options = do
     $ removeDirectory outDir
 
   (warnings, appSpec) <-
-    runTaskC "Compiling wasp project" $ do
+    runTaskWithSuccessDetailsC "Compiling wasp project" (describeWarningsCount . fst) $ do
       compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
       let (warnings, errors) = compileResultWarningsAndErrors compileResult
       case compileResult.compileOutcome of
@@ -91,6 +92,9 @@ compileWithOptions options = do
   console <- getConsole
   liftIO $ reportWarningsIfAny console.reporter warnings
   return (warnings, appSpec)
+
+describeWarningsCount :: [CompileWarning] -> String
+describeWarningsCount = describeProblemCounts 0 . length
 
 -- | A failed compile fails the command with all of its errors, and with its
 -- warnings next to them.
