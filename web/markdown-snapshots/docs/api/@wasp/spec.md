@@ -10,7 +10,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "todoApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "ToDo App",
   spec: [],
 });
@@ -29,10 +29,10 @@ If you are publishing a helper or library for the Wasp Spec, add `@wasp/spec` to
 ```json title="package.json"
 {
   "peerDependencies": {
-    "@wasp/spec": "^0.26"
+    "@wasp/spec": "^0.27"
   },
   "devDependencies": {
-    "@wasp/spec": "^0.26"
+    "@wasp/spec": "^0.27"
   }
 }
 ```

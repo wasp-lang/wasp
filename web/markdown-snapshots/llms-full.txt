@@ -6,6 +6,7 @@ For other versions, see the links below.
 ## Full Documentation by Version
 - [latest (currently Next)](https://wasp.sh/llms-full.txt)
 - [Next](https://wasp.sh/llms-full-current.txt)
+- [0.27](https://wasp.sh/llms-full-0.27.txt)
 - [0.26](https://wasp.sh/llms-full-0.26.txt)
 - [0.25](https://wasp.sh/llms-full-0.25.txt)
 - [0.24](https://wasp.sh/llms-full-0.24.txt)
@@ -74,7 +75,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "RecipeApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My Recipes",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -653,7 +654,7 @@ import { MainPage } from "./src/MainPage" with { type: "ref" };
 export default app({
   name: "TodoApp",
   // Pins the version of Wasp to use.
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "TodoApp", // Used as the browser tab title.
   head: ["<link rel='icon' href='/favicon.ico' />"],
   // Add your specs here so Wasp knows to register them.
@@ -889,7 +890,7 @@ import { MainPage } from "./src/MainPage" with { type: "ref" };
 
 export default app({
   name: "TodoApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "TodoApp",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   spec: [route("RootRoute", "/", page(MainPage))],
@@ -1732,7 +1733,7 @@ import { getTasks } from "./src/queries" with { type: "ref" };
 
 export default app({
   name: "todoApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "ToDo App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   spec: [
@@ -1853,7 +1854,7 @@ import { authSpec } from "./src/auth/auth.wasp";
 
 export default app({
   name: "todoApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "ToDo App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   spec: [route("MainRoute", "/", page(MainPage)), authSpec],
@@ -4020,7 +4021,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "MyApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My app",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -5115,7 +5116,7 @@ import { SignupPage } from "./src/pages/auth" with { type: "ref" };
 // Configuring e-mail authentication
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -5138,7 +5139,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -5455,7 +5456,7 @@ import { SignupPage } from "./src/pages/auth" with { type: "ref" };
 // Configuring e-mail authentication
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -5481,7 +5482,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -6164,7 +6165,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -6226,7 +6227,7 @@ import { userSignupFields } from "./src/auth/google" with { type: "ref" };
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -6374,7 +6375,7 @@ import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 // Configuring the social authentication
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -6396,7 +6397,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -6530,7 +6531,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -6638,7 +6639,7 @@ import { userSignupFields } from "./src/auth/github" with { type: "ref" };
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -6728,7 +6729,7 @@ import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 // Configuring the social authentication
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -6750,7 +6751,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -6928,7 +6929,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -7001,7 +7002,7 @@ import {
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -7098,7 +7099,7 @@ import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 // Configuring the social authentication
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -7120,7 +7121,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -7259,7 +7260,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -7325,7 +7326,7 @@ import {
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -7422,7 +7423,7 @@ import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 // Configuring the social authentication
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -7444,7 +7445,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -7607,7 +7608,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -7696,7 +7697,7 @@ import {
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -7794,7 +7795,7 @@ import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 // Configuring the social authentication
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -7816,7 +7817,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -7944,7 +7945,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -8019,7 +8020,7 @@ import {
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -8131,7 +8132,7 @@ import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 // Configuring the social authentication
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -8153,7 +8154,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -8308,7 +8309,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -8375,7 +8376,7 @@ import {
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -8782,7 +8783,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -9129,7 +9130,7 @@ import {
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -9578,7 +9579,7 @@ import { customSignup } from "./src/auth/signup" with { type: "ref" };
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
@@ -9722,7 +9723,7 @@ import { customSignup } from "./src/auth/signup" with { type: "ref" };
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   auth: {
     // ...
@@ -12524,7 +12525,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "todoApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "ToDo App",
   head: [
     "<link rel='icon' href='/favicon.ico' />",
@@ -12545,7 +12546,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "BookFace",
   // ...
 });
@@ -12562,7 +12563,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "My App",
   head: [
     // optional
@@ -14947,7 +14948,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      WASP_VERSION: "0.26"
+      WASP_VERSION: "0.27"
 
     steps:
       - uses: actions/checkout@v7
@@ -14992,7 +14993,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      WASP_VERSION: "0.26"
+      WASP_VERSION: "0.27"
       RAILWAY_PROJECT_NAME: my-project-name
       RAILWAY_PROJECT_ID: MY_PROJECT_ID
 
@@ -15635,15 +15636,31 @@ export default app({
 });
 ```
 
-Then replace `@wasp.sh/spec` with `@wasp/spec` everywhere else in your project, like in other `*.wasp.ts` files, `AGENTS.md`, or `CLAUDE.md`.
+Then replace `@wasp.sh/spec` with `@wasp/spec` in your other `*.wasp.ts` files.
 
 ##### 5. Replace automatic CRUD with Operations {#replace-automatic-crud}
 
-> Skip this step if you don't use `crud()` in your `main.wasp.ts`.
-
 Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](https://wasp.sh/docs/features/data/operations/queries) or [Action](https://wasp.sh/docs/features/data/operations/actions). Follow the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud) to migrate away from it.
 
-##### 6. Migrate your database to Prisma 6
+##### 6. Update your AI agent instructions
+
+If your project has the `AGENTS.md` and `CLAUDE.md` files that Wasp created, they still mention `crud()` and the old Wasp Spec package. Update those lines in both files, so your agents don't follow outdated instructions:
+
+**Before**
+
+```md title="AGENTS.md"
+- `route(name, ...)` and `crud(name, ...)` take an explicit name.
+- `@wasp.sh/spec` is generated by Wasp, don't install it from npm.
+```
+
+**After**
+
+```md title="AGENTS.md"
+- `route(name, ...)` takes an explicit name.
+- `@wasp/spec` is generated by Wasp, don't install it from npm.
+```
+
+##### 7. Migrate your database to Prisma 6
 
 ```sh
 wasp db migrate-dev
@@ -15653,7 +15670,7 @@ Prisma 6 changed how some things are stored in the database, so `wasp db migrate
 
 #### Update your code
 
-##### 7. Update how you throw `HttpError`
+##### 8. Update how you throw `HttpError`
 
 The server and the client now use the same `HttpError` class, so it moved from `wasp/server` to `wasp/errors`.
 
@@ -15679,7 +15696,7 @@ throw new HttpError(403, "Not allowed", {
 
 Its status code is also available as `status` now. `statusCode` still works, but it is deprecated.
 
-##### 8. Update how you read errors on the client
+##### 9. Update how you read errors on the client
 
 On the client, failed operations and auth actions now throw an `HttpError`, the same class you throw on the server. It replaces `WaspHttpError` from `wasp/client/api`, and it differs in two ways:
 
@@ -15712,7 +15729,7 @@ try {
 }
 ```
 
-##### 9. Check your custom error handlers in `setupFn`
+##### 10. Check your custom error handlers in `setupFn`
 
 Wasp's error handler now runs after `setupFn`, in place of Express's default one. That means your custom error handler receives every error before Wasp does. Pass the errors you don't want to handle on to Wasp's error handler with `next(error)`.
 
@@ -15766,7 +15783,7 @@ On the client, `client.onError` also receives the errors that an error tracker c
 
 If you use Sentry, follow the updated [Sentry guide](https://wasp.sh/docs/guides/integrations/sentry) for the full setup on both sides.
 
-##### 10. Handle logged-out users as `null`
+##### 11. Handle logged-out users as `null`
 
 In Operations and APIs, `context.user` was always `null` for logged-out users, but its type wrongly said `AuthUser | undefined`. We corrected the type to `AuthUser | null`. The type of `socket.data.user` in WebSockets now also includes `null`.
 
@@ -15794,14 +15811,14 @@ export function isAdmin(user?: AuthUser | null) {
 
 If you have checks like `context.user === undefined`, replace them with `!context.user`.
 
-##### 11. Check your GitHub login settings
+##### 12. Check your GitHub login settings
 
-Wasp now tells GitHub which callback URL to use, and the login fails if GitHub doesn't return the emails you asked for. In your [GitHub App's settings](https://github.com/settings/apps):
+If you use GitHub login, check these in your [GitHub App's settings](https://github.com/settings/apps):
 
-1. Check that the **Callback URL**s include `<your-server-url>/auth/github/callback` for every environment you use the app in.
-2. If your GitHub `configFn` requests the `user` or `user:email` scope, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. Existing users have to approve the new permission first, and [their logins can fail until they do](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app). If you don't use the emails, remove the scope instead.
+- The callback URLs include `<your-server-url>/auth/github/callback`, where the server URL is exactly what you set as `WASP_SERVER_URL`. Wasp now sends this URL to GitHub, which rejects the login if it isn't listed. Before, Wasp didn't send one, so GitHub used the first URL in the list.
+- If your GitHub `configFn` requests the `user` or `user:email` scope, the "Email addresses" account permission is set to "Read-only". Without it, the login now fails, while before you got an error object instead of the emails. If you have to add the permission, [existing users' logins can fail until they approve it](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app). If you don't use the emails, remove the scope instead.
 
-##### 12. Pass raw values as route params
+##### 13. Pass raw values as route params
 
 Wasp now keeps params that are `0` and encodes characters like `/`, `?`, and `#` in the params of `Link`, `NavLink`, and `routes.<name>.build()`. If you were encoding them yourself, they might end up encoded twice. From now on, you should pass the raw values instead:
 
@@ -15821,7 +15838,7 @@ Wasp now keeps params that are `0` and encodes characters like `/`, `?`, and `#`
 </Link>
 ```
 
-##### 13. Check relative paths in your server code
+##### 14. Check relative paths in your server code
 
 The server now runs with your project's root directory as its working directory, instead of `.wasp/out/server`. In the Docker image, that's `/app` instead of `/app/.wasp/out/server`.
 
@@ -15831,7 +15848,7 @@ If your server code reads or writes files using relative paths, they now resolve
 
 Every app needs this step, even if it has no tests, because Wasp used to require `vitest` in your `package.json`.
 
-##### 14. Update your Vitest setup
+##### 15. Update your Vitest setup
 
 The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
 
@@ -16026,7 +16043,7 @@ Read more in the [testing docs](https://wasp.sh/docs/advanced/testing).
 
 #### Run your app
 
-##### 15. Use `wasp dev` instead of `wasp start`
+##### 16. Use `wasp dev` instead of `wasp start`
 
 Your app should compile now. Run it with `wasp dev` to check that everything works:
 
@@ -16038,18 +16055,18 @@ If you have scripts, READMEs, or AI agent instructions that mention `wasp start`
 
 `wasp start db` no longer exists. You can usually drop it, since `wasp dev` starts the development database for you. If you still want to run the database on its own, use `wasp db start`.
 
-##### 16. Check your scripts and CI workflows
+##### 17. Check your scripts and CI workflows
 
 - Replace `npx prisma db seed` with `wasp db seed`. Running the Prisma command directly was never supported, and it no longer works.
 - Pass answers to `wasp new`, `wasp db seed`, and `wasp uninstall` as arguments. They no longer accept piped answers, like `echo my-app | wasp new`, and fail with their `--help` text instead. For example, if you have more than one seed function, run `wasp db seed <seed-name>`.
 
 #### Update your deployment
 
-##### 17. Upgrade Node.js where you build and deploy
+##### 18. Upgrade Node.js where you build and deploy
 
 If you deploy with the Dockerfile Wasp generates, your server image moves from `node:24.22.1-alpine3.23` to `node:26.15.1-alpine3.24` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.15.1 or newer.
 
-##### 18. Check the packages your server loads at runtime
+##### 19. Check the packages your server loads at runtime
 
 The Docker image now contains only the files Wasp finds by following the server's imports. The packages Wasp uses work out of the box, but a package you added yourself can miss files if it loads them in a non-standard way. A common case is a package that serves static assets from its own folder (e.g. `swagger-ui-express`), which would fail in production.
 
@@ -16064,7 +16081,7 @@ export default app({
 });
 ```
 
-##### 19. Install Python or OpenSSL if your server code runs them
+##### 20. Install Python or OpenSSL if your server code runs them
 
 The generated Dockerfile no longer installs `python3` and `openssl` in the final image, because the Wasp server doesn't use them. If your server code needs them, install them in a [custom Dockerfile](https://wasp.sh/docs/deployment/methods/overview#customizing-the-dockerfile):
 
@@ -16072,7 +16089,7 @@ The generated Dockerfile no longer installs `python3` and `openssl` in the final
 RUN apk add --no-cache python3 openssl
 ```
 
-##### 20. Update your custom Dockerfile
+##### 21. Update your custom Dockerfile
 
 The generated Dockerfile changed. Run `wasp dockerfile` to print it with your custom Dockerfile appended at the bottom, and check that your steps still apply to the new stages.
 
@@ -16082,7 +16099,7 @@ The final stage (`server-production`) no longer contains the `/app/node_modules`
 COPY --from=server-builder /app/node_modules /app/node_modules
 ```
 
-##### 21. Follow the security advisories if you skipped 0.26.2
+##### 22. Follow the security advisories if you skipped 0.26.2
 
 Wasp 0.27 includes the fixes for two security vulnerabilities from 0.26.2, [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) (critical) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5) (high). If you're updating from 0.26.0 or 0.26.1, check in each advisory whether your app was affected.
 
@@ -21048,7 +21065,7 @@ jobs:
           node-version: "26.15.1"
 
       - name: Install Wasp
-        run: npm i -g @wasp/cli@^0.26 # Change to your Wasp version
+        run: npm i -g @wasp/cli@^0.27 # Change to your Wasp version
 
       - name: Install Wasp app dependencies
         run: cd ./app && wasp install
@@ -21419,7 +21436,7 @@ jobs:
           node-version: "26.15.1"
 
       - name: Install Wasp
-        run: npm i -g @wasp/cli@^0.26 # Change to your Wasp version
+        run: npm i -g @wasp/cli@^0.27 # Change to your Wasp version
 
       - name: Wasp Install
         run: wasp install
@@ -22443,7 +22460,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  WASP_VERSION: "0.26"
+  WASP_VERSION: "0.27"
   SERVER_APP_NAME: "myapp-server"
   SERVER_APP_URL: "https://api.myapp.com"
   CLIENT_APP_NAME: "myapp-client"
@@ -22684,7 +22701,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  WASP_VERSION: "0.26"
+  WASP_VERSION: "0.27"
   SERVER_APP_NAME: "myapp-server"
   SERVER_APP_URL: "https://api.myapp.com"
   CLIENT_APP_NAME: "myapp-client"
@@ -26695,7 +26712,7 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "todoApp",
-  wasp: { version: "^0.26" },
+  wasp: { version: "^0.27" },
   title: "ToDo App",
   spec: [],
 });
@@ -26714,10 +26731,10 @@ If you are publishing a helper or library for the Wasp Spec, add `@wasp/spec` to
 ```json title="package.json"
 {
   "peerDependencies": {
-    "@wasp/spec": "^0.26"
+    "@wasp/spec": "^0.27"
   },
   "devDependencies": {
-    "@wasp/spec": "^0.26"
+    "@wasp/spec": "^0.27"
   }
 }
 ```
