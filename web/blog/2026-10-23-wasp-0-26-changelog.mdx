@@ -204,3 +204,27 @@ npm i -g @wasp.sh/wasp-cli@latest
 ```
 
 More details are in the [0.26.1 release notes](https://github.com/wasp-lang/wasp/releases/tag/v0.26.1).
+
+## Wasp 0.26.2: critical security update
+
+:::warning[Update to 0.26.2 and redeploy your app]
+
+On December 14, we released Wasp 0.26.2. It fixes two vulnerabilities that let an attacker log in as another user of your app. One affects apps that use both email and social login, and the other affects some apps that use automatic CRUD.
+
+If your app is affected, the update alone is not enough. You also need to redeploy your app and log out the affected users.
+
+:::
+
+Read our [security incident report](/blog/2026/12/17/auth-security-incident) to find out if your app was exposed and what to look for in your logs. It also lists the patched versions for older Wasp releases, all the way back to 0.11.
+
+If you are on 0.26.0 or 0.26.1, run:
+
+```bash
+npm i -g @wasp.sh/wasp-cli@0.26.2
+```
+
+Then follow the [0.26.2 steps in the migration guide](/docs/0.26/migration-guide#updating-to-0-26-2).
+
+## Wasp 0.27 is out
+
+On December 23, we released Wasp 0.27, with MCP support, a single `wasp dev` command, and Wasp DevTools. It also includes the security fixes from 0.26.2. You can read all about it in our [Wasp 0.27 changelog](/blog/2026/12/23/wasp-0-27-changelog).
