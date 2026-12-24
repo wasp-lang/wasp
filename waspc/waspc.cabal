@@ -433,7 +433,6 @@ library cli-lib
     file-io ^>=0.1.6,
     filepath,
     fsnotify ^>=0.4.2,
-    http-conduit,
     lens ^>=5.3.6,
     lens-aeson ^>=1.2.3,
     lukko ^>=0.1.2,

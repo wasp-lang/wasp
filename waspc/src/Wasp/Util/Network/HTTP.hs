@@ -1,18 +1,49 @@
 module Wasp.Util.Network.HTTP
-  ( httpJSONThatThrowsIfNot2xx,
+  ( HttpJsonError (..),
+    httpGetBytes,
+    httpGetJSON,
+    httpPostJSON,
     checkUrlExists,
   )
 where
 
-import Control.Arrow ()
 import Control.Monad (void, when)
 import Control.Monad.IO.Class (MonadIO (liftIO))
-import Data.Aeson (FromJSON)
+import Data.Aeson (FromJSON, ToJSON)
 import Data.Aeson qualified as Aeson
+import Data.ByteString.Lazy qualified as BL
 import Network.HTTP.Conduit qualified as HTTP.C
 import Network.HTTP.Simple qualified as HTTP
 import Network.HTTP.Types.Status (statusIsSuccessful)
-import UnliftIO.Exception (throwIO)
+import UnliftIO.Exception (throwIO, try)
+
+data HttpJsonError
+  = HttpRequestError String
+  | JsonDecodeError String
+  deriving (Show, Eq)
+
+httpGetBytes :: (MonadIO m) => String -> m BL.ByteString
+httpGetBytes = HTTP.C.simpleHttp
+
+httpGetJSON :: (MonadIO m, FromJSON a) => String -> m (Either HttpJsonError a)
+httpGetJSON url = liftIO $ do
+  requestResult <- try $ do
+    request <- HTTP.parseRequest url
+    httpJSONThatThrowsIfNot2xx request
+
+  return $ case requestResult of
+    Left (err :: HTTP.HttpException) -> Left $ HttpRequestError (show err)
+    Right (Left decodeErr) -> Left $ JsonDecodeError decodeErr
+    Right (Right val) -> Right val
+
+httpPostJSON :: (MonadIO m, ToJSON a) => String -> a -> m ()
+httpPostJSON url body = liftIO $ do
+  request <-
+    HTTP.setRequestMethod "POST"
+      . HTTP.setRequestBodyJSON body
+      <$> HTTP.parseRequest url
+
+  void $ HTTP.httpNoBody request
 
 -- | Throws an HttpException if status is not 2xx.
 -- Returns JSON parse error as Left if JSON parsing failed.

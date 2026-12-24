@@ -4,14 +4,12 @@ module Wasp.Cli.Command.News.Fetching
   )
 where
 
-import Control.Exception (try)
 import Data.Functor ((<&>))
 import Data.Maybe (fromMaybe)
-import Network.HTTP.Simple (HttpException, parseRequest)
 import System.Environment (lookupEnv)
 import System.Timeout (timeout)
 import Wasp.Cli.Command.News.Core (NewsEntry)
-import Wasp.Util.Network.HTTP (httpJSONThatThrowsIfNot2xx)
+import Wasp.Util.Network.HTTP (HttpJsonError (..), httpGetJSON)
 
 fetchNewsWithTimeout :: Int -> IO (Either String [NewsEntry])
 fetchNewsWithTimeout timeoutSeconds =
@@ -23,9 +21,7 @@ fetchNews :: IO (Either String [NewsEntry])
 fetchNews = do
   waspNewsUrl <- fromMaybe "https://news.wasp.sh" <$> lookupEnv "WASP_NEWS_SERVER_URL"
 
-  requestResult <- try $ httpJSONThatThrowsIfNot2xx =<< parseRequest waspNewsUrl
-
-  return $ case requestResult of
-    Left (_ :: HttpException) -> Left "Failed to fetch news from server."
-    Right (Left _) -> Left "Failed to decode news JSON. This is a temporary problem with the Wasp News server."
-    Right (Right news) -> Right news
+  httpGetJSON waspNewsUrl <&> \case
+    Left (HttpRequestError _) -> Left "Failed to fetch news from server."
+    Left (JsonDecodeError _) -> Left "Failed to decode news JSON. This is a temporary problem with the Wasp News server."
+    Right news -> Right news
