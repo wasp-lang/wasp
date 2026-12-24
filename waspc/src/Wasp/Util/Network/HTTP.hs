@@ -24,7 +24,7 @@ data HttpJsonError
 
 httpGetBytes :: (MonadIO m) => String -> m BL.ByteString
 httpGetBytes url = liftIO $ do
-  request <- HTTP.setRequestMethod "GET" <$> HTTP.parseRequest url
+  request <- HTTP.setRequestMethod "GET" <$> HTTP.parseRequestThrow url
   HTTP.getResponseBody <$> HTTP.httpLBS request
 
 httpGetJSON :: (MonadIO m, FromJSON a) => String -> m (Either HttpJsonError a)
