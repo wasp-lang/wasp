@@ -23,12 +23,14 @@ data HttpJsonError
   deriving (Show, Eq)
 
 httpGetBytes :: (MonadIO m) => String -> m BL.ByteString
-httpGetBytes = HTTP.C.simpleHttp
+httpGetBytes url = liftIO $ do
+  request <- HTTP.setRequestMethod "GET" <$> HTTP.parseRequest url
+  HTTP.getResponseBody <$> HTTP.httpLBS request
 
 httpGetJSON :: (MonadIO m, FromJSON a) => String -> m (Either HttpJsonError a)
 httpGetJSON url = liftIO $ do
   requestResult <- try $ do
-    request <- HTTP.parseRequest url
+    request <- HTTP.setRequestMethod "GET" <$> HTTP.parseRequest url
     httpJSONThatThrowsIfNot2xx request
 
   return $ case requestResult of
@@ -36,6 +38,8 @@ httpGetJSON url = liftIO $ do
     Right (Left decodeErr) -> Left $ JsonDecodeError decodeErr
     Right (Right val) -> Right val
 
+-- | Sends a POST request with a JSON-encoded body.
+-- Note: the response status is discarded, so non-2xx responses (e.g. 400 or 500) still return @()@.
 httpPostJSON :: (MonadIO m, ToJSON a) => String -> a -> m ()
 httpPostJSON url body = liftIO $ do
   request <-
