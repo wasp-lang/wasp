@@ -16,14 +16,30 @@ export function restartOnConfigFileChange(configFileAbsPath: string): Plugin {
     name: "wasp:restart-on-config-file-change",
     apply: "serve",
     configureServer(server) {
-      const restartIfConfigFile = (changedFilePath: string) => {
-        if (path.normalize(changedFilePath) === configFilePath) {
-          void server.restart();
+      const restartIfConfigFile = async (changedFilePath: string) => {
+        if (path.normalize(changedFilePath) !== configFilePath) {
+          return;
+        }
+
+        const { logger, base: prevBase } = server.config;
+        try {
+          await server.restart();
+        } catch (e) {
+          logger.error(String(e));
+          return;
+        }
+
+        // Vite doesn't print the URLs again on restart, but browser tabs
+        // opened at the old base stop working, so we point to the new one.
+        const { base, server: serverOptions } = server.config;
+        if (base !== prevBase && !serverOptions.middlewareMode) {
+          logger.info("");
+          server.printUrls();
         }
       };
 
-      // Vite doesn't watch the file on its own when it's outside of its root,
-      // or in a directory that it ignores.
+      // Vite doesn't watch the file on its own because it's outside of its
+      // root. The watcher still skips it if it matches `server.watch.ignored`.
       server.watcher.add(configFilePath);
       server.watcher.on("change", restartIfConfigFile);
     },

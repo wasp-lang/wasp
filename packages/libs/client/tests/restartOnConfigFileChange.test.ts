@@ -1,7 +1,13 @@
+import { readFileSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { createServer, type ViteDevServer } from "vite";
+import {
+  createLogger,
+  createServer,
+  type InlineConfig,
+  type ViteDevServer,
+} from "vite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { restartOnConfigFileChange } from "../src/node/vite/plugins/restartOnConfigFileChange";
 
@@ -25,21 +31,6 @@ describe("restartOnConfigFileChange", () => {
     await writeConfigFile({ baseDir: "/" });
 
     serverStartCount = 0;
-    server = await createServer({
-      root: viteRootDir,
-      configFile: false,
-      logLevel: "silent",
-      server: { middlewareMode: true, ws: false },
-      plugins: [
-        restartOnConfigFileChange(configFilePath),
-        {
-          name: "count-server-starts",
-          configureServer() {
-            serverStartCount++;
-          },
-        },
-      ],
-    });
   });
 
   afterEach(async () => {
@@ -53,6 +44,9 @@ describe("restartOnConfigFileChange", () => {
       timeout: 15_000,
     },
     async () => {
+      server = await createTestServer({
+        server: { middlewareMode: true, ws: false },
+      });
       expect(serverStartCount).toBe(1);
 
       // We write the file on each attempt because the watcher might not be
@@ -66,6 +60,59 @@ describe("restartOnConfigFileChange", () => {
       );
     },
   );
+
+  it(
+    "prints the server's URLs after a restart that changes the base",
+    {
+      timeout: 15_000,
+    },
+    async () => {
+      const infoMessages: string[] = [];
+      const customLogger = createLogger("silent");
+      customLogger.info = (message) => infoMessages.push(message);
+
+      server = await createTestServer({
+        customLogger,
+        server: { host: "127.0.0.1", port: 0, ws: false },
+        plugins: [
+          {
+            name: "base-from-config-file",
+            config: () => ({
+              base: JSON.parse(readFileSync(configFilePath, "utf-8")).baseDir,
+            }),
+          },
+        ],
+      });
+      await server.listen();
+
+      await vi.waitFor(
+        async () => {
+          await writeConfigFile({ baseDir: "/new-base/" });
+          expect(infoMessages.join("\n")).toContain("/new-base/");
+        },
+        { timeout: 10_000, interval: 200 },
+      );
+    },
+  );
+
+  function createTestServer(config: InlineConfig): Promise<ViteDevServer> {
+    return createServer({
+      root: viteRootDir,
+      configFile: false,
+      logLevel: "silent",
+      ...config,
+      plugins: [
+        restartOnConfigFileChange(configFilePath),
+        {
+          name: "count-server-starts",
+          configureServer() {
+            serverStartCount++;
+          },
+        },
+        ...(config.plugins ?? []),
+      ],
+    });
+  }
 
   function writeConfigFile(config: { baseDir: string }): Promise<void> {
     return fs.writeFile(configFilePath, JSON.stringify(config));
