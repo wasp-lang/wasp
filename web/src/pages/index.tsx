@@ -50,7 +50,7 @@ const homepageStructuredData = {
       },
       sameAs: [
         "https://github.com/wasp-lang",
-        "https://x.com/WaspLang",
+        "https://x.com/wasp_sh",
         "https://bsky.app/profile/wasp.sh",
       ],
     },
