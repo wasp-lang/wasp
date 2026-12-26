@@ -135,6 +135,19 @@ waspDevTest =
             ]
         ),
       TestCase
+        "serve-updated-base-dir-after-spec-change"
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ startWaspInBackground baseDirChangeTestPorts,
+                  return $ waitUntilAppIsListening baseDirChangeTestPorts,
+                  return $ waitUntilClientIsServedFrom "/",
+                  replaceMainWaspTsFile mainWaspTsWithBaseDir,
+                  return $ waitUntilClientIsServedFrom "/new-base/"
+                ]
+            ]
+        ),
+      TestCase
         "connect-server-to-moved-dev-db"
         ( skipIfDockerDisabled . sequence $
             [ createTestWaspProject minimalStarterTemplate,
@@ -213,6 +226,39 @@ waspDevTest =
             route("RootRoute", "/", page(MainPage)),
             route("SecondRoute", "/second", page(MainPage)),
           ],
+        });
+      |]
+
+    baseDirChangeTestPorts :: TestPorts
+    baseDirChangeTestPorts = makeTestPorts 31100
+
+    -- Vite prefixes the scripts in the page with its `base`, so this checks
+    -- the `base` that Vite is running with, and not only the URL it answers on.
+    waitUntilClientIsServedFrom :: String -> ShellCommand
+    waitUntilClientIsServedFrom baseDir =
+      waitUntil
+        120
+        ( "curl -s http://localhost:"
+            ++ show baseDirChangeTestPorts.clientPort
+            ++ baseDir
+            ++ " | grep -q '\""
+            ++ baseDir
+            ++ "@vite/client\"'"
+        )
+        ("The dev server didn't serve the client from " ++ baseDir ++ ".")
+
+    mainWaspTsWithBaseDir :: T.Text
+    mainWaspTsWithBaseDir =
+      [trimming|
+        import { app, page, route } from "@wasp/spec";
+        import { MainPage } from "./src/MainPage" with { type: "ref" };
+
+        export default app({
+          name: "baseDirChange",
+          title: "Base dir change",
+          wasp: { version: "$textWaspVersion" },
+          client: { baseDir: "/new-base" },
+          spec: [route("RootRoute", "/", page(MainPage))],
         });
       |]
 

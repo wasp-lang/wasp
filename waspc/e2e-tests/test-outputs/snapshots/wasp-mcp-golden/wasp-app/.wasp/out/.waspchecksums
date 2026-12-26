@@ -32,7 +32,7 @@
             "file",
             "libs/client/wasp-lib-client-0.27.0.tgz"
         ],
-        "1075e6fa38d69e9da312650b7bc0e804a3bd52cb2090f19153af54ac64d2d1a6"
+        "2d181dab1dc96cd75798c40252948bd56092b70cbc13080f93bcea03541a20fe"
     ],
     [
         [
@@ -375,7 +375,7 @@
             "file",
             "sdk/wasp/client/vite/index.ts"
         ],
-        "72bdb51c202a954937212097a293e83d7e907b6566635060f4d713aa56f74688"
+        "3f57352048a8eff73c6ad9164f38903f76166143fe80c761b448432130aa113d"
     ],
     [
         [
@@ -459,7 +459,7 @@
             "file",
             "sdk/wasp/scripts/copy-assets.js"
         ],
-        "8f537d7b4536f3c7526ad35dbca7384f7f13aeb90b6ee8eb289b7c15f16b6827"
+        "b77701d173b59e08220de672ce2666bd99769e687c12226b60c3896e3f8365f1"
     ],
     [
         [
