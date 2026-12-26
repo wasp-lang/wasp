@@ -32,7 +32,7 @@ const community: FooterLink[] = [
   },
   {
     text: "X / Twitter",
-    url: "https://x.com/WaspLang",
+    url: "https://x.com/wasp_sh",
   },
   {
     text: "Bluesky",
