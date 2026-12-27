@@ -1,10 +1,7 @@
-import { Tag, Task } from "wasp/entities";
 import { HttpError } from "wasp/errors";
 import { type GetTasks } from "wasp/server/operations";
 
-export type TaskWithTags = Task & { tags: Tag[] };
-
-export const getTasks: GetTasks<void, TaskWithTags[]> = (_args, context) => {
+export const getTasks = (async (_args, context) => {
   if (!context.user) {
     throw new HttpError(401);
   }
@@ -18,4 +15,6 @@ export const getTasks: GetTasks<void, TaskWithTags[]> = (_args, context) => {
       },
     },
   });
-};
+}) satisfies GetTasks<void>;
+
+export type TaskWithTags = Awaited<ReturnType<typeof getTasks>>[number];

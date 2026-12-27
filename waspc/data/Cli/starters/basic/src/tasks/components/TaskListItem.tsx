@@ -2,7 +2,7 @@ import { ChangeEvent } from "react";
 import { twJoin } from "tailwind-merge";
 import { updateTaskStatus } from "wasp/client/operations";
 import { TagLabel } from "../../tags/components/TagLabel";
-import { TaskWithTags } from "../queries";
+import { type TaskWithTags } from "../queries";
 
 interface TaskListItemProps {
   task: TaskWithTags;

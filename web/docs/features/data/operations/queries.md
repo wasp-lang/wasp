@@ -189,22 +189,37 @@ Here's how you might implement the previously declared Queries `getAllTasks` and
     If you don't want to explicitly type the Query's return value, use `satisfies` to check the implementation against the generated Query type without replacing its inferred return type:
 
     ```typescript
-    const getFoo = (async (_args, context) => {
-      const foos = await context.entities.Foo.findMany()
+    import { type GetFoo } from "wasp/server/operations"
+
+    export const getFoo = (async (_args, context) => {
+      const foos = await context.entities.Foo.findMany({
+        include: { bars: true },
+      })
       return {
         foos,
         message: "Here are some foos!",
         queriedAt: new Date(),
       }
-    }) satisfies GetFoo
+    }) satisfies GetFoo<void>
     ```
 
     From the snippet above, TypeScript knows:
 
     1. The correct type for `context`.
-    2. The Query's return type is `{ foos: Foo[], message: string, queriedAt: Date }`.
+    2. Assuming `Foo` has a to-many relation named `bars`, the Query's return type is `{ foos: (Foo & { bars: Bar[] })[], message: string, queriedAt: Date }`.
 
     This also helps when a Prisma query uses `include` or `select` to load related records, including nested relations. Prisma infers the shape from the fields you request, and `satisfies` preserves that shape in the Query's result. An explicit return type such as `Foo[]` describes only the model's scalar fields, so the included relations won't be visible to TypeScript callers.
+
+    For example, the generated client Query retains the type of each Foo's `bars` relation:
+
+    ```typescript
+    import { getFoo } from "wasp/client/operations"
+
+    const { foos } = await getFoo()
+    const bars = foos[0]?.bars // Bar[] | undefined
+    ```
+
+    For a worked example with nested relations, see [Including the User with Other Entities](../../auth/entities.md#including-the-user-with-other-entities).
 
     If you don't need the context, you can skip specifying the Query's type (and arguments):
 
