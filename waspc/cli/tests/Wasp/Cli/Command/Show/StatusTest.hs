@@ -17,6 +17,7 @@ import Wasp.Cli.DevStatus.Internal
   )
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
+import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 
 spec_ShowStatus :: Spec
 spec_ShowStatus = do
@@ -33,25 +34,21 @@ spec_ShowStatus = do
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
-            "urls"
-              .= object
-                [ "client" .= ("http://localhost:3000" :: String),
-                  "server" .= ("http://localhost:3001" :: String)
-                ],
-            "generatedApp" .= ("UpToDate" :: String),
-            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
+            "compilation" .= object ["status" .= ("UpToDate" :: String)],
+            "client" .= object ["url" .= ("http://localhost:3000" :: String)],
+            "server" .= object ["url" .= ("http://localhost:3001" :: String), "status" .= ("Running" :: String), "upToDate" .= True],
             "database" .= object ["status" .= ("UpToDate" :: String)]
           ]
 
-    it "encodes database as null before the initial check completes" $ do
+    it "encodes database as Pending and unresolved URLs as null at startup" $ do
       let devStatus = makeInitialDevStatus 42
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
-            "urls" .= Null,
-            "generatedApp" .= ("Compiling" :: String),
-            "server" .= object ["status" .= ("Updating" :: String), "upToDate" .= False],
-            "database" .= Null
+            "compilation" .= object ["status" .= ("Compiling" :: String)],
+            "client" .= object ["url" .= Null],
+            "server" .= object ["url" .= Null, "status" .= ("Updating" :: String), "upToDate" .= False],
+            "database" .= object ["status" .= ("Pending" :: String)]
           ]
 
     it "encodes database NeedsMigration reason" $ do
@@ -66,9 +63,9 @@ spec_ShowStatus = do
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
-            "urls" .= Null,
-            "generatedApp" .= ("UpToDate" :: String),
-            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
+            "compilation" .= object ["status" .= ("UpToDate" :: String)],
+            "client" .= object ["url" .= Null],
+            "server" .= object ["url" .= Null, "status" .= ("Running" :: String), "upToDate" .= True],
             "database" .= object ["status" .= ("NeedsMigration" :: String), "reason" .= ("SchemaChanged" :: String)]
           ]
 
@@ -84,9 +81,9 @@ spec_ShowStatus = do
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
-            "urls" .= Null,
-            "generatedApp" .= ("UpToDate" :: String),
-            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
+            "compilation" .= object ["status" .= ("UpToDate" :: String)],
+            "client" .= object ["url" .= Null],
+            "server" .= object ["url" .= Null, "status" .= ("Running" :: String), "upToDate" .= True],
             "database" .= object ["status" .= ("CheckFailed" :: String)]
           ]
 
@@ -104,17 +101,43 @@ spec_ShowStatus = do
             toJSON (StatusReport devStatus)
               `shouldBe` object
                 [ "pid" .= (42 :: Int),
-                  "urls" .= Null,
-                  "generatedApp" .= ("UpToDate" :: String),
+                  "compilation" .= object ["status" .= ("UpToDate" :: String)],
+                  "client" .= object ["url" .= Null],
                   "server" .= expectedServerJson,
-                  "database" .= Null
+                  "database" .= object ["status" .= ("Pending" :: String)]
                 ]
         )
-        [ (ServerCompilationFailed, object ["status" .= ("Down" :: String), "reason" .= ("CompilationFailed" :: String), "upToDate" .= False]),
-          (ServerBundlingFailed, object ["status" .= ("Down" :: String), "reason" .= ("BundlingFailed" :: String), "upToDate" .= False]),
-          (ServerProcessExited ExitSuccess, object ["status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int), "upToDate" .= False]),
-          (ServerProcessExited (ExitFailure 1), object ["status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (1 :: Int), "upToDate" .= False])
+        [ (ServerCompilationFailed, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("CompilationFailed" :: String), "upToDate" .= False]),
+          (ServerBundlingFailed, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("BundlingFailed" :: String), "upToDate" .= False]),
+          (ServerProcessExited ExitSuccess, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int), "upToDate" .= False]),
+          (ServerProcessExited (ExitFailure 1), object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (1 :: Int), "upToDate" .= False])
         ]
+
+  describe "StatusReport Inspectable" $ do
+    it "renders all four components in natural order" $ do
+      let devStatus =
+            DevStatus
+              { pid = 42,
+                urls = Just devUrls,
+                generatedApp = UpToDate InitialCompile [],
+                server = ServerRunning compileTime,
+                database = Just $ DbNeedsMigration SchemaChanged
+              }
+      inspect (StatusReport devStatus)
+        `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date")],
+                     InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-"), ("Details", "http://localhost:3000")],
+                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001")],
+                     InspectionEntry "Dev status" [("Component", "Database"), ("Status", "Needs migration"), ("Details", "Schema changed (run `wasp db migrate-dev`)")]
+                   ]
+
+    it "renders Pending database and omits Details at startup" $ do
+      let devStatus = makeInitialDevStatus 42
+      inspect (StatusReport devStatus)
+        `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Compiling")],
+                     InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-")],
+                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Updating")],
+                     InspectionEntry "Dev status" [("Component", "Database"), ("Status", "Pending")]
+                   ]
   where
     devUrls =
       DevUrls
