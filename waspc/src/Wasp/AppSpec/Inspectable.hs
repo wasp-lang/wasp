@@ -4,9 +4,10 @@ module Wasp.AppSpec.Inspectable
 where
 
 import Data.Aeson (ToJSON (..), object, (.=))
+import Data.List (nub, sortOn)
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.Valid qualified as ASV
-import Wasp.Inspectable (Inspectable (..), InspectionEntry (InspectionEntry))
+import Wasp.Inspectable (Inspectable (..), InspectionEntry (..))
 import Wasp.Version (waspVersion)
 
 newtype InspectableAppSpec
@@ -27,4 +28,15 @@ instance Inspectable InspectableAppSpec where
       [ ("Version", show waspVersion),
         ("Database", show (ASV.getValidDbSystem spec))
       ]
-      : concatMap inspect spec.decls
+      : sortEntriesPerHeading (concatMap inspect spec.decls)
+    where
+      sortEntriesPerHeading :: [InspectionEntry] -> [InspectionEntry]
+      sortEntriesPerHeading entries =
+        concatMap (\h -> sortOn firstColumnValue $ filter ((== h) . heading) entries) headings
+        where
+          headings = nub $ map heading entries
+
+      firstColumnValue :: InspectionEntry -> String
+      firstColumnValue entry = case entry.datapoints of
+        ((_, value) : _) -> value
+        [] -> ""
