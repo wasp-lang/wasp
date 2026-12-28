@@ -63,11 +63,11 @@ You should treat this command as the last check before deploying your app, confi
 | Runs your app for general production use | **No**              | **No** (check our [deployment guide](./overview.md)) |
 | Intended for                             | Local development   | Local production testing                          |
 | Server environment                       | Node.js             | Node.js in a Docker container                     |
-| Client environment                       | Static server       | Static server                                     |
+| Client environment                       | Vite dev server     | Static server                                     |
 | Assets                                   | Served individually | Bundled and minified                              |
 | React dev mode                           | Enabled             | Disabled                                          |
 | Hot reload                               | Enabled             | Disabled                                          |
-| Source maps                              | Enabled             | Disabled                                          |
+| Source maps                              | Enabled             | Server only                                       |
 | Debugging support                        | Full                | Limited                                           |
 | Performance                              | Slower              | Normal                                            |
 

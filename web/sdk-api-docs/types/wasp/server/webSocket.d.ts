@@ -108,7 +108,7 @@ type WebSocketContext = {
   /**
    * The Prisma API for each Entity in your app, keyed by the Entity's name.
    * For example, `context.entities.Task` exposes `prisma.task` from
-   * [Prisma's CRUD API](https://www.prisma.io/docs/orm/prisma-client/queries/crud).
+   * [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud).
    */
   entities: { [EntityName: string]: any };
 };

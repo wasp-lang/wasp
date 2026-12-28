@@ -52,13 +52,13 @@ reactQueryVersionRange :: SV.Range
 reactQueryVersionRange = [SV.r|~4.42.0|]
 
 expressVersionRange :: SV.Range
-expressVersionRange = [SV.r|~5.1.0|]
+expressVersionRange = [SV.r|~5.3.0|]
 
 expressTypesVersionRange :: SV.Range
 expressTypesVersionRange = [SV.r|^5.0.0|]
 
 viteVersionRange :: SV.Range
-viteVersionRange = [SV.r|^8.4.0|]
+viteVersionRange = [SV.r|^8.4.4|]
 
 dotenvVersionRange :: SV.Range
 dotenvVersionRange = [SV.r|^16.6.1|]

@@ -46,10 +46,7 @@ In the TS Config you could only reference your code with import objects (`{ impo
 
     export default app({
       // ...
-      spec: [
-        route("MainRoute", "/", page(MainPage)),
-        query(getTasks),
-      ],
+      spec: [route("MainRoute", "/", page(MainPage)), query(getTasks)],
     });
     ```
 
@@ -144,7 +141,10 @@ See the [Wasp Spec documentation](../../features/spec.md#splitting-your-spec-int
   <TabItem value="after" label="Wasp Spec">
     ```ts title="main.wasp.ts"
     import { api, apiNamespace, app } from "@wasp/spec";
-    import { barBaz, barNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
+    import {
+      barBaz,
+      barNamespaceMiddlewareFn,
+    } from "./src/apis" with { type: "ref" };
 
     export default app({
       // ...
@@ -358,7 +358,7 @@ Wasp validates the Wasp Spec support files during migration, including the requi
           head: ["<link rel='icon' href='/favicon.ico' />"],
           spec: [
             // ...
-          ]
+          ],
         });
         ```
 

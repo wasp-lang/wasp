@@ -89,7 +89,10 @@ Add `expose.mcp` to the queries and actions an agent should be able to call:
 
 ```ts title="main.wasp.ts"
 import { action, app, query } from "@wasp/spec";
-import { createTask, getTasks } from "./src/tasks/operations" with { type: "ref" };
+import {
+  createTask,
+  getTasks,
+} from "./src/tasks/operations" with { type: "ref" };
 import {
   createTaskInput,
   getTasksInput,
@@ -479,7 +482,7 @@ Tool results are read directly by the model, so untrusted text returned by a too
 
 ## Deploying
 
-Set `MCP_SECRET` on your production server to a random string of at least 32 characters. Wasp uses it to sign and encrypt MCP OAuth codes and tokens, and the server will refuse to start without it in production (it has a default in development, and `wasp deploy` sets it automatically).
+Set `MCP_SECRET` on your production server to a random string of at least 32 characters. Wasp uses it to sign and encrypt MCP OAuth codes and tokens, and the server will refuse to start without it in production. In development, it has a default value.
 
 Changing `MCP_SECRET` signs out all connected agents, though their connection records remain and users can reconnect them.
 

@@ -36,6 +36,11 @@ const authMethods = [
     description: "Users sign in with their Discord account",
     linkTo: "./social-auth/discord",
   },
+  {
+    title: "Microsoft",
+    description: "Users sign in with their Microsoft account",
+    linkTo: "./social-auth/microsoft",
+  },
 ];
 
 export function AuthMethodsGrid() {

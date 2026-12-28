@@ -1,0 +1,268 @@
+---
+title: "Jobs: background and recurring tasks in Wasp"
+sidebar_label: Jobs
+description: Run background jobs in Wasp that persist between restarts, retry on failure, start after a delay or run on a cron schedule. Wasp runs them with pg-boss.
+---
+
+import { CardLink } from '@site/src/components/CardLink'
+import { ShowForTs, ShowForJs } from '@site/src/components/TsJsHelpers'
+import ReferencingCodeFromSrcNote from '../_referencing-code-from-src-note.md'
+
+# Jobs
+
+In most web apps, users send requests to the server and receive responses with some data. When the server responds quickly, the app feels responsive and smooth.
+
+What if the server needs extra time to fully process the request? This might mean sending an email or making a slow HTTP request to an external API. In that case, it's a good idea to respond to the user as soon as possible and do the remaining work in the background.
+
+Wasp supports background jobs that can help you with this:
+
+- Jobs persist between server restarts,
+- Jobs can be retried if they fail,
+- Jobs can be delayed until a future time,
+- Jobs can have a recurring schedule.
+
+## Using Jobs
+
+### Job spec and Usage
+
+Let's write an example Job that will print a message to the console and return a list of tasks from the database.
+
+1.  Start by creating a Job spec in your Wasp file:
+
+    ```ts title="main.wasp.ts"
+    import { app, job } from "@wasp/spec";
+    import { mySpecialJob } from "./src/workers/bar" with { type: "ref" };
+
+    export default app({
+      // ...
+      spec: [
+        job(mySpecialJob, {
+          executor: "PgBoss",
+          entities: ["Task"],
+        }),
+      ],
+    });
+    ```
+
+    <ReferencingCodeFromSrcNote />
+
+2.  After declaring the Job, implement its worker function:
+
+    <Tabs groupId="js-ts">
+      <TabItem value="js" label="JavaScript">
+        ```js title="src/workers/bar.js"
+        export const mySpecialJob = async ({ name }, context) => {
+          console.log(`Hello ${name}!`);
+          const tasks = await context.entities.Task.findMany({});
+          return { tasks };
+        };
+        ```
+      </TabItem>
+
+      <TabItem value="ts" label="TypeScript">
+        ```ts title="src/workers/bar.ts"
+        import { type MySpecialJob } from "wasp/server/jobs";
+        import { type Task } from "wasp/entities";
+
+        type Input = { name: string };
+        type Output = { tasks: Task[] };
+
+        export const mySpecialJob: MySpecialJob<Input, Output> = async (
+          { name },
+          context,
+        ) => {
+          console.log(`Hello ${name}!`);
+          const tasks = await context.entities.Task.findMany({});
+          return { tasks };
+        };
+        ```
+
+      </TabItem>
+    </Tabs>
+
+    :::info The worker function
+    The worker function must be an `async` function. The function's return value represents the Job's result.
+
+    The worker function accepts two arguments:
+
+    - `args`: The data passed into the job when it's submitted.
+    - `context: { entities }`: The context object containing entities you put in the Job spec.
+
+    :::
+
+    <ShowForTs>
+      `MySpecialJob` is a generic type Wasp generates to help you correctly type the Job's worker function, ensuring type information about the function's arguments and return value. Read more about type-safe jobs in the [JavaScript API section](#javascript-api).
+    </ShowForTs>
+
+3.  After successfully defining the job, you can submit work to be done in your [Operations](./data/operations/overview) or [setupFn](../advanced/server-customization/server-config#setup-function) (or any other NodeJS code):
+
+    <Tabs groupId="js-ts">
+      <TabItem value="js" label="JavaScript">
+        ```js title="someAction.js"
+        import { mySpecialJob } from "wasp/server/jobs";
+
+        const submittedJob = await mySpecialJob.submit({ name: "Johnny" });
+
+        // Or, if you'd prefer it to execute in the future, just add a .delay().
+        // It takes a number of seconds, Date, or ISO date string.
+        await mySpecialJob.delay(10).submit({ name: "Johnny" });
+        ```
+
+      </TabItem>
+      <TabItem value="ts" label="TypeScript">
+        ```ts title="someAction.ts"
+        import { mySpecialJob } from "wasp/server/jobs";
+
+        const submittedJob = await mySpecialJob.submit({ name: "Johnny" });
+
+        // Or, if you'd prefer it to execute in the future, just add a .delay().
+        // It takes a number of seconds, Date, or ISO date string.
+        await mySpecialJob.delay(10).submit({ name: "Johnny" });
+        ```
+
+      </TabItem>
+    </Tabs>
+
+And that's it. Your job will be executed by `PgBoss` as if you called `mySpecialJob({ name: "Johnny" })`.
+
+In our example, `mySpecialJob` uses its argument, but your worker function doesn't have to. If it doesn't, pass `{}` to `submit`. In JavaScript, you can also call `submit()` without arguments, and the worker function receives `null`.
+
+### Recurring Jobs
+
+If you have work that needs to be done on some recurring basis, you can add a `schedule` to your job spec:
+
+```ts title="main.wasp.ts"
+import { app, job } from "@wasp/spec";
+import { mySpecialJob } from "./src/workers/bar" with { type: "ref" };
+
+export default app({
+  // ...
+  spec: [
+    job(mySpecialJob, {
+      executor: "PgBoss",
+      schedule: {
+        cron: "0 * * * *",
+        args: { name: "Johnny" }, // optional
+      },
+    }),
+  ],
+});
+```
+
+In this example, you _don't_ need to invoke anything in <ShowForJs>JavaScript</ShowForJs><ShowForTs>TypeScript</ShowForTs>. You can imagine `mySpecialJob({ name: "Johnny" })` getting automatically scheduled and invoked for you every hour.
+
+<!-- TODO: write this piece after we complete https://github.com/wasp-lang/wasp/issues/1412 -->
+
+<!-- ### Getting the Job's Result
+
+When you submit a job, you get a `SubmittedJob` object back. It has a `jobId` field, which you can use to get the job's result. -->
+
+## Job executors
+
+Wasp supports Jobs through the use of **job executors**. A job executor is responsible for handling the scheduling, monitoring, and execution of jobs.
+
+Currently, Wasp only has support for one job executor, `PgBoss`.
+
+### `PgBoss` {#pgboss}
+
+[`PgBoss`](https://github.com/timgit/pg-boss/tree/8.4.2) is a lightweight job queue built on top of PostgreSQL. It is suitable for low-volume production use cases and does not require any additional infrastructure or complex management. By using PostgreSQL (and [SKIP LOCKED](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE)) as its storage and synchronization mechanism, you get many benefits of a traditional job queue, on top of your existing Postgres database.
+
+#### Requirements
+
+`PgBoss` requires that your database provider is set to `"postgresql"` in your `schema.prisma` file. Read more about setting the provider in [the Databases guide](./data/databases.md#postgresql).
+
+#### Limitations
+
+`PgBoss` runs together with your web server, whenever it is up. This means that it is not a separate process or service, but rather a part of your web server's application. As such, it is not suitable for CPU-heavy workloads, as it shares the CPU with your web server's application logic.
+
+The `PgBoss` executor in Wasp does not (yet) support independent, horizontal scaling of pg-boss-only applications, nor starting them as separate workers/processes/threads. This means that your server must be running whenever you want to process jobs. If you need to scale your job processing, you will need to run multiple instances of your web server, each with its own `PgBoss` instance.
+
+#### Customization {#pg_boss_new_options}
+
+If you need to customize the creation of the `PgBoss` instance, you can set an environment variable called `PG_BOSS_NEW_OPTIONS` to a stringified JSON object containing the initialization parameters. See the [pg-boss documentation](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions).
+
+Please note that setting the `PG_BOSS_NEW_OPTIONS` environment variable overwrites all Wasp defaults, so you must include the `connectionString` parameter inside it as well.
+
+For example, to set the connection string and change the job archival and deletion settings, you can set the environment variable like this:
+
+```bash
+# In an .env file
+PG_BOSS_NEW_OPTIONS={"connectionString":"postgresql://user:password@server:5432/database","archiveCompletedAfterSeconds":86400,"deleteAfterDays":30,"maintenanceIntervalMinutes":5}
+
+# In the shell
+PG_BOSS_NEW_OPTIONS='{"connectionString":"postgresql://user:password@server:5432/database","archiveCompletedAfterSeconds":86400,"deleteAfterDays":30,"maintenanceIntervalMinutes":5}'
+```
+
+You can read more about escaping JSON in environment variables in the [JSON Env Vars documentation](../advanced/env-vars.md#json-env-vars).
+
+#### Database setup
+
+:::tip You don't need to set up the database manually
+
+When using `PgBoss`, the database setup is automatically taken care of by the Wasp server, and doesn't need to be reflected in your schemas or migrations. The following information is given for your reference, and is explained in more detail in [the `PgBoss` documentation](https://github.com/timgit/pg-boss/blob/8.4.2/docs/readme.md).
+
+:::
+
+All job data will be stored in a separate database schema called `pgboss`. It has some internal tracking tables, such as `job`, `archive`, and `schedule`. `PgBoss` tables have a `name` column in most tables that will correspond to your Job identifier. Additionally, these tables maintain arguments, states, return values, retry information, start and expiration times, and other metadata required by `PgBoss`.
+
+#### Known issues
+
+- **Renaming scheduled jobs**
+
+    Wasp derives the Job's name from the worker function you pass to `job`. For example, `job(emailReminder, ...)` creates a Job named `emailReminder`, and Wasp uses that name in the `name` column of `pgboss` tables. If you change a name that had a `schedule` associated with it, pg-boss will continue scheduling those jobs but they will have no handlers associated, and will thus become stale and expire. To resolve this, you can remove the applicable row from the `pgboss.schedule` table.
+
+    For example, if you renamed a job from `emailReminder` to `sendEmailReminder`, you would need to remove the old scheduled job with the following SQL query:
+
+    ```sql
+    BEGIN;
+    DELETE FROM pgboss.schedule WHERE name = 'emailReminder';
+    COMMIT;
+    ```
+
+    **Important:** Only modify the database directly if you're comfortable with SQL operations. If you're unsure, consider keeping the old job name or restarting with a fresh database in development.
+
+#### Job data retention and cleanup
+
+By default, `PgBoss` keeps job data for 12 hours after completion or failure. After that, it moves the data to an archive table, where it is kept for 7 days before being deleted. If you want to change this behavior, you can configure the `PG_BOSS_NEW_OPTIONS` environment variable to set custom values for job archival ([`archiveCompletedAfterSeconds`/`archiveFailedAfterSeconds`](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions:~:text=v1%22%20or%20%22v4%22-,archiveCompletedAfterSeconds,-Specifies%20how%20long)) and removal ([`deleteAfterSeconds`/`deleteAfterMinutes`/etc](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions:~:text=the%20skew%20warnings.-,Archive%20options,-When%20jobs%20in)).
+
+```bash
+PG_BOSS_NEW_OPTIONS={"connectionString":"...your Postgres connection url...","archiveCompletedAfterSeconds":86400,"deleteAfterDays":30,"maintenanceIntervalMinutes":5}
+```
+
+## API Reference
+
+### `job` specification
+
+<CardLink
+  to="../api/@wasp/spec#job-1"
+  kind="api"
+  title="job"
+  description="All the options for defining a job in the Wasp Spec."
+/>
+
+### JavaScript API
+
+<CardLink
+  to="../api/wasp/server/jobs"
+  kind="api"
+  title="wasp/server/jobs"
+  description="The Jobs Wasp generates for your app, and the types for implementing them."
+/>
+
+#### The worker function {#worker-api}
+
+<CardLink
+  to="../api/wasp/server/jobs#jobfn"
+  kind="api"
+  title="JobFn"
+  description="The type of a Job's worker function, which the generated Job types (e.g. MySpecialJob) use."
+/>
+
+#### Submitting a Job
+
+<CardLink
+  to="../api/wasp/server/jobs#pgbossjob"
+  kind="api"
+  title="PgBossJob"
+  description="The type of the generated Jobs (e.g. mySpecialJob), with the submit and delay methods, and how to track submitted Jobs."
+/>

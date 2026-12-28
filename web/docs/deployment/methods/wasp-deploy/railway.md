@@ -38,7 +38,7 @@ Keep in mind that:
 
 1. Your project name (for example `my-wasp-app`) must be unique across all your Railway projects or deployment will fail (this is a current limitation of the Wasp CLI and Railway integration [#2926](https://github.com/wasp-lang/wasp/issues/2926)).
 
-1. If you are a member of multiple Railway organizations, the CLI will prompt you to select the organization under which you want to deploy your app.
+1. If you are a member of multiple Railway workspaces, the CLI will prompt you to select the workspace under which you want to deploy your app.
 
 The project name is used as a base for your server and client service names on Railway:
 
@@ -66,7 +66,7 @@ Setting up a custom domain is a three-step process:
     - Enter your domain name (for example `mycoolapp.com`) and port `8080`.
     - Click **Add Domain**.
 
-2. Update the DNS records for your domain, adding a CNAME record at the domain or subdomain you want, pointing to the address you've been given in the previous step. _This step depends on your domain provider, consult their documentation in case of doubt._
+2. Update the DNS records for your domain, adding both the CNAME and the TXT record you've been given in the previous step. The CNAME record points your domain to Railway, and Railway uses the TXT record to verify that you own the domain. Your app won't be available at the domain until both are in place. _This step depends on your domain provider, consult their documentation in case of doubt._
 
 3. To avoid [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) errors, you need to set your new client URL as the `WASP_WEB_CLIENT_URL` environment variable (for example `https://mycoolapp.com`) for your **server service** in the Railway dashboard.
 
@@ -250,7 +250,7 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway launch my-wasp-app
 or
 
 ```shell
-REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway deploy
+REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway deploy my-wasp-app
 ```
 
 Please note that you should do this for **every deployment**, not just the first time you set up the variables. One way to make sure you don't forget to add them is to create a `deploy` script in your `package.json` file:
@@ -258,7 +258,7 @@ Please note that you should do this for **every deployment**, not just the first
 ```json title="package.json"
 {
   "scripts": {
-    "deploy": "REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway deploy"
+    "deploy": "REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway deploy my-wasp-app"
   }
 }
 ```

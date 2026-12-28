@@ -42,7 +42,7 @@ export const TaskList = () => {
 
 ### Catch-all Routes
 
-If a route path ends with a `/*` pattern (also known as [splat](https://reactrouter.com/en/main/route/route#splats)), you can use the `Link` component like this:
+If a route path ends with a `/*` pattern (also known as [splat](https://reactrouter.com/en/6.26.1/route/route#splats)), you can use the `Link` component like this:
 
 ```wasp title="main.wasp"
 route CatchAllRoute { path: "/pages/*", to: CatchAllPage }

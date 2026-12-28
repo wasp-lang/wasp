@@ -1,0 +1,189 @@
+---
+title: "Wasp 0.27: MCP support, wasp dev, Wasp DevTools, smaller Docker images, and more"
+title_meta: "Wasp 0.27: MCP support for your users' agents and more"
+authors: [franjomindek]
+image: /img/blog/2026-12-23-wasp-0-27-changelog/banner.webp
+tags: [wasp, update, changelog, ai agents, webdev]
+keywords:
+  [
+    "wasp 0.27",
+    "wasp release",
+    "wasp changelog",
+    "mcp server for web apps",
+    "full-stack framework with mcp support",
+    "connect claude to your app",
+    "wasp dev command",
+    "wasp devtools",
+    "vite devtools panels",
+    "smaller node docker image",
+    "wasp automatic crud removed",
+    "full-stack react node framework",
+  ]
+description: "Wasp 0.27 lets your users connect agents like Claude to your app through MCP. One command, wasp dev, now starts your app and its dev database."
+---
+
+import { ImgWithCaption } from './components/ImgWithCaption';
+import { WaspV1Signup } from './components/WaspV1Signup';
+
+<ImgWithCaption
+  alt="The command wasp version printing 0.27.0"
+  source="img/blog/2026-12-23-wasp-0-27-changelog/banner.webp"
+/>
+
+Wasp 0.27 is out, and we squeezed it in just before Christmas!
+
+It's one of the bigger steps on our [road to Wasp 1.0](/blog/2026/10/20/wasp-1-0-is-coming). The highlights are MCP support, a single `wasp dev` command, Wasp DevTools, redesigned starters, better error tracking, smaller Docker images, a new npm organization, and more.
+
+Let's dive in! 🐝
+
+{/* truncate */}
+
+## A new home on npm
+
+Our npm packages moved from the `@wasp.sh` organization to `@wasp`. The Wasp CLI is now `@wasp/cli`, and the Wasp Spec is `@wasp/spec`.
+
+New Wasp versions will only come out under the new names. To get 0.27, install the CLI from the new organization:
+
+```bash
+npm i -g @wasp/cli@latest
+```
+
+If you already have an older Wasp version from npm, remove it first with `npm uninstall -g @wasp.sh/wasp-cli`.
+
+## Your users can connect their agents
+
+Agents are becoming users of the apps we build. Until now, letting them into a Wasp app meant building an MCP server and the whole OAuth flow yourself. Vince did exactly that for his [MCP vs API vs CLI article](/blog/2026/11/03/mcp-vs-api-vs-cli-connect-ai-agents-to-your-app).
+
+In 0.27, Wasp does it for you. You pick which queries and actions agents can use:
+
+```ts title="main.wasp.ts"
+query(getTasks, {
+  entities: ["Task"],
+  expose: {
+    mcp: {
+      description: "Lists the user's tasks, newest first.",
+      input: getTasksInput,
+      output: tasksOut,
+    },
+  },
+}),
+```
+
+Wasp runs the MCP server and handles OAuth. Your users can then connect Claude, ChatGPT, or Cursor to their account. Agents call the same operations as your client, with the same `context.user`, so your permission checks apply to them too.
+
+Your users stay in control of what their agents do:
+
+- With scopes, they choose what each agent may do. For example, they can let an agent read tasks but not change them.
+- When you mark an action as destructive, Wasp asks the user to approve each call in your app before it runs. Users can turn this off for agents they trust.
+- They can see all their connected agents in one place, and change what each one may do or disconnect it.
+
+Wasp comes with ready-made components for all of these screens, and with hooks if you want to build your own. It also limits how many requests each agent can make.
+
+Some tools only make sense for agents, like a summary written for a model. You can expose those operations to agents and keep them out of your client.
+
+MCP support is still experimental, so the API might change. The [MCP docs](/docs/advanced/mcp) show the full setup.
+
+## One command for your app and database
+
+If your app uses PostgreSQL, you no longer need a second terminal for the database. This is now enough:
+
+```bash
+wasp dev
+```
+
+It's the new name for `wasp start`, and it starts your development database when your app needs one. When you stop the app, it stops the database too. Commands like `wasp db migrate-dev` and `wasp db studio` do the same.
+
+`wasp dev` is also faster. Wasp starts recompiling 0.2 seconds after you save a file, down from a full second, and the server restarts sooner after a code change.
+
+## Wasp DevTools
+
+Thanks to our new dev toolbar, you can now open your development tools directly in your app. When you run `wasp dev`, you'll see a small floating button at the bottom of the page, and from there you can open Wasp Studio and Prisma Studio:
+
+<ImgWithCaption
+  alt="Wasp Studio open as a panel inside a running to-do app, showing its actions, queries, entities, routes and pages as a graph"
+  source="img/blog/2026-12-23-wasp-0-27-changelog/wasp-devtools.webp"
+  caption="Wasp Studio opened inside a to-do app"
+/>
+
+Wasp Studio shows you all the routes, pages, operations, jobs, and entities in your app and how they are connected. With Prisma Studio, you can check or edit the data in your database.
+
+The toolbar is built on top of [Vite DevTools](https://devtools.vite.dev/). New projects have it by default, and existing ones can [turn it on in their Vite config](/docs/advanced/client-customization/custom-vite-config#vite-devtools):
+
+```ts title="vite.config.ts"
+import { wasp, waspDevTools } from "wasp/client/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  devtools: waspDevTools(),
+  plugins: [wasp()],
+});
+```
+
+## Redesigned starter templates
+
+<ImgWithCaption
+  alt="The welcome page of the basic starter template, with five steps on the left and the code for the current step on the right"
+  source="img/blog/2026-12-23-wasp-0-27-changelog/basic-welcome-page.webp"
+  caption="The new welcome page in the basic template"
+/>
+
+The `basic` and `minimal` templates, along with Wasp Studio, now match the look of our website.
+
+The `basic` template also has a new welcome page. It walks you through creating a user, managing tasks, exploring your app in Wasp Studio, and deploying it.
+
+## Better error tracking
+
+The new `server.onError` and `client.onError` functions receive unexpected errors that used to be easy to miss, like the ones from jobs or the server's startup. You can send them to Sentry or any other error tracker, and our [Sentry guide](/docs/guides/integrations/sentry) shows how.
+
+The server and the client now also share a single `HttpError` class, which you import from `wasp/errors`.
+
+## Smaller and faster Docker images
+
+Wasp used to copy the whole `node_modules` folder into your server's Docker image. Now it traces your server's dependencies. It follows the imports, starting from your server code, and copies only the files it finds along the way.
+
+The image of our `kitchen-sink` test app went from 634 MB to 308 MB. Rebuilding it after a code change now takes 14 seconds instead of 25.
+
+Tracing works out of the box for most packages. The exception is a package that loads files without importing them. Swagger UI, for example, serves its page assets straight from its own folder, so there is no import to follow. You can tell Wasp to include such files with [`server.traceDeps`](/docs/deployment/methods/overview#missing-files-in-the-docker-image):
+
+```ts title="main.wasp.ts"
+server: {
+  traceDeps: ["swagger-ui-dist*"],
+},
+```
+
+## And a few more things
+
+- You can now replace our default password rules with [your own Zod schema](/docs/features/auth/overview#custom-password-rules).
+- If only your server code uses a query or an action, you can now [keep that operation off the network](/docs/features/data/operations/overview#keeping-an-operation-on-the-server).
+- Operations no longer time out after 10 seconds. We added that limit by accident in 0.24.
+- Commands like `wasp new` now print their help when an argument is missing, so you and your coding agent can see what to pass. Previously, they crashed.
+- `wasp new` now creates your first database migration, so you can go straight to `wasp dev`.
+- The server now logs unhandled promise rejections and keeps running. Previously, it exited.
+- Wasp no longer installs its own copy of Prisma, which saves about 200 MB of disk space.
+- We fixed many cases where stopping Wasp left processes running in the background.
+- Our docs now have a complete [API Reference](/docs/api) for everything you can import from `wasp/...`.
+- And many more things we didn't mention here.
+
+## What we removed
+
+Automatic CRUD spent more than three years as an early preview. In all that time, we didn't find a case where it beat regular queries and actions, so we removed it. If you use it, [this guide](/docs/guides/legacy/crud) will help you replace it.
+
+We also removed `wasp test`. You now set up Vitest as in any other Vite project, and [our testing helpers](/docs/advanced/testing) still work.
+
+## Upgrading to 0.27
+
+This release has more breaking changes than usual, including Node.js 26 and Prisma 6, so set aside some extra time. The [migration guide](https://wasp.sh/docs/0.27/migration-guide) takes you through it step by step.
+
+If you skipped 0.26.2, read our [security incident report](/blog/2026/12/17/auth-security-incident) first. 0.27 includes the fixes, but affected apps need a few extra steps.
+
+If you get stuck, drop by [our Discord server](https://discord.gg/rzdnErX).
+
+## Thank you
+
+A special h/t to our community contributors [@SIDDARTHAREDDY8](https://github.com/SIDDARTHAREDDY8), [@pcbeingused33](https://github.com/pcbeingused33), [@Zotixxx](https://github.com/Zotixxx), [@Burry071](https://github.com/Burry071), and [@mydd7](https://github.com/mydd7), who all have fixes in this release.
+
+You can find every change in the [GitHub release notes](https://github.com/wasp-lang/wasp/releases/tag/v0.27.0).
+
+Next stop, Wasp 1.0. Leave your email below, and we'll let you know when it lands.
+
+<WaspV1Signup source="Blog: Wasp 0.27 changelog" />

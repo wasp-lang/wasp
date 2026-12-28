@@ -57,6 +57,11 @@ const _waspConfig: ProviderConfig = {
                         Authorization: `Bearer ${accessToken}`,
                     },
                 });
+                if (!emailsResponse.ok) {
+                    throw new Error(
+                        `Failed to fetch the user's emails from GitHub (status ${emailsResponse.status}). If you are using a GitHub App, make sure it has the "Email addresses" account permission.`,
+                    );
+                }
                 const emails = (await emailsResponse.json()) as unknown[];
                 providerProfile.emails = emails;
             }

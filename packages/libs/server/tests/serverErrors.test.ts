@@ -138,6 +138,32 @@ describe("makeErrorHandler", () => {
     );
   });
 
+  it("reports an unknown error with a status below 500", () => {
+    const error = Object.assign(new Error("Incorrect API key"), {
+      status: 401,
+    });
+
+    send(error);
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      "Unexpected error in request:",
+      error,
+    );
+  });
+
+  it("reports an `http-errors` error with a status below 500 that doesn't expose its message", () => {
+    const error = makeHttpErrorsError(404, "ENOENT: no such file", {
+      expose: false,
+    });
+
+    send(error);
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      "Unexpected error in request:",
+      error,
+    );
+  });
+
   it("reports an unexpected error after the response started, and closes the connection", () => {
     const error = new Error("Failed while streaming");
     const next = vi.fn();
@@ -234,6 +260,20 @@ describe("the `server.onError` function", () => {
     registerServerOnErrorFn(onErrorFn);
     const error = new HttpError(503, "Payments are unavailable", {
       cause: new Error("Payment provider timed out"),
+    });
+
+    send(error);
+
+    expect(onErrorFn).toHaveBeenCalledExactlyOnceWith(error, {
+      source: "request",
+    });
+  });
+
+  it("receives an unknown error with a status below 500", () => {
+    const onErrorFn = vi.fn();
+    registerServerOnErrorFn(onErrorFn);
+    const error = Object.assign(new Error("Incorrect API key"), {
+      status: 401,
     });
 
     send(error);

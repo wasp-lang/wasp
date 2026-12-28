@@ -276,7 +276,8 @@ Here's an example of a seed function that imports an Action:
         },
       })
 
-      return newUser
+      // `createTask` only uses the user's ID.
+      return { id: newUser.id } as AuthUser
     }
     ```
 

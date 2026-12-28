@@ -1,8 +1,8 @@
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 // Configuring the social authentication
 export default app({
@@ -17,5 +17,5 @@ export default app({
     // Defining routes and pages
     route("LoginRoute", "/login", page(LoginPage)),
   ],
-})
+});
 ```

@@ -724,7 +724,7 @@ Below is a simplified version of a custom signup action which you probably would
         //     },
         //   }
         // })
-      } catch (e) {
+      } catch (e: any) {
         return {
           success: false,
           message: e.message,

@@ -179,7 +179,7 @@ import { LandingPage } from "./src/LandingPage" with { type: "ref" }
 
 export default app({
   // ...
-  decls: [
+  spec: [
     route("LandingRoute", "/", page(LandingPage), {
       // highlight-next-line
       prerender: true
@@ -196,7 +196,7 @@ import { BlogPostPage } from "./src/BlogPostPage" with { type: "ref" }
 
 export default app({
   // ...
-  decls: [
+  spec: [
     route("BlogPostRoute", "/blog/:slug", page(BlogPostPage), {
       // highlight-next-line
       prerender: ["/blog/hello-world", "/blog/launch-week"]

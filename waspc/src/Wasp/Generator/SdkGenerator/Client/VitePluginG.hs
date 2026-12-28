@@ -34,6 +34,7 @@ genVitePlugin :: AppSpec -> Generator [FileDraft]
 genVitePlugin spec =
   sequence
     [ genViteIndex,
+      genViteDevTools,
       genWaspVitePluginConfigJson spec
     ]
     <++> genVirtualWaspModules spec
@@ -42,6 +43,11 @@ genViteIndex :: Generator FileDraft
 genViteIndex = return $ C.mkTmplFd tmplPath
   where
     tmplPath = C.viteDirInSdkTemplatesDir </> [relfile|index.ts|]
+
+genViteDevTools :: Generator FileDraft
+genViteDevTools = return $ C.mkTmplFd tmplPath
+  where
+    tmplPath = C.viteDirInSdkTemplatesDir </> [relfile|devtools.ts|]
 
 -- | Keep in sync with the @WaspVitePluginConfig@ type in \@wasp/lib-client.
 genWaspVitePluginConfigJson :: AppSpec -> Generator FileDraft

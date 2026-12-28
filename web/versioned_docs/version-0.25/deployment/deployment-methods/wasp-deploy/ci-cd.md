@@ -22,8 +22,9 @@ The workflow needs to include the following steps:
 
 1. Checkout the code from the repository
 2. Install Node.js and the Wasp CLI
-3. Install any provider-specific dependencies
-4. Deploy the application using `wasp deploy <provider> deploy`
+3. Install your app's dependencies with `wasp install`
+4. Install any provider-specific dependencies
+5. Deploy the application using `wasp deploy <provider> deploy`
 
 To be able to deploy your apps to the deployment providers, you need to set **provider-specific API keys** in the
 environment variables. How you set environment variables depends on the CI/CD platform you are using. We'll show you how to do this for [Github Actions](#github-actions-workflow) in the next section.
@@ -63,6 +64,9 @@ jobs:
         # We pin the Wasp CLI version to avoid issues when a new Wasp version is released.
         run: npm i -g @wasp.sh/wasp-cli@$WASP_VERSION
 
+      - name: Install app dependencies
+        run: wasp install
+
       - name: Install Flyctl
         uses: superfly/flyctl-actions/setup-flyctl@master
 
@@ -94,7 +98,8 @@ jobs:
     env:
       WASP_VERSION: "{pinnedLatestWaspVersion}"
       RAILWAY_PROJECT_NAME: my-project-name
-      RAILWAY_PROJECT_ID: MY_PROJECT_ID
+      # The Railway CLI reads `RAILWAY_PROJECT_ID` itself, so we use a different name.
+      WASP_RAILWAY_PROJECT_ID: MY_PROJECT_ID
 
     steps:
       - uses: actions/checkout@v6
@@ -108,11 +113,14 @@ jobs:
         # We pin the Wasp CLI version to avoid issues when a new Wasp version is released.
         run: npm i -g @wasp.sh/wasp-cli@$WASP_VERSION
 
+      - name: Install app dependencies
+        run: wasp install
+
       - name: Install Railway CLI
         run: npm install -g @railway/cli
 
       - name: Deploy
-        run: wasp deploy railway deploy $RAILWAY_PROJECT_NAME --existing-project-id $RAILWAY_PROJECT_ID
+        run: wasp deploy railway deploy $RAILWAY_PROJECT_NAME --existing-project-id $WASP_RAILWAY_PROJECT_ID
         env:
           # You must add RAILWAY_API_TOKEN to your Repository Secrets
           RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}

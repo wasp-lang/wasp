@@ -94,7 +94,8 @@ jobs:
     env:
       WASP_VERSION: "{pinnedLatestWaspVersion}"
       RAILWAY_PROJECT_NAME: my-project-name
-      RAILWAY_PROJECT_ID: MY_PROJECT_ID
+      # The Railway CLI reads `RAILWAY_PROJECT_ID` itself, so we use a different name.
+      WASP_RAILWAY_PROJECT_ID: MY_PROJECT_ID
 
     steps:
       - uses: actions/checkout@v6
@@ -112,7 +113,7 @@ jobs:
         run: npm install -g @railway/cli
 
       - name: Deploy
-        run: wasp deploy railway deploy $RAILWAY_PROJECT_NAME --existing-project-id $RAILWAY_PROJECT_ID
+        run: wasp deploy railway deploy $RAILWAY_PROJECT_NAME --existing-project-id $WASP_RAILWAY_PROJECT_ID
         env:
           # You must add RAILWAY_API_TOKEN to your Repository Secrets
           RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}

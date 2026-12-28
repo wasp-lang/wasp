@@ -49,9 +49,11 @@ To make the process as painless as possible, read this guide thoroughly (with pa
   See [Organization inside a page](#organization-inside-a-page) to see how to organize each page.
   - **Data**: Goes deeper into Wasp's central feature - its data model (Entities, Actions, and Queries).
   - **Auth**: Covers everything there is to know about authentication in Wasp.
-- **Advanced**: Describes all the remaining features. This section also follows the rules from [Organization inside a page](#organization-inside-a-page).
-  These are either features that most small apps won't need but are bound to come up in production-ready projects (e.g., recurring jobs, prerendering) or features useful for apps of all sizes that require more skill/familiarity with Wasp or TypeScript (e.g., Type-safe links, customizing the client or the server).
+  - The rest of the pages cover one feature each (e.g., the Wasp Spec, pages and routes, recurring jobs, sending emails, WebSockets).
+- **Advanced**: Describes the remaining features. This section also follows the rules from [Organization inside a page](#organization-inside-a-page).
+  These are either features that most small apps won't need but are bound to come up in production-ready projects (e.g., testing, prerendering) or features useful for apps of all sizes that require more skill/familiarity with Wasp or TypeScript (e.g., customizing the client or the server).
   It also includes the CLI reference.
+- **Guides**: Step-by-step instructions for integrations and use cases that depend on third-party tools. We don't update them with every Wasp release, so each guide shows which versions we last checked it with.
 - **Deployment**: Explains how to get a Wasp app into production, and which deployment methods we support.
 - **Migration guides**: Explains how to move an app from one Wasp version to the next.
 - The unsectioned pages at the bottom talk about our vision, ways to contribute, the data we collect, and how to contact us.

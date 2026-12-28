@@ -1,4 +1,8 @@
 import react, { type Options as ReactOptions } from "@vitejs/plugin-react";
+import {
+  prismaStudioDevTool,
+  waspStudioDevTool,
+} from "@wasp/lib-devtools/node";
 import ssr from "@wasp/lib-vite-ssr";
 import type { PluginOption } from "vite";
 import type { WaspVitePluginConfig } from "../waspVitePluginConfig.js";
@@ -45,5 +49,7 @@ export function makeWaspPlugin(
       ssrPaths: config.prerender.paths,
       spaFallbackFile: config.prerender.spaFallbackFile,
     }),
+    waspStudioDevTool(),
+    prismaStudioDevTool(),
   ];
 }

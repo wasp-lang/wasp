@@ -111,7 +111,7 @@ Let's go through the [deploy.yml](https://gist.github.com/infomiho/ad6fade739649
 
 3. Next, we **build the Wasp app** with `wasp build`.
 
-   This gives our server and the client app in the `.wasp/out` folder.
+   This gives our server app in the `.wasp/out` folder.
 
 4. Then, we **package the server app** into a Docker image and **push it to the GHCR**.
 

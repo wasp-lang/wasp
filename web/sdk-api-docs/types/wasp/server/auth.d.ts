@@ -539,19 +539,23 @@ export { ensureValidUsername } from "@wasp/lib-sdk-core";
  * ```ts
  * import {
  *   createEmailVerificationLink,
+ *   createProviderId,
  *   sendEmailVerificationEmail,
  * } from "wasp/server/auth";
  *
+ * // The normalized address, which is the one the link verifies.
+ * const email = createProviderId("email", args.email).providerUserId;
+ *
  * const verificationLink = await createEmailVerificationLink(
- *   args.email,
+ *   email,
  *   "/email-verification",
  * );
- * await sendEmailVerificationEmail(args.email, {
+ * await sendEmailVerificationEmail(email, {
  *   from: {
  *     name: "My App Postman",
  *     email: "hello@itsme.com",
  *   },
- *   to: args.email,
+ *   to: email,
  *   subject: "Verify your email",
  *   text: `Click the link below to verify your email: ${verificationLink}`,
  *   html: `
@@ -1141,7 +1145,7 @@ interface OAuthProvider<Id extends string, OAuthClient> {
   /** The provider's name, e.g. `"Google"`. */
   displayName: string;
   /**
-   * The provider's OAuth client, from the [Arctic](https://arcticjs.dev/)
+   * The provider's OAuth client, from the [Arctic](https://v1.arcticjs.dev/)
    * library. You can use it e.g. to
    * [refresh the user's access token](https://wasp.sh/docs/features/auth/hooks#refreshing-the-oauth-access-token),
    * if the provider supports it.

@@ -45,7 +45,7 @@ const sidebars: SidebarsConfig = {
         {
           type: "category",
           label: "Data",
-          collapsed: true,
+          collapsed: false,
           collapsible: true,
           items: [
             "features/data/entities",
@@ -221,6 +221,7 @@ const sidebars: SidebarsConfig = {
           "0.24",
           "0.25",
           "0.26",
+          "0.27",
         ]),
       ],
     },

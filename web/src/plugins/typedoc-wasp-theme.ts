@@ -145,10 +145,20 @@ class WaspMarkdownTheme extends MarkdownTheme {
 class WaspMarkdownThemeContext extends MarkdownThemeContext {
   constructor(...args: ConstructorParameters<typeof MarkdownThemeContext>) {
     super(...args);
-    const { comment, memberTitle, pageTitle, parametersList } = this.partials;
+    const { comment, memberTitle, pageTitle, parametersList, reflectionType } =
+      this.partials;
 
     this.partials = {
       ...this.partials,
+
+      // TypeDoc collapses inline object types to `object` in tables. Expand
+      // index-signature-only objects (e.g. `{ [EntityName: string]: any }`) so
+      // their signature isn't lost.
+      reflectionType: (model, options) =>
+        model.declaration?.indexSignatures?.length &&
+        !model.declaration.children?.length
+          ? this.partials.declarationType(model.declaration, options)
+          : reflectionType(model, options),
 
       // `typedoc-plugin-markdown` shows all modifier tags, but `@component` and
       // `@placeholder` are only for this plugin.

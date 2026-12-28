@@ -75,9 +75,9 @@ Here's how you could define an Entity that represents a Task:
   </TabItem>
 </Tabs>
 
-The above Prisma `model` definition tells Wasp to create a table for storing Tasks where each task has three fields (i.e., the `tasks` table has three columns):
+The above Prisma `model` definition tells Wasp to create a table for storing Tasks where each task has three fields (i.e., the `Task` table has three columns):
 
-- `id` - A string value serving as a primary key. The database automatically generates it by generating a random unique ID.
+- `id` - A string value serving as a primary key. If you don't set it when creating a new task, Prisma generates a random unique ID.
 - `description` - A string value for storing the task's description.
 - `isDone` - A boolean value indicating the task's completion status. If you don't set it when creating a new task, the database sets it to `false` by default.
 
@@ -85,14 +85,14 @@ The above Prisma `model` definition tells Wasp to create a table for storing Tas
   Wasp also exposes a type for working with the created Entity. You can import and use it like this:
 
   ```ts
-  import { Task } from "wasp/entities"
+  import { Task } from "wasp/entities";
 
-  const task: Task = { ... }
+  const task: Task = { ... };
 
   // You can also define functions for working with entities
   function getInfoMessage(task: Task): string {
-    const isDoneText = task.isDone ? "is done" : "is not done"
-    return `Task '${task.description}' is ${isDoneText}.`
+    const isDoneText = task.isDone ? "is done" : "is not done";
+    return `Task '${task.description}' is ${isDoneText}.`;
   }
   ```
 
@@ -103,15 +103,15 @@ The above Prisma `model` definition tells Wasp to create a table for storing Tas
   Entity types are available everywhere, including the client code:
 
   ```ts
-  import { Task } from "wasp/entities"
+  import { Task } from "wasp/entities";
 
   export function ExamplePage() {
     const task: Task = {
       id: "some-uuid-1234",
       description: "Some random task",
       isDone: false,
-    }
-    return <div>{task.description}</div>
+    };
+    return <div>{task.description}</div>;
   }
   ```
 
@@ -142,27 +142,27 @@ You can only use the Prisma Client in your Wasp server code. You can import it l
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js
-    import { prisma } from "wasp/server"
+    import { prisma } from "wasp/server";
 
     prisma.task.create({
       data: {
         description: "Read the Entities doc",
-        isDone: true // almost :)
-      }
-    })
+        isDone: true, // almost :)
+      },
+    });
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts
-    import { prisma } from "wasp/server"
+    import { prisma } from "wasp/server";
 
     prisma.task.create({
       data: {
         description: "Read the Entities doc",
-        isDone: true // almost :)
-      }
-    })
+        isDone: true, // almost :)
+      },
+    });
     ```
   </TabItem>
 </Tabs>

@@ -95,10 +95,10 @@ The file exports your app's top-level configuration and a collection of specific
 The default `main.wasp.ts` file generated with `wasp new` on the previous page looks like this:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "@wasp/spec";
 // This is a reference to your MainPage component.
 // Read more about how Wasp references your code in the section below.
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 
 export default app({
   name: "TodoApp",
@@ -107,10 +107,8 @@ export default app({
   title: "TodoApp", // Used as the browser tab title.
   head: ["<link rel='icon' href='/favicon.ico' />"],
   // Add your specs here so Wasp knows to register them.
-  spec: [
-    route("RootRoute", "/", page(MainPage)),
-  ],
-})
+  spec: [route("RootRoute", "/", page(MainPage))],
+});
 ```
 
 ### Referencing code from `src`
@@ -118,7 +116,7 @@ export default app({
 When `main.wasp.ts` needs to point to your React components or Node.js functions, it uses imports like this:
 
 ```ts
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 ```
 
 Notice the `with { type: "ref" }` part at the end of the import statement. This tells Wasp to treat the import as a reference to your app's code, without running the imported code. For more details and examples, see [reference imports](../features/spec.md#reference-imports).

@@ -50,7 +50,7 @@ If you want to stop Vite from opening the browser automatically when you run `wa
 
 ### Custom Dev Server Port
 
-You have access to all of the [Vite dev server options](https://vitejs.dev/config/server-options.html) in your custom Vite config. You can change the dev server port by setting the `port` option.
+You have access to all of the [Vite dev server options](https://v4.vite.dev/config/server-options.html) in your custom Vite config. You can change the dev server port by setting the `port` option.
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">

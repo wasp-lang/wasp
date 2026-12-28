@@ -76,7 +76,7 @@ model User {
 }
 ```
 
-### 3. Creating a GitHub OAuth App
+### 3. Creating a GitHub App
 
 To use GitHub as an authentication method, you'll first need to create a GitHub App and provide Wasp with your client key and secret. Here's how you do it:
 
@@ -86,9 +86,9 @@ To use GitHub as an authentication method, you'll first need to create a GitHub 
    ![GitHub App Screenshot 1](/img/docs/features/auth/social-auth/github/github-app-1.png)
 
 3. We have to fill out **App name** and **Homepage URL** fields.
-   Additionally we will add our authorization **Callback URL**s:
+   Additionally we will add our authorization **Callback URL**:
     - For development, put: `http://localhost:3001/auth/github/callback`.
-    - Once you know your production URL you can add it via the **Add Callback URL** button, e.g. `https://your-server-url.com/auth/github/callback`.
+    - For production, create a separate GitHub App with your production URL, e.g. `https://your-server-url.com/auth/github/callback`. Don't add it as a second callback URL, because Wasp doesn't tell GitHub which URL to use, and GitHub then always redirects to the first one.
 
    ![GitHub App Screenshot 2](/img/docs/features/auth/social-auth/github/github-app-2.png)
 
@@ -210,7 +210,10 @@ And the data from the `/user/emails` endpoint looks something like this:
 ]
 ```
 
-The fields you receive will depend on the scopes you requested. By default we don't specify any scopes. If you want to get the emails, you need to specify the `user` or `user:email` scope in the `configFn` function.
+By default, you only receive the data from the `/user` endpoint. To also get the emails, set up both GitHub and Wasp:
+
+1. Allow your GitHub App to read the emails. In its settings, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**.
+2. Tell Wasp to fetch the emails by returning the `user` or `user:email` scope from the `configFn` function.
 
 <small>
   For an up to date info about the data received from GitHub, please refer to the [GitHub API documentation](https://docs.github.com/en/rest/users/users?apiVersion=2022-11-28#get-the-authenticated-user).

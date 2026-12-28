@@ -198,7 +198,7 @@ npmDepsFromWasp spec =
               ("rollup-plugin-esbuild", "^6.1.1"),
               ("@rollup/plugin-node-resolve", "^16.0.0"),
               -- Used by `prepareProduction.ts` when building the Docker image.
-              ("nf3", "0.4.2")
+              ("nf3", "0.4.4")
             ],
         peerDependencies = []
       }

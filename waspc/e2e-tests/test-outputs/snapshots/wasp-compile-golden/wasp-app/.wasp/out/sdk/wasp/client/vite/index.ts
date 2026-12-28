@@ -10,6 +10,9 @@ import config from "./waspVitePluginConfig.json" with { type: "json" };
 export type { WaspPluginOptions };
 
 // PUBLIC API
+export { waspDevTools } from "./devtools.js";
+
+// PUBLIC API
 export function wasp(options?: WaspPluginOptions): PluginOption {
   return makeWaspPlugin(
     config,

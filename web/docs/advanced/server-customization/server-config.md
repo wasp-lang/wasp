@@ -12,8 +12,11 @@ import { ShowForTs, ShowForJs } from "@site/src/components/TsJsHelpers";
 You can configure the behavior of the server via the `server` field of the `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { myMiddlewareConfigFn, mySetupFunction } from "./src/myServerSetupCode" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  myMiddlewareConfigFn,
+  mySetupFunction,
+} from "./src/myServerSetupCode" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -22,7 +25,7 @@ export default app({
     middlewareConfigFn: myMiddlewareConfigFn,
   },
   // ...
-})
+});
 ```
 
 ## Setup Function
@@ -43,30 +46,30 @@ As an example, adding a custom route would look something like:
   <TabItem value="js" label="JavaScript">
     ```js title="src/myServerSetupCode.js"
     export const mySetupFunction = async ({ app }) => {
-      addCustomRoute(app)
-    }
+      addCustomRoute(app);
+    };
 
     function addCustomRoute(app) {
       app.get("/customRoute", (_req, res) => {
-        res.send("I am a custom route")
-      })
+        res.send("I am a custom route");
+      });
     }
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/myServerSetupCode.ts"
-    import { ServerSetupFn } from "wasp/server"
-    import { Application } from "express"
+    import { ServerSetupFn } from "wasp/server";
+    import { Application } from "express";
 
     export const mySetupFunction: ServerSetupFn = async ({ app }) => {
-      addCustomRoute(app)
-    }
+      addCustomRoute(app);
+    };
 
     function addCustomRoute(app: Application) {
       app.get("/customRoute", (_req, res) => {
-        res.send("I am a custom route")
-      })
+        res.send("I am a custom route");
+      });
     }
     ```
   </TabItem>
@@ -87,56 +90,56 @@ Dummy example of such a function and its usage:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/myServerSetupCode.js"
-    let someResource = undefined
+    let someResource = undefined;
 
     export const mySetupFunction = async () => {
       // Let's pretend functions setUpSomeResource and startSomeCronJob
       // are implemented below or imported from another file.
-      someResource = await setUpSomeResource()
-      startSomeCronJob()
-    }
+      someResource = await setUpSomeResource();
+      startSomeCronJob();
+    };
 
-    export const getSomeResource = () => someResource
+    export const getSomeResource = () => someResource;
     ```
 
     ```js title="src/queries.js"
-    import { getSomeResource } from "./myServerSetupCode.js"
+    import { getSomeResource } from "./myServerSetupCode.js";
 
-    ...
+    // ...
 
     export const someQuery = async (args, context) => {
-      const someResource = getSomeResource()
-      return queryDataFromSomeResource(args, someResource)
-    }
+      const someResource = getSomeResource();
+      return queryDataFromSomeResource(args, someResource);
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/myServerSetupCode.ts"
-    import { type ServerSetupFn } from "wasp/server"
+    import { type ServerSetupFn } from "wasp/server";
 
-    let someResource = undefined
+    let someResource: SomeResource | undefined;
 
     export const mySetupFunction: ServerSetupFn = async () => {
       // Let's pretend functions setUpSomeResource and startSomeCronJob
       // are implemented below or imported from another file.
-      someResource = await setUpSomeResource()
-      startSomeCronJob()
-    }
+      someResource = await setUpSomeResource();
+      startSomeCronJob();
+    };
 
-    export const getSomeResource = () => someResource
+    export const getSomeResource = () => someResource;
     ```
 
     ```ts title="src/queries.ts"
-    import { type SomeQuery } from "wasp/server/operations"
-    import { getSomeResource } from "./myServerSetupCode.js"
+    import { type SomeQuery } from "wasp/server/operations";
+    import { getSomeResource } from "./myServerSetupCode.js";
 
-    ...
+    // ...
 
     export const someQuery: SomeQuery<...> = async (args, context) => {
-      const someResource = getSomeResource()
-      return queryDataFromSomeResource(args, someResource)
-    }
+      const someResource = getSomeResource();
+      return queryDataFromSomeResource(args, someResource);
+    };
     ```
   </TabItem>
 </Tabs>

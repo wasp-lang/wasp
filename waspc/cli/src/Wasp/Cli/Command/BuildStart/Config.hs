@@ -59,8 +59,9 @@ makeBuildStartConfig appSpec args projectDir = do
           -- `wasp build start` doesn't use the dev database, the user passes
           -- `DATABASE_URL` through the server env vars.
           Nothing
-      waspClientEnvVars = WebAppGenerator.makeEnvVars projectRunConfig
       waspServerEnvVars = ServerGenerator.makeEnvVars projectRunConfig
+
+  waspClientEnvVars <- liftIO $ WebAppGenerator.makeEnvVars projectRunConfig
 
   mergedClientEnvVars <- userClientEnvVars `addEnvVarsUniqueC` waspClientEnvVars
   mergedServerEnvVars <- userServerEnvVars `addEnvVarsUniqueC` waspServerEnvVars

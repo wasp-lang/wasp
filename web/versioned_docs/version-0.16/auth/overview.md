@@ -430,13 +430,22 @@ action updatePassword {
     ```js title="src/auth.js"
     import {
       createProviderId,
+      ensureValidPassword,
       findAuthIdentity,
       updateAuthIdentityProviderData,
       getProviderDataWithPassword,
     } from 'wasp/server/auth'
+    import { HttpError } from 'wasp/server'
 
     export const updatePassword = async (args, context) => {
-      const providerId = createProviderId('email', args.email)
+      const email = context.user?.identities.email?.id
+      if (!email) {
+        throw new HttpError(401)
+      }
+
+      ensureValidPassword(args)
+
+      const providerId = createProviderId('email', email)
       const authIdentity = await findAuthIdentity(providerId)
       if (!authIdentity) {
         throw new HttpError(400, 'Unknown user')
@@ -456,17 +465,26 @@ action updatePassword {
     ```ts title="src/auth.ts"
     import {
       createProviderId,
+      ensureValidPassword,
       findAuthIdentity,
       updateAuthIdentityProviderData,
       getProviderDataWithPassword,
     } from 'wasp/server/auth'
+    import { HttpError } from 'wasp/server'
     import { type UpdatePassword } from 'wasp/server/operations'
 
     export const updatePassword: UpdatePassword<
-      { email: string; password: string },
+      { password: string },
       void
     > = async (args, context) => {
-      const providerId = createProviderId('email', args.email)
+      const email = context.user?.identities.email?.id
+      if (!email) {
+        throw new HttpError(401)
+      }
+
+      ensureValidPassword(args)
+
+      const providerId = createProviderId('email', email)
       const authIdentity = await findAuthIdentity(providerId)
       if (!authIdentity) {
         throw new HttpError(400, 'Unknown user')

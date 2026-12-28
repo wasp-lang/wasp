@@ -50,7 +50,7 @@ Users signing in with [OAuth](./social-auth/overview.md) must authorize access b
 To use auth hooks, you must first declare them in the Wasp file:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 import {
   onBeforeSignup,
   onAfterSignup,
@@ -58,7 +58,7 @@ import {
   onBeforeOAuthRedirect,
   onBeforeLogin,
   onAfterLogin,
-} from "./src/auth/hooks" with { type: "ref" }
+} from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -78,7 +78,7 @@ export default app({
     onAfterLogin,
   },
   // ...
-})
+});
 ```
 
 If the hooks are defined as async functions, Wasp _awaits_ them. This means the auth process waits for the hooks to finish before continuing.
@@ -96,8 +96,8 @@ The `onBeforeSignup` hook can be useful if you want to reject a user based on so
 Works with <EmailPill /> <UsernameAndPasswordPill /> <SlackPill /> <DiscordPill /> <GithubPill /> <GooglePill /> <KeycloakPill /> <MicrosoftPill />
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   // ...
@@ -106,60 +106,60 @@ export default app({
     onBeforeSignup,
   },
   // ...
-})
+});
 ```
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/auth/hooks.js"
-    import { HttpError } from "wasp/errors"
+    import { HttpError } from "wasp/errors";
 
     export const onBeforeSignup = async ({ providerId, prisma, req }) => {
-      const count = await prisma.user.count()
-      console.log("number of users before", count)
-      console.log("provider name", providerId.providerName)
-      console.log("provider user ID", providerId.providerUserId)
+      const count = await prisma.user.count();
+      console.log("number of users before", count);
+      console.log("provider name", providerId.providerName);
+      console.log("provider user ID", providerId.providerUserId);
 
       if (count > 100) {
-        throw new HttpError(403, "Too many users")
+        throw new HttpError(403, "Too many users");
       }
 
       if (
         providerId.providerName === "email" &&
         providerId.providerUserId === "some@email.com"
       ) {
-        throw new HttpError(403, "This email is not allowed")
+        throw new HttpError(403, "This email is not allowed");
       }
-    }
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/auth/hooks.ts"
-    import { HttpError } from "wasp/errors"
-    import type { OnBeforeSignupHook } from "wasp/server/auth"
+    import { HttpError } from "wasp/errors";
+    import type { OnBeforeSignupHook } from "wasp/server/auth";
 
     export const onBeforeSignup: OnBeforeSignupHook = async ({
       providerId,
       prisma,
       req,
     }) => {
-      const count = await prisma.user.count()
-      console.log("number of users before", count)
-      console.log("provider name", providerId.providerName)
-      console.log("provider user ID", providerId.providerUserId)
+      const count = await prisma.user.count();
+      console.log("number of users before", count);
+      console.log("provider name", providerId.providerName);
+      console.log("provider user ID", providerId.providerUserId);
 
       if (count > 100) {
-        throw new HttpError(403, "Too many users")
+        throw new HttpError(403, "Too many users");
       }
 
       if (
         providerId.providerName === "email" &&
         providerId.providerUserId === "some@email.com"
       ) {
-        throw new HttpError(403, "This email is not allowed")
+        throw new HttpError(403, "This email is not allowed");
       }
-    }
+    };
     ```
   </TabItem>
 </Tabs>
@@ -177,8 +177,8 @@ Since the `onAfterSignup` hook receives the OAuth tokens, you can use this hook 
 Works with <EmailPill /> <UsernameAndPasswordPill /> <SlackPill /> <DiscordPill /> <GithubPill /> <GooglePill /> <KeycloakPill /> <MicrosoftPill />
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { onAfterSignup } from "./src/auth/hooks" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { onAfterSignup } from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   // ...
@@ -187,7 +187,7 @@ export default app({
     onAfterSignup,
   },
   // ...
-})
+});
 ```
 
 <Tabs groupId="js-ts">
@@ -200,29 +200,29 @@ export default app({
       prisma,
       req,
     }) => {
-      const count = await prisma.user.count()
-      console.log("number of users after", count)
-      console.log("user object", user)
+      const count = await prisma.user.count();
+      console.log("number of users after", count);
+      console.log("user object", user);
 
       // If this is an OAuth signup, you have access to the OAuth tokens and the uniqueRequestId
       if (oauth) {
-        console.log("accessToken", oauth.tokens.accessToken)
-        console.log("uniqueRequestId", oauth.uniqueRequestId)
+        console.log("accessToken", oauth.tokens.accessToken);
+        console.log("uniqueRequestId", oauth.uniqueRequestId);
 
-        const id = oauth.uniqueRequestId
-        const data = someKindOfStore.get(id)
+        const id = oauth.uniqueRequestId;
+        const data = someKindOfStore.get(id);
         if (data) {
-          console.log("saved data for the ID", data)
+          console.log("saved data for the ID", data);
         }
-        someKindOfStore.delete(id)
+        someKindOfStore.delete(id);
       }
-    }
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/auth/hooks.ts"
-    import type { OnAfterSignupHook } from "wasp/server/auth"
+    import type { OnAfterSignupHook } from "wasp/server/auth";
 
     export const onAfterSignup: OnAfterSignupHook = async ({
       providerId,
@@ -231,23 +231,23 @@ export default app({
       prisma,
       req,
     }) => {
-      const count = await prisma.user.count()
-      console.log("number of users after", count)
-      console.log("user object", user)
+      const count = await prisma.user.count();
+      console.log("number of users after", count);
+      console.log("user object", user);
 
       // If this is an OAuth signup, you have access to the OAuth tokens and the uniqueRequestId
       if (oauth) {
-        console.log("accessToken", oauth.tokens.accessToken)
-        console.log("uniqueRequestId", oauth.uniqueRequestId)
+        console.log("accessToken", oauth.tokens.accessToken);
+        console.log("uniqueRequestId", oauth.uniqueRequestId);
 
-        const id = oauth.uniqueRequestId
-        const data = someKindOfStore.get(id)
+        const id = oauth.uniqueRequestId;
+        const data = someKindOfStore.get(id);
         if (data) {
-          console.log("saved data for the ID", data)
+          console.log("saved data for the ID", data);
         }
-        someKindOfStore.delete(id)
+        someKindOfStore.delete(id);
       }
-    }
+    };
     ```
   </TabItem>
 </Tabs>
@@ -265,8 +265,8 @@ The `onAfterEmailVerified` hook receives an `email` string and `user` object, th
 Works with <EmailPill />
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { onAfterEmailVerified } from "./src/auth/hooks" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { onAfterEmailVerified } from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   // ...
@@ -275,14 +275,14 @@ export default app({
     onAfterEmailVerified,
   },
   // ...
-})
+});
 ```
 
 <Tabs groupId="js-ts">
 <TabItem value="js" label="JavaScript">
 
 ```js title="src/auth/hooks.js"
-import { emailSender } from "wasp/server/email"
+import { emailSender } from "wasp/server/email";
 
 export const onAfterEmailVerified = async ({ email }) => {
   const info = await emailSender.send({
@@ -294,17 +294,17 @@ export const onAfterEmailVerified = async ({ email }) => {
     subject: "Thank you for verifying your email!",
     text: `Your email ${email} has been successfully verified!`,
     html: `<p>Your email ${email} has been successfully verified!</p>`,
-  })
+  });
   // ...
-}
+};
 ```
 
 </TabItem>
 <TabItem value="ts" label="TypeScript">
 
 ```ts title="src/auth/hooks.ts"
-import type { OnAfterEmailVerifiedHook } from "wasp/server/auth"
-import { emailSender } from "wasp/server/email"
+import type { OnAfterEmailVerifiedHook } from "wasp/server/auth";
+import { emailSender } from "wasp/server/email";
 
 export const onAfterEmailVerified: OnAfterEmailVerifiedHook = async ({
   email,
@@ -318,9 +318,9 @@ export const onAfterEmailVerified: OnAfterEmailVerifiedHook = async ({
     subject: "Thank you for verifying your email!",
     text: `Your email ${email} has been successfully verified!`,
     html: `<p>Your email ${email} has been successfully verified!</p>`,
-  })
+  });
   // ...
-}
+};
 ```
 
 </TabItem>
@@ -337,8 +337,8 @@ The `onBeforeOAuthRedirect` hook can be useful if you want to save some data (e.
 Works with <SlackPill /> <DiscordPill /> <GithubPill /> <GooglePill /> <KeycloakPill /> <MicrosoftPill />
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { onBeforeOAuthRedirect } from "./src/auth/hooks" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { onBeforeOAuthRedirect } from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   // ...
@@ -347,27 +347,27 @@ export default app({
     onBeforeOAuthRedirect,
   },
   // ...
-})
+});
 ```
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/auth/hooks.js"
     export const onBeforeOAuthRedirect = async ({ url, oauth, prisma, req }) => {
-      console.log("query params before oAuth redirect", req.query)
+      console.log("query params before oAuth redirect", req.query);
 
       // Saving query params for later use in onAfterSignup or onAfterLogin hooks
-      const id = oauth.uniqueRequestId
-      someKindOfStore.set(id, req.query)
+      const id = oauth.uniqueRequestId;
+      someKindOfStore.set(id, req.query);
 
-      return { url }
-    }
+      return { url };
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/auth/hooks.ts"
-    import type { OnBeforeOAuthRedirectHook } from "wasp/server/auth"
+    import type { OnBeforeOAuthRedirectHook } from "wasp/server/auth";
 
     export const onBeforeOAuthRedirect: OnBeforeOAuthRedirectHook = async ({
       url,
@@ -375,14 +375,14 @@ export default app({
       prisma,
       req,
     }) => {
-      console.log("query params before oAuth redirect", req.query)
+      console.log("query params before oAuth redirect", req.query);
 
       // Saving query params for later use in onAfterSignup or onAfterLogin hooks
-      const id = oauth.uniqueRequestId
-      someKindOfStore.set(id, req.query)
+      const id = oauth.uniqueRequestId;
+      someKindOfStore.set(id, req.query);
 
-      return { url }
-    }
+      return { url };
+    };
     ```
   </TabItem>
 </Tabs>
@@ -400,8 +400,8 @@ The `onBeforeLogin` hook can be useful if you want to reject a user based on som
 Works with <EmailPill /> <UsernameAndPasswordPill /> <SlackPill /> <DiscordPill /> <GithubPill /> <GooglePill /> <KeycloakPill /> <MicrosoftPill />
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { onBeforeLogin } from "./src/auth/hooks" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { onBeforeLogin } from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   // ...
@@ -410,29 +410,29 @@ export default app({
     onBeforeLogin,
   },
   // ...
-})
+});
 ```
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/auth/hooks.js"
-    import { HttpError } from "wasp/errors"
+    import { HttpError } from "wasp/errors";
 
     export const onBeforeLogin = async ({ providerId, user, prisma, req }) => {
       if (
         providerId.providerName === "email" &&
         providerId.providerUserId === "some@email.com"
       ) {
-        throw new HttpError(403, "You cannot log in with this email")
+        throw new HttpError(403, "You cannot log in with this email");
       }
-    }
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/auth/hooks.ts"
-    import { HttpError } from "wasp/errors"
-    import type { OnBeforeLoginHook } from "wasp/server/auth"
+    import { HttpError } from "wasp/errors";
+    import type { OnBeforeLoginHook } from "wasp/server/auth";
 
     export const onBeforeLogin: OnBeforeLoginHook = async ({
       providerId,
@@ -444,9 +444,9 @@ export default app({
         providerId.providerName === "email" &&
         providerId.providerUserId === "some@email.com"
       ) {
-        throw new HttpError(403, "You cannot log in with this email")
+        throw new HttpError(403, "You cannot log in with this email");
       }
-    }
+    };
     ```
   </TabItem>
 </Tabs>
@@ -464,8 +464,8 @@ Since the `onAfterLogin` hook receives the OAuth tokens, you can use it to updat
 Works with <EmailPill /> <UsernameAndPasswordPill /> <SlackPill /> <DiscordPill /> <GithubPill /> <GooglePill /> <KeycloakPill /> <MicrosoftPill />
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { onAfterLogin } from "./src/auth/hooks" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { onAfterLogin } from "./src/auth/hooks" with { type: "ref" };
 
 export default app({
   // ...
@@ -474,7 +474,7 @@ export default app({
     onAfterLogin,
   },
   // ...
-})
+});
 ```
 
 <Tabs groupId="js-ts">
@@ -487,27 +487,27 @@ export default app({
       prisma,
       req,
     }) => {
-      console.log("user object", user)
+      console.log("user object", user);
 
       // If this is an OAuth signup, you have access to the OAuth tokens and the uniqueRequestId
       if (oauth) {
-        console.log("accessToken", oauth.tokens.accessToken)
-        console.log("uniqueRequestId", oauth.uniqueRequestId)
+        console.log("accessToken", oauth.tokens.accessToken);
+        console.log("uniqueRequestId", oauth.uniqueRequestId);
 
-        const id = oauth.uniqueRequestId
-        const data = someKindOfStore.get(id)
+        const id = oauth.uniqueRequestId;
+        const data = someKindOfStore.get(id);
         if (data) {
-          console.log("saved data for the ID", data)
+          console.log("saved data for the ID", data);
         }
-        someKindOfStore.delete(id)
+        someKindOfStore.delete(id);
       }
-    }
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/auth/hooks.ts"
-    import type { OnAfterLoginHook } from "wasp/server/auth"
+    import type { OnAfterLoginHook } from "wasp/server/auth";
 
     export const onAfterLogin: OnAfterLoginHook = async ({
       providerId,
@@ -516,21 +516,21 @@ export default app({
       prisma,
       req,
     }) => {
-      console.log("user object", user)
+      console.log("user object", user);
 
       // If this is an OAuth signup, you have access to the OAuth tokens and the uniqueRequestId
       if (oauth) {
-        console.log("accessToken", oauth.tokens.accessToken)
-        console.log("uniqueRequestId", oauth.uniqueRequestId)
+        console.log("accessToken", oauth.tokens.accessToken);
+        console.log("uniqueRequestId", oauth.uniqueRequestId);
 
-        const id = oauth.uniqueRequestId
-        const data = someKindOfStore.get(id)
+        const id = oauth.uniqueRequestId;
+        const data = someKindOfStore.get(id);
         if (data) {
-          console.log("saved data for the ID", data)
+          console.log("saved data for the ID", data);
         }
-        someKindOfStore.delete(id)
+        someKindOfStore.delete(id);
       }
-    }
+    };
     ```
   </TabItem>
 </Tabs>
@@ -550,32 +550,40 @@ Here's an example of how you can refresh the access token for Google OAuth:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/auth/hooks.js"
-    import { google } from "wasp/server/auth"
+    import { google } from "wasp/server/auth";
 
     export const onAfterLogin = async ({ oauth }) => {
-      if (oauth && oauth.providerName === "google" && oauth.tokens.refreshToken !== null) {
+      if (
+        oauth &&
+        oauth.providerName === "google" &&
+        oauth.tokens.refreshToken !== null
+      ) {
         const newTokens = await google.oAuthClient.refreshAccessToken(
-          oauth.tokens.refreshToken
-        )
-        console.log("new tokens", newTokens)
+          oauth.tokens.refreshToken,
+        );
+        console.log("new tokens", newTokens);
       }
-    }
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/auth/hooks.ts"
-    import type { OnAfterLoginHook } from "wasp/server/auth"
-    import { google } from "wasp/server/auth"
+    import type { OnAfterLoginHook } from "wasp/server/auth";
+    import { google } from "wasp/server/auth";
 
     export const onAfterLogin: OnAfterLoginHook = async ({ oauth }) => {
-      if (oauth && oauth.providerName === "google" && oauth.tokens.refreshToken !== null) {
+      if (
+        oauth &&
+        oauth.providerName === "google" &&
+        oauth.tokens.refreshToken !== null
+      ) {
         const newTokens = await google.oAuthClient.refreshAccessToken(
-          oauth.tokens.refreshToken
-        )
-        console.log("new tokens", newTokens)
+          oauth.tokens.refreshToken,
+        );
+        console.log("new tokens", newTokens);
       }
-    }
+    };
     ```
   </TabItem>
 </Tabs>

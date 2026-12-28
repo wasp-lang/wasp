@@ -66,8 +66,9 @@ You can use Wasp's built in [client tests](../project/testing.md) support to tes
 **You'd run the unit tests in the CI** in a similar way as the e2e tests:
 
 1. Install Wasp in the CI environment.
-2. Run the client tests with `wasp test client run`.
-3. Run the server tests with your testing framework.
+2. Install your app's dependencies with `wasp install`.
+3. Run the client tests with `wasp test client run`.
+4. Run the server tests with your testing framework.
 
 ## Continuous deployment
 
@@ -111,7 +112,7 @@ Let's go through the [deploy.yml](https://gist.github.com/infomiho/ad6fade739649
 
 3. Next, we **install dependencies** with `wasp install` and **build the Wasp app** with `wasp build`.
 
-   This creates our server and the client app in the `.wasp/out` folder.
+   This creates our server app in the `.wasp/out` folder.
 
 4. Then, we **package the server app** into a Docker image and **push it to the GHCR**.
 

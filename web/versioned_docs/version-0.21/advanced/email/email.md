@@ -104,7 +104,7 @@ SMTP_PORT=
 Many transactional email providers (e.g. Mailgun, SendGrid but also others) can also use SMTP, so you can use them as well.
 
 :::caution SMTP ports might be blocked
-Some hosting providers (for example, **Railway** on its free tier, or **Hetzner**) block outbound SMTP ports to prevent spam.
+Some hosting providers (for example, **Railway** on plans below Pro, or **Hetzner**) block outbound SMTP ports to prevent spam.
 If you run into issues, check their documentation for a solution, or consider using a dedicated provider integration like [Mailgun](#mailgun) or [SendGrid](#sendgrid) instead of plain SMTP.
 :::
 
