@@ -4,7 +4,7 @@ module Wasp.Reporter
   )
 where
 
-import Control.Exception (SomeAsyncException, fromException)
+import Control.Exception (SomeAsyncException, SomeException, fromException)
 import Control.Monad.Catch (ExitCase (..), MonadMask, generalBracket)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Maybe (isJust)
@@ -23,14 +23,20 @@ runTaskWithStatusReport :: (MonadIO m, MonadMask m) => Reporter -> String -> m a
 runTaskWithStatusReport reporter taskText task =
   fst
     <$> generalBracket
-      (liftIO $ reporter.send $ Msg.Task $ Msg.TaskStarted taskText)
+      (liftIO $ sendTaskMessage Msg.TaskStarted)
       (\_ taskExitCase -> liftIO $ reportTaskEnd taskExitCase)
       (const task)
   where
     reportTaskEnd :: ExitCase a -> IO ()
     reportTaskEnd = \case
-      ExitCaseSuccess _ -> reporter.send $ Msg.Task $ Msg.TaskSucceeded taskText
-      ExitCaseException exception
-        -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
-        | isJust (fromException exception :: Maybe SomeAsyncException) -> return ()
-      _failed -> reporter.send $ Msg.Task $ Msg.TaskFailed taskText
+      ExitCaseSuccess _ -> sendTaskMessage Msg.TaskSucceeded
+      -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
+      ExitCaseException exception | isAsyncException exception -> return ()
+      ExitCaseException _ -> sendTaskMessage Msg.TaskFailed
+      ExitCaseAbort -> sendTaskMessage Msg.TaskFailed
+
+    sendTaskMessage :: (String -> Msg.TaskMessage) -> IO ()
+    sendTaskMessage makeTaskMessage = reporter.send $ Msg.Task $ makeTaskMessage taskText
+
+    isAsyncException :: SomeException -> Bool
+    isAsyncException exception = isJust (fromException exception :: Maybe SomeAsyncException)
