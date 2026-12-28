@@ -11,8 +11,7 @@ import Wasp.Util (alignColumns)
 import Wasp.Util.TextStyle qualified as TextStyle
 
 -- | Renders inspection entries as per-category tables: entries are grouped by
--- their heading, and each group becomes a table with one row per entry in the
--- order emitted.
+-- their heading, and each group becomes a table with one row per entry.
 renderEntriesAsTables :: [InspectionEntry] -> String
 renderEntriesAsTables entries =
   intercalate "\n" (renderCategory <$> categoryPairs)
