@@ -133,6 +133,31 @@ spec_ShowStatus = do
         ]
 
   describe "StatusReport Inspectable" $ do
+    it "renders all four components in natural order" $ do
+      let devStatus =
+            DevStatus
+              { pid = 42,
+                urls = Just devUrls,
+                generatedApp = UpToDate InitialCompile [],
+                server = ServerRunning compileTime,
+                database = Just $ DbNeedsMigration SchemaChanged
+              }
+      inspect (StatusReport devStatus)
+        `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date")],
+                     InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-"), ("Details", "http://localhost:3000")],
+                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001")],
+                     InspectionEntry "Dev status" [("Component", "Database"), ("Status", "Needs migration"), ("Details", "Schema changed (run `wasp db migrate-dev`)")]
+                   ]
+
+    it "renders Pending database and omits Details at startup" $ do
+      let devStatus = makeInitialDevStatus 42
+      inspect (StatusReport devStatus)
+        `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Compiling")],
+                     InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-")],
+                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Updating")],
+                     InspectionEntry "Dev status" [("Component", "Database"), ("Status", "Pending")]
+                   ]
+
     it "summarizes diagnostics in Dev status and emits separate error and warning tables" $ do
       let devStatus =
             (makeInitialDevStatus 42)
@@ -156,13 +181,6 @@ spec_ShowStatus = do
         `shouldContain` [InspectionEntry "Compilation warnings" [("#", "1"), ("Message", "warn 1")]]
       filter (\(InspectionEntry h _) -> h == "Compilation warnings") (inspect (StatusReport withoutWarnings))
         `shouldBe` []
-
-    it "pads index numbers so 10+ diagnostics sort in numeric order" $ do
-      let warnings = ["warn " ++ show n | n <- [1 .. 10 :: Int]]
-          devStatus = (makeInitialDevStatus 42) {generatedApp = UpToDate InitialCompile warnings}
-          entries = inspect (StatusReport devStatus)
-      entries `shouldContain` [InspectionEntry "Compilation warnings" [("#", " 1"), ("Message", "warn 1")]]
-      entries `shouldContain` [InspectionEntry "Compilation warnings" [("#", "10"), ("Message", "warn 10")]]
   where
     devUrls =
       DevUrls

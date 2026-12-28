@@ -17,7 +17,6 @@ import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
-import Wasp.Util (leftPad)
 import Wasp.Util.Network.URI (showUri)
 
 statusShowSubcommand :: ShowSubcommand
@@ -168,11 +167,8 @@ instance Inspectable StatusReport where
           ++ diagnosticEntries "Compilation warnings" warnings
 
       diagnosticEntries :: String -> [String] -> [InspectionEntry]
-      diagnosticEntries heading messages =
-        zipWith (\idx msg -> InspectionEntry heading [("#", formatIndex idx), ("Message", msg)]) [1 :: Int ..] messages
-        where
-          indexWidth = length $ show $ length messages
-          formatIndex = leftPad ' ' indexWidth . show
+      diagnosticEntries heading =
+        zipWith (\idx msg -> InspectionEntry heading [("#", show idx), ("Message", msg)]) [1 :: Int ..]
 
       componentRow :: String -> String -> Maybe String -> InspectionEntry
       componentRow component status maybeDetails =
