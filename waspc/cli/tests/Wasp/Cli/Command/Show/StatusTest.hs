@@ -13,8 +13,10 @@ import Wasp.Cli.DevStatus.Internal
     DevStatus (..),
     DevUrls (..),
     GeneratedAppStatus (..),
+    makeInitialDevStatus,
   )
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
+import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 
 spec_ShowStatus :: Spec
 spec_ShowStatus = do
@@ -30,29 +32,19 @@ spec_ShowStatus = do
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
-            "urls"
-              .= object
-                [ "client" .= ("http://localhost:3000" :: String),
-                  "server" .= ("http://localhost:3001" :: String)
-                ],
-            "generatedApp" .= ("UpToDate" :: String),
-            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True]
+            "compilation" .= object ["status" .= ("UpToDate" :: String)],
+            "client" .= object ["url" .= ("http://localhost:3000" :: String)],
+            "server" .= object ["url" .= ("http://localhost:3001" :: String), "status" .= ("Running" :: String), "upToDate" .= True]
           ]
 
-    it "encodes an updating server" $ do
-      let devStatus =
-            DevStatus
-              { pid = 42,
-                urls = Nothing,
-                generatedApp = UpToDate InitialCompile,
-                server = ServerUpdating
-              }
+    it "encodes an updating server with unresolved URLs" $ do
+      let devStatus = makeInitialDevStatus 42
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
-            "urls" .= Null,
-            "generatedApp" .= ("UpToDate" :: String),
-            "server" .= object ["status" .= ("Updating" :: String), "upToDate" .= False]
+            "compilation" .= object ["status" .= ("Compiling" :: String)],
+            "client" .= object ["url" .= Null],
+            "server" .= object ["url" .= Null, "status" .= ("Updating" :: String), "upToDate" .= False]
           ]
 
     describe "encodes a down server for each reason" $
@@ -68,16 +60,53 @@ spec_ShowStatus = do
             toJSON (StatusReport devStatus)
               `shouldBe` object
                 [ "pid" .= (42 :: Int),
-                  "urls" .= Null,
-                  "generatedApp" .= ("UpToDate" :: String),
+                  "compilation" .= object ["status" .= ("UpToDate" :: String)],
+                  "client" .= object ["url" .= Null],
                   "server" .= expectedServerJson
                 ]
         )
-        [ (ServerCompilationFailed, object ["status" .= ("Down" :: String), "reason" .= ("CompilationFailed" :: String), "upToDate" .= False]),
-          (ServerBundlingFailed, object ["status" .= ("Down" :: String), "reason" .= ("BundlingFailed" :: String), "upToDate" .= False]),
-          (ServerProcessExited ExitSuccess, object ["status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int), "upToDate" .= False]),
-          (ServerProcessExited (ExitFailure 1), object ["status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (1 :: Int), "upToDate" .= False])
+        [ (ServerCompilationFailed, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("CompilationFailed" :: String), "upToDate" .= False]),
+          (ServerBundlingFailed, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("BundlingFailed" :: String), "upToDate" .= False]),
+          (ServerProcessExited ExitSuccess, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int), "upToDate" .= False]),
+          (ServerProcessExited (ExitFailure 1), object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (1 :: Int), "upToDate" .= False])
         ]
+
+  describe "StatusReport Inspectable" $ do
+    it "renders a running server with its URL" $ do
+      let devStatus =
+            DevStatus
+              { pid = 42,
+                urls = Just devUrls,
+                generatedApp = UpToDate InitialCompile,
+                server = ServerRunning compileTime
+              }
+      inspect (StatusReport devStatus)
+        `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date")],
+                     InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-"), ("Details", "http://localhost:3000")],
+                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001")]
+                   ]
+
+    it "marks a stale running server as out of date" $ do
+      let devStatus =
+            DevStatus
+              { pid = 42,
+                urls = Just devUrls,
+                generatedApp = CompilationFailed,
+                server = ServerRunning compileTime
+              }
+      inspect (StatusReport devStatus)
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001 (out of date)")]]
+
+    it "shows the failure reason when the server is down" $ do
+      let devStatus =
+            DevStatus
+              { pid = 42,
+                urls = Just devUrls,
+                generatedApp = UpToDate InitialCompile,
+                server = ServerDown ServerCompilationFailed
+              }
+      inspect (StatusReport devStatus)
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Down"), ("Details", "Compilation failed")]]
   where
     devUrls =
       DevUrls
