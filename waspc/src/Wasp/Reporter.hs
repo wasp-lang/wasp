@@ -29,6 +29,7 @@ runTaskWithStatusReport reporter taskText task =
       (\_ taskExitCase -> liftIO $ reportTaskEnd taskExitCase)
       (const task)
   where
+    -- Only picks the end line. The exception or error itself still passes on.
     reportTaskEnd :: ExitCase a -> IO ()
     reportTaskEnd = \case
       ExitCaseSuccess _ -> sendTaskMessage Msg.TaskSucceeded
