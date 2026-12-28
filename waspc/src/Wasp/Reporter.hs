@@ -6,7 +6,7 @@ module Wasp.Reporter
   )
 where
 
-import Control.Exception (SomeAsyncException, fromException)
+import Control.Exception (SomeAsyncException, SomeException, fromException)
 import Control.Monad.Catch (ExitCase (..), MonadMask, generalBracket)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Maybe (isJust)
@@ -19,8 +19,10 @@ newtype Reporter = Reporter
 
 -- | Runs a step of work and tells the user how it goes. It takes the text
 -- that says what the step does (e.g. "Building the SDK"), and shows it when
--- the step starts and again when it succeeds or fails. A failed step is one
--- that throws, in @m@ or as an exception. Its error passes on unchanged.
+-- the step starts and again when it succeeds or fails. A step fails when it
+-- throws an exception or ends with an error of its own (e.g. through
+-- @throwError@). Its error passes on unchanged. A step that is stopped from
+-- the outside (e.g. Ctrl+C) shows no end line.
 runTaskWithStatusReport :: (MonadIO m, MonadMask m) => Reporter -> String -> m a -> m a
 runTaskWithStatusReport reporter taskText = runTaskWithEndDescription reporter taskText (const $ TaskSucceeded "")
 
@@ -31,19 +33,29 @@ runTaskWithEndDescription :: forall m a. (MonadIO m, MonadMask m) => Reporter ->
 runTaskWithEndDescription reporter taskText describeTaskEnd task =
   fst
     <$> generalBracket
-      (liftIO $ reporter.send $ Msg.Task $ Msg.TaskStarted taskText)
+      (liftIO $ sendTaskMessage Msg.TaskStarted)
       (\_ taskExitCase -> liftIO $ reportTaskEnd taskExitCase)
       (const task)
   where
+    -- Only picks the end line. The exception or error itself still passes on.
     reportTaskEnd :: ExitCase a -> IO ()
     reportTaskEnd = \case
       ExitCaseSuccess taskResult -> case describeTaskEnd taskResult of
-        TaskSucceeded details -> reporter.send $ Msg.Task $ Msg.TaskSucceeded $ taskText `withDetails` details
-        TaskFailed details -> reporter.send $ Msg.Task $ Msg.TaskFailed $ taskText `withDetails` details
-      ExitCaseException exception
-        -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
-        | isJust (fromException exception :: Maybe SomeAsyncException) -> return ()
-      _failed -> reporter.send $ Msg.Task $ Msg.TaskFailed taskText
+        TaskSucceeded details -> sendTaskMessageWithDetails Msg.TaskSucceeded details
+        TaskFailed details -> sendTaskMessageWithDetails Msg.TaskFailed details
+      -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
+      ExitCaseException exception | isAsyncException exception -> return ()
+      ExitCaseException _ -> sendTaskMessage Msg.TaskFailed
+      ExitCaseAbort -> sendTaskMessage Msg.TaskFailed
+
+    sendTaskMessage :: (String -> Msg.TaskMessage) -> IO ()
+    sendTaskMessage makeTaskMessage = sendTaskMessageWithDetails makeTaskMessage ""
+
+    sendTaskMessageWithDetails :: (String -> Msg.TaskMessage) -> String -> IO ()
+    sendTaskMessageWithDetails makeTaskMessage details = reporter.send $ Msg.Task $ makeTaskMessage $ taskText `withDetails` details
+
+    isAsyncException :: SomeException -> Bool
+    isAsyncException exception = isJust (fromException exception :: Maybe SomeAsyncException)
 
 -- | How a task ended, with the details to show for it. They can be empty.
 data TaskEnd = TaskSucceeded String | TaskFailed String
