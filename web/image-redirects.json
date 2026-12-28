@@ -113,7 +113,7 @@
   },
   {
     "from": "/img/atp/atp-shipment-returned.jpg",
-    "to": "/img/blog/2022-11-16-alpha-testing-program-post-mortem/atp-shipment-returned.jpg"
+    "to": "/img/blog/2022-11-16-alpha-testing-program-post-mortem/atp-shipment-returned.webp"
   },
   {
     "from": "/img/atp/atp-usage-spike.png",
@@ -141,7 +141,7 @@
   },
   {
     "from": "/img/auth-hero.png",
-    "to": "/img/blog/2022-11-15-auth-feature-announcement/auth-hero.png"
+    "to": "/img/blog/2022-11-15-auth-feature-announcement/auth-hero.webp"
   },
   {
     "from": "/img/auth-hooks/email_verification_flow_with_hooks.png",
@@ -408,6 +408,210 @@
     "to": "/img/blog/default-cover.png"
   },
   {
+    "from": "/img/blog/2021-02-23-journey-to-ycombinator/us-at-ycombinator.jpg",
+    "to": "/img/blog/2021-02-23-journey-to-ycombinator/us-at-ycombinator.webp"
+  },
+  {
+    "from": "/img/blog/2022-05-31-filip-intro/filip-intro-banner.png",
+    "to": "/img/blog/2022-05-31-filip-intro/filip-intro-banner.webp"
+  },
+  {
+    "from": "/img/blog/2022-06-01-gitpod-hackathon-guide/gitpod-roadmap.png",
+    "to": "/img/blog/2022-06-01-gitpod-hackathon-guide/gitpod-roadmap.webp"
+  },
+  {
+    "from": "/img/blog/2022-08-15-how-to-communicate-why-your-startup-is-worth-joining/canny-instagram-min.png",
+    "to": "/img/blog/2022-08-15-how-to-communicate-why-your-startup-is-worth-joining/canny-instagram-min.webp"
+  },
+  {
+    "from": "/img/blog/2022-08-15-how-to-communicate-why-your-startup-is-worth-joining/illustration-1-min.png",
+    "to": "/img/blog/2022-08-15-how-to-communicate-why-your-startup-is-worth-joining/illustration-1-min.webp"
+  },
+  {
+    "from": "/img/blog/2022-08-15-how-to-communicate-why-your-startup-is-worth-joining/illustration-3-min.png",
+    "to": "/img/blog/2022-08-15-how-to-communicate-why-your-startup-is-worth-joining/illustration-3-min.webp"
+  },
+  {
+    "from": "/img/blog/2022-10-28-farnance-hackathon-winner/farnance-hero-shot.png",
+    "to": "/img/blog/2022-10-28-farnance-hackathon-winner/farnance-hero-shot.webp"
+  },
+  {
+    "from": "/img/blog/2022-11-15-auth-feature-announcement/auth-hero.png",
+    "to": "/img/blog/2022-11-15-auth-feature-announcement/auth-hero.webp"
+  },
+  {
+    "from": "/img/blog/2022-11-16-alpha-testing-program-post-mortem/atp-shipment-returned.jpg",
+    "to": "/img/blog/2022-11-16-alpha-testing-program-post-mortem/atp-shipment-returned.webp"
+  },
+  {
+    "from": "/img/blog/2023-02-21-junior-developer-misconceptions/juniors-misconceptions.png",
+    "to": "/img/blog/2023-02-21-junior-developer-misconceptions/juniors-misconceptions.webp"
+  },
+  {
+    "from": "/img/blog/2023-04-11-wasp-launch-week-two/lw2-banner.png",
+    "to": "/img/blog/2023-04-11-wasp-launch-week-two/lw2-banner.webp"
+  },
+  {
+    "from": "/img/blog/2023-04-17-How-I-Built-CoverLetterGPT/cover-letter-gpt-yt.png",
+    "to": "/img/blog/2023-04-17-How-I-Built-CoverLetterGPT/cover-letter-gpt-yt.webp"
+  },
+  {
+    "from": "/img/blog/2023-06-22-wasp-launch-week-three/lw2-event-screenshot.png",
+    "to": "/img/blog/2023-06-22-wasp-launch-week-three/lw2-event-screenshot.webp"
+  },
+  {
+    "from": "/img/blog/2023-06-30-tutorial-jam/tutorial-jam-banner.png",
+    "to": "/img/blog/2023-06-30-tutorial-jam/tutorial-jam-banner.webp"
+  },
+  {
+    "from": "/img/blog/2023-08-01-smol-ai-vs-wasp-ai/Untitled.png",
+    "to": "/img/blog/2023-08-01-smol-ai-vs-wasp-ai/Untitled.webp"
+  },
+  {
+    "from": "/img/blog/2023-08-09-build-real-time-voting-app-websockets-react-typescript/Untitled-4.png",
+    "to": "/img/blog/2023-08-09-build-real-time-voting-app-websockets-react-typescript/Untitled-4.webp"
+  },
+  {
+    "from": "/img/blog/2023-10-12-on-importance-of-naming-in-programming/variables-naming-pet-white.png",
+    "to": "/img/blog/2023-10-12-on-importance-of-naming-in-programming/variables-naming-pet-white.webp"
+  },
+  {
+    "from": "/img/blog/2023-11-21-guide-windows-development-wasp-wsl/wsl-guide-banner.jpeg",
+    "to": "/img/blog/2023-11-21-guide-windows-development-wasp-wsl/wsl-guide-banner.webp"
+  },
+  {
+    "from": "/img/blog/2024-01-23-wasp-launch-week-five/lw5-banner.png",
+    "to": "/img/blog/2024-01-23-wasp-launch-week-five/lw5-banner.webp"
+  },
+  {
+    "from": "/img/blog/2024-01-23-wasp-launch-week-five/open_saas_freedom.png",
+    "to": "/img/blog/2024-01-23-wasp-launch-week-five/open_saas_freedom.webp"
+  },
+  {
+    "from": "/img/blog/2024-05-29-why-we-dont-have-laravel-for-javascript-yet/laravel-for-js.png",
+    "to": "/img/blog/2024-05-29-why-we-dont-have-laravel-for-javascript-yet/laravel-for-js.webp"
+  },
+  {
+    "from": "/img/blog/2024-07-15-wasp-launch-week-six/lw6-banner.png",
+    "to": "/img/blog/2024-07-15-wasp-launch-week-six/lw6-banner.webp"
+  },
+  {
+    "from": "/img/blog/2024-09-30-wasp-launch-week-7/charnold.png",
+    "to": "/img/blog/2024-09-30-wasp-launch-week-7/charnold.webp"
+  },
+  {
+    "from": "/img/blog/2024-09-30-wasp-launch-week-7/lw7-banner.png",
+    "to": "/img/blog/2024-09-30-wasp-launch-week-7/lw7-banner.webp"
+  },
+  {
+    "from": "/img/blog/2024-10-24-pilcrow-os-maintainers-interview/pilcrow_banner.png",
+    "to": "/img/blog/2024-10-24-pilcrow-os-maintainers-interview/pilcrow_banner.webp"
+  },
+  {
+    "from": "/img/blog/2025-01-09-wasp-launch-week-8/lw8-banner.png",
+    "to": "/img/blog/2025-01-09-wasp-launch-week-8/lw8-banner.webp"
+  },
+  {
+    "from": "/img/blog/2025-04-01-wasp-first-full-stack-framework-powered-by-llm/wasp-llm-banner.png",
+    "to": "/img/blog/2025-04-01-wasp-first-full-stack-framework-powered-by-llm/wasp-llm-banner.webp"
+  },
+  {
+    "from": "/img/blog/2025-04-09-wasp-launch-week-9/big-thinking-time.png",
+    "to": "/img/blog/2025-04-09-wasp-launch-week-9/big-thinking-time.webp"
+  },
+  {
+    "from": "/img/blog/2025-04-09-wasp-launch-week-9/lw9-banner.png",
+    "to": "/img/blog/2025-04-09-wasp-launch-week-9/lw9-banner.webp"
+  },
+  {
+    "from": "/img/blog/2025-04-09-wasp-launch-week-9/pepe-10k-stars.png",
+    "to": "/img/blog/2025-04-09-wasp-launch-week-9/pepe-10k-stars.webp"
+  },
+  {
+    "from": "/img/blog/2025-04-09-wasp-launch-week-9/team-photo.png",
+    "to": "/img/blog/2025-04-09-wasp-launch-week-9/team-photo.webp"
+  },
+  {
+    "from": "/img/blog/2025-06-20-oauth-security-incident/security-incident.png",
+    "to": "/img/blog/2025-06-20-oauth-security-incident/security-incident.webp"
+  },
+  {
+    "from": "/img/blog/2025-07-07-wasp-launch-week-10/lw10-banner.png",
+    "to": "/img/blog/2025-07-07-wasp-launch-week-10/lw10-banner.webp"
+  },
+  {
+    "from": "/img/blog/2025-07-14-public-wasp-dev-roadmap/roadmap-screenshot-fire-cover.png",
+    "to": "/img/blog/2025-07-14-public-wasp-dev-roadmap/roadmap-screenshot-fire-cover.webp"
+  },
+  {
+    "from": "/img/blog/2025-07-14-public-wasp-dev-roadmap/wasp-daboi-campfire.png",
+    "to": "/img/blog/2025-07-14-public-wasp-dev-roadmap/wasp-daboi-campfire.webp"
+  },
+  {
+    "from": "/img/blog/2025-07-15-railway-deployment/railway-cover.png",
+    "to": "/img/blog/2025-07-15-railway-deployment/railway-cover.webp"
+  },
+  {
+    "from": "/img/blog/2025-07-17-three-saas-case-studies-wasp/ctobox.png",
+    "to": "/img/blog/2025-07-17-three-saas-case-studies-wasp/ctobox.webp"
+  },
+  {
+    "from": "/img/blog/2025-07-18-faster-wasp-dev/da-boi-dress-rehearsal.png",
+    "to": "/img/blog/2025-07-18-faster-wasp-dev/da-boi-dress-rehearsal.webp"
+  },
+  {
+    "from": "/img/blog/2025-07-18-faster-wasp-dev/da-boi-in-a-fast-car.png",
+    "to": "/img/blog/2025-07-18-faster-wasp-dev/da-boi-in-a-fast-car.webp"
+  },
+  {
+    "from": "/img/blog/2025-07-18-faster-wasp-dev/scared-to-release.png",
+    "to": "/img/blog/2025-07-18-faster-wasp-dev/scared-to-release.webp"
+  },
+  {
+    "from": "/img/blog/2025-09-28-wasp-launch-week-11/lw11-banner.png",
+    "to": "/img/blog/2025-09-28-wasp-launch-week-11/lw11-banner.webp"
+  },
+  {
+    "from": "/img/blog/2025-10-07-how-we-test-a-web-framework/wasp-app-variants-factory.png",
+    "to": "/img/blog/2025-10-07-how-we-test-a-web-framework/wasp-app-variants-factory.webp"
+  },
+  {
+    "from": "/img/blog/2025-10-08-design-ai-thon/banner.png",
+    "to": "/img/blog/2025-10-08-design-ai-thon/banner.webp"
+  },
+  {
+    "from": "/img/blog/2025-10-08-design-ai-thon/boi-painter.png",
+    "to": "/img/blog/2025-10-08-design-ai-thon/boi-painter.webp"
+  },
+  {
+    "from": "/img/blog/2025-10-08-design-ai-thon/prizes.png",
+    "to": "/img/blog/2025-10-08-design-ai-thon/prizes.webp"
+  },
+  {
+    "from": "/img/blog/2025-11-10-design-ai-thon-winners/design-ai-thon-banner.png",
+    "to": "/img/blog/2025-11-10-design-ai-thon-winners/design-ai-thon-banner.webp"
+  },
+  {
+    "from": "/img/blog/2025-12-17-wasp-xmas-launch/xmas-launch-banner.png",
+    "to": "/img/blog/2025-12-17-wasp-xmas-launch/xmas-launch-banner.webp"
+  },
+  {
+    "from": "/img/blog/2025-12-30-wasp-2025-year-in-review/banner.png",
+    "to": "/img/blog/2025-12-30-wasp-2025-year-in-review/banner.webp"
+  },
+  {
+    "from": "/img/blog/2026-03-25-gentle-intro-npm-workspaces/banner.png",
+    "to": "/img/blog/2026-03-25-gentle-intro-npm-workspaces/banner.webp"
+  },
+  {
+    "from": "/img/blog/2026-03-29-hireveld-from-10-stacks-to-production-with-wasp/hireveld-hero.png",
+    "to": "/img/blog/2026-03-29-hireveld-from-10-stacks-to-production-with-wasp/hireveld-hero.webp"
+  },
+  {
+    "from": "/img/blog/2026-12-17-auth-security-incident/security-incident.png",
+    "to": "/img/blog/2026-12-17-auth-security-incident/security-incident.webp"
+  },
+  {
     "from": "/img/build-saas-with-ai/banner.webp",
     "to": "/img/blog/2026-06-03-build-a-saas-with-ai-without-getting-stuck/banner.webp"
   },
@@ -573,7 +777,7 @@
   },
   {
     "from": "/img/case-studies/ctobox.png",
-    "to": "/img/blog/2025-07-17-three-saas-case-studies-wasp/ctobox.png"
+    "to": "/img/blog/2025-07-17-three-saas-case-studies-wasp/ctobox.webp"
   },
   {
     "from": "/img/case-studies/saas-w-wasp.png",
@@ -645,7 +849,7 @@
   },
   {
     "from": "/img/cover-letter-gpt-yt.png",
-    "to": "/img/blog/2023-04-17-How-I-Built-CoverLetterGPT/cover-letter-gpt-yt.png"
+    "to": "/img/blog/2023-04-17-How-I-Built-CoverLetterGPT/cover-letter-gpt-yt.webp"
   },
   {
     "from": "/img/coverlettergpt.png",
@@ -789,7 +993,7 @@
   },
   {
     "from": "/img/design-ai-thon-winners/design-ai-thon-banner.png",
-    "to": "/img/blog/2025-11-10-design-ai-thon-winners/design-ai-thon-banner.png"
+    "to": "/img/blog/2025-11-10-design-ai-thon-winners/design-ai-thon-banner.webp"
   },
   {
     "from": "/img/design-ai-thon-winners/etienne-fun.mp4",
@@ -805,15 +1009,15 @@
   },
   {
     "from": "/img/design-ai-thon/banner.png",
-    "to": "/img/blog/2025-10-08-design-ai-thon/banner.png"
+    "to": "/img/blog/2025-10-08-design-ai-thon/banner.webp"
   },
   {
     "from": "/img/design-ai-thon/boi-painter.png",
-    "to": "/img/blog/2025-10-08-design-ai-thon/boi-painter.png"
+    "to": "/img/blog/2025-10-08-design-ai-thon/boi-painter.webp"
   },
   {
     "from": "/img/design-ai-thon/prizes.png",
-    "to": "/img/blog/2025-10-08-design-ai-thon/prizes.png"
+    "to": "/img/blog/2025-10-08-design-ai-thon/prizes.webp"
   },
   {
     "from": "/img/discord-introduction-example.png",
@@ -869,7 +1073,7 @@
   },
   {
     "from": "/img/farnance/farnance-hero-shot.png",
-    "to": "/img/blog/2022-10-28-farnance-hackathon-winner/farnance-hero-shot.png"
+    "to": "/img/blog/2022-10-28-farnance-hackathon-winner/farnance-hero-shot.webp"
   },
   {
     "from": "/img/farnance/julian-discord-testimonial.png",
@@ -881,11 +1085,11 @@
   },
   {
     "from": "/img/faster-wasp-dev/da-boi-dress-rehearsal.png",
-    "to": "/img/blog/2025-07-18-faster-wasp-dev/da-boi-dress-rehearsal.png"
+    "to": "/img/blog/2025-07-18-faster-wasp-dev/da-boi-dress-rehearsal.webp"
   },
   {
     "from": "/img/faster-wasp-dev/da-boi-in-a-fast-car.png",
-    "to": "/img/blog/2025-07-18-faster-wasp-dev/da-boi-in-a-fast-car.png"
+    "to": "/img/blog/2025-07-18-faster-wasp-dev/da-boi-in-a-fast-car.webp"
   },
   {
     "from": "/img/faster-wasp-dev/github-actions-deploy.png",
@@ -897,7 +1101,7 @@
   },
   {
     "from": "/img/faster-wasp-dev/scared-to-release.png",
-    "to": "/img/blog/2025-07-18-faster-wasp-dev/scared-to-release.png"
+    "to": "/img/blog/2025-07-18-faster-wasp-dev/scared-to-release.webp"
   },
   {
     "from": "/img/faster-wasp-dev/todo-app-sidebar.png",
@@ -909,7 +1113,7 @@
   },
   {
     "from": "/img/filip-intro-banner.png",
-    "to": "/img/blog/2022-05-31-filip-intro/filip-intro-banner.png"
+    "to": "/img/blog/2022-05-31-filip-intro/filip-intro-banner.webp"
   },
   {
     "from": "/img/final-excuse-app.png",
@@ -1001,7 +1205,7 @@
   },
   {
     "from": "/img/gitpod-roadmap.png",
-    "to": "/img/blog/2022-06-01-gitpod-hackathon-guide/gitpod-roadmap.png"
+    "to": "/img/blog/2022-06-01-gitpod-hackathon-guide/gitpod-roadmap.webp"
   },
   {
     "from": "/img/gitpod-share.jpg",
@@ -1093,7 +1297,7 @@
   },
   {
     "from": "/img/hireveld/hireveld-hero.png",
-    "to": "/img/blog/2026-03-29-hireveld-from-10-stacks-to-production-with-wasp/hireveld-hero.png"
+    "to": "/img/blog/2026-03-29-hireveld-from-10-stacks-to-production-with-wasp/hireveld-hero.webp"
   },
   {
     "from": "/img/hireveld/hireveld-search.png",
@@ -1141,7 +1345,7 @@
   },
   {
     "from": "/img/how-we-test-a-web-framework/wasp-app-variants-factory.png",
-    "to": "/img/blog/2025-10-07-how-we-test-a-web-framework/wasp-app-variants-factory.png"
+    "to": "/img/blog/2025-10-07-how-we-test-a-web-framework/wasp-app-variants-factory.webp"
   },
   {
     "from": "/img/how-we-test-a-web-framework/wasp-overview.png",
@@ -1157,7 +1361,7 @@
   },
   {
     "from": "/img/inside-npm-workspaces/banner.png",
-    "to": "/img/blog/2026-03-25-gentle-intro-npm-workspaces/banner.png"
+    "to": "/img/blog/2026-03-25-gentle-intro-npm-workspaces/banner.webp"
   },
   {
     "from": "/img/inside-npm-workspaces/intro.png",
@@ -1393,7 +1597,7 @@
   },
   {
     "from": "/img/junior-misconceptions/juniors-misconceptions.png",
-    "to": "/img/blog/2023-02-21-junior-developer-misconceptions/juniors-misconceptions.png"
+    "to": "/img/blog/2023-02-21-junior-developer-misconceptions/juniors-misconceptions.webp"
   },
   {
     "from": "/img/junior-misconceptions/senior-knows-all.png",
@@ -1409,7 +1613,7 @@
   },
   {
     "from": "/img/laravel-for-js.png",
-    "to": "/img/blog/2024-05-29-why-we-dont-have-laravel-for-javascript-yet/laravel-for-js.png"
+    "to": "/img/blog/2024-05-29-why-we-dont-have-laravel-for-javascript-yet/laravel-for-js.webp"
   },
   {
     "from": "/img/lighthouse-report-overview.png",
@@ -1497,7 +1701,7 @@
   },
   {
     "from": "/img/lw10/lw10-banner.png",
-    "to": "/img/blog/2025-07-07-wasp-launch-week-10/lw10-banner.png"
+    "to": "/img/blog/2025-07-07-wasp-launch-week-10/lw10-banner.webp"
   },
   {
     "from": "/img/lw10/lw10-instructions.png",
@@ -1541,7 +1745,7 @@
   },
   {
     "from": "/img/lw11/lw11-banner.png",
-    "to": "/img/blog/2025-09-28-wasp-launch-week-11/lw11-banner.png"
+    "to": "/img/blog/2025-09-28-wasp-launch-week-11/lw11-banner.webp"
   },
   {
     "from": "/img/lw11/lw11-register.png",
@@ -1645,7 +1849,7 @@
   },
   {
     "from": "/img/lw2/lw2-banner.png",
-    "to": "/img/blog/2023-04-11-wasp-launch-week-two/lw2-banner.png"
+    "to": "/img/blog/2023-04-11-wasp-launch-week-two/lw2-banner.webp"
   },
   {
     "from": "/img/lw2/type-fu.gif",
@@ -1681,7 +1885,7 @@
   },
   {
     "from": "/img/lw3/lw2-event-screenshot.png",
-    "to": "/img/blog/2023-06-22-wasp-launch-week-three/lw2-event-screenshot.png"
+    "to": "/img/blog/2023-06-22-wasp-launch-week-three/lw2-event-screenshot.webp"
   },
   {
     "from": "/img/lw3/lw3-banner.png",
@@ -1749,7 +1953,7 @@
   },
   {
     "from": "/img/lw5/lw5-banner.png",
-    "to": "/img/blog/2024-01-23-wasp-launch-week-five/lw5-banner.png"
+    "to": "/img/blog/2024-01-23-wasp-launch-week-five/lw5-banner.webp"
   },
   {
     "from": "/img/lw5/mage-hiw.gif",
@@ -1761,7 +1965,7 @@
   },
   {
     "from": "/img/lw5/open_saas_freedom.png",
-    "to": "/img/blog/2024-01-23-wasp-launch-week-five/open_saas_freedom.png"
+    "to": "/img/blog/2024-01-23-wasp-launch-week-five/open_saas_freedom.webp"
   },
   {
     "from": "/img/lw5/real-framework.gif",
@@ -1785,7 +1989,7 @@
   },
   {
     "from": "/img/lw6/lw6-banner.png",
-    "to": "/img/blog/2024-07-15-wasp-launch-week-six/lw6-banner.png"
+    "to": "/img/blog/2024-07-15-wasp-launch-week-six/lw6-banner.webp"
   },
   {
     "from": "/img/lw6/lw6-join-kickoff.png",
@@ -1805,7 +2009,7 @@
   },
   {
     "from": "/img/lw7/charnold.png",
-    "to": "/img/blog/2024-09-30-wasp-launch-week-7/charnold.png"
+    "to": "/img/blog/2024-09-30-wasp-launch-week-7/charnold.webp"
   },
   {
     "from": "/img/lw7/cookie-wheel.gif",
@@ -1825,7 +2029,7 @@
   },
   {
     "from": "/img/lw7/lw7-banner.png",
-    "to": "/img/blog/2024-09-30-wasp-launch-week-7/lw7-banner.png"
+    "to": "/img/blog/2024-09-30-wasp-launch-week-7/lw7-banner.webp"
   },
   {
     "from": "/img/lw7/lw7-discord-event.png",
@@ -1861,7 +2065,7 @@
   },
   {
     "from": "/img/lw8/lw8-banner.png",
-    "to": "/img/blog/2025-01-09-wasp-launch-week-8/lw8-banner.png"
+    "to": "/img/blog/2025-01-09-wasp-launch-week-8/lw8-banner.webp"
   },
   {
     "from": "/img/lw8/opensaas-video.png",
@@ -1889,11 +2093,11 @@
   },
   {
     "from": "/img/lw9/big-thinking-time.png",
-    "to": "/img/blog/2025-04-09-wasp-launch-week-9/big-thinking-time.png"
+    "to": "/img/blog/2025-04-09-wasp-launch-week-9/big-thinking-time.webp"
   },
   {
     "from": "/img/lw9/lw9-banner.png",
-    "to": "/img/blog/2025-04-09-wasp-launch-week-9/lw9-banner.png"
+    "to": "/img/blog/2025-04-09-wasp-launch-week-9/lw9-banner.webp"
   },
   {
     "from": "/img/lw9/lw9-event-instructions.png",
@@ -1905,7 +2109,7 @@
   },
   {
     "from": "/img/lw9/pepe-10k-stars.png",
-    "to": "/img/blog/2025-04-09-wasp-launch-week-9/pepe-10k-stars.png"
+    "to": "/img/blog/2025-04-09-wasp-launch-week-9/pepe-10k-stars.webp"
   },
   {
     "from": "/img/lw9/tastes-good.gif",
@@ -1913,7 +2117,7 @@
   },
   {
     "from": "/img/lw9/team-photo.png",
-    "to": "/img/blog/2025-04-09-wasp-launch-week-9/team-photo.png"
+    "to": "/img/blog/2025-04-09-wasp-launch-week-9/team-photo.webp"
   },
   {
     "from": "/img/lw9/wasp-app-gallery.png",
@@ -2089,7 +2293,7 @@
   },
   {
     "from": "/img/on-importance-of-naming-in-programming/variables-naming-pet-white.png",
-    "to": "/img/blog/2023-10-12-on-importance-of-naming-in-programming/variables-naming-pet-white.png"
+    "to": "/img/blog/2023-10-12-on-importance-of-naming-in-programming/variables-naming-pet-white.webp"
   },
   {
     "from": "/img/open-saas/claude-design.webp",
@@ -2149,7 +2353,7 @@
   },
   {
     "from": "/img/os-interviews/pilcrow_banner.png",
-    "to": "/img/blog/2024-10-24-pilcrow-os-maintainers-interview/pilcrow_banner.png"
+    "to": "/img/blog/2024-10-24-pilcrow-os-maintainers-interview/pilcrow_banner.webp"
   },
   {
     "from": "/img/permissions-in-web-apps/abac-diagram.png",
@@ -2225,7 +2429,7 @@
   },
   {
     "from": "/img/public-wasp-dev-roadmap/roadmap-screenshot-fire-cover.png",
-    "to": "/img/blog/2025-07-14-public-wasp-dev-roadmap/roadmap-screenshot-fire-cover.png"
+    "to": "/img/blog/2025-07-14-public-wasp-dev-roadmap/roadmap-screenshot-fire-cover.webp"
   },
   {
     "from": "/img/public-wasp-dev-roadmap/roadmap-screenshot-fire.png",
@@ -2233,7 +2437,7 @@
   },
   {
     "from": "/img/public-wasp-dev-roadmap/wasp-daboi-campfire.png",
-    "to": "/img/blog/2025-07-14-public-wasp-dev-roadmap/wasp-daboi-campfire.png"
+    "to": "/img/blog/2025-07-14-public-wasp-dev-roadmap/wasp-daboi-campfire.webp"
   },
   {
     "from": "/img/public-wasp-dev-roadmap/wasp-roadmap-circle-diagram.webp",
@@ -2253,7 +2457,7 @@
   },
   {
     "from": "/img/railway-deployment/railway-cover.png",
-    "to": "/img/blog/2025-07-15-railway-deployment/railway-cover.png"
+    "to": "/img/blog/2025-07-15-railway-deployment/railway-cover.webp"
   },
   {
     "from": "/img/railway-deployment/railway-dashboard.jpg",
@@ -2305,7 +2509,7 @@
   },
   {
     "from": "/img/security-incident/security-incident.png",
-    "to": "/img/blog/2025-06-20-oauth-security-incident/security-incident.png"
+    "to": "/img/blog/2025-06-20-oauth-security-incident/security-incident.webp"
   },
   {
     "from": "/img/selling-saas.png",
@@ -2349,7 +2553,7 @@
   },
   {
     "from": "/img/smol-ai-vs-wasp-ai/Untitled.png",
-    "to": "/img/blog/2023-08-01-smol-ai-vs-wasp-ai/Untitled.png"
+    "to": "/img/blog/2023-08-01-smol-ai-vs-wasp-ai/Untitled.webp"
   },
   {
     "from": "/img/smol-ai-vs-wasp-ai/smol-ai-tweet.png",
@@ -2413,7 +2617,7 @@
   },
   {
     "from": "/img/tutorial-jam/tutorial-jam-banner.png",
-    "to": "/img/blog/2023-06-30-tutorial-jam/tutorial-jam-banner.png"
+    "to": "/img/blog/2023-06-30-tutorial-jam/tutorial-jam-banner.webp"
   },
   {
     "from": "/img/typescript-errors.png",
@@ -2569,7 +2773,7 @@
   },
   {
     "from": "/img/us-at-ycombinator.jpg",
-    "to": "/img/blog/2021-02-23-journey-to-ycombinator/us-at-ycombinator.jpg"
+    "to": "/img/blog/2021-02-23-journey-to-ycombinator/us-at-ycombinator.webp"
   },
   {
     "from": "/img/wasp-0-26-changelog/banner.webp",
@@ -2621,7 +2825,7 @@
   },
   {
     "from": "/img/wasp-llm/wasp-llm-banner.png",
-    "to": "/img/blog/2025-04-01-wasp-first-full-stack-framework-powered-by-llm/wasp-llm-banner.png"
+    "to": "/img/blog/2025-04-01-wasp-first-full-stack-framework-powered-by-llm/wasp-llm-banner.webp"
   },
   {
     "from": "/img/wasp-logo-wide.png",
@@ -2801,7 +3005,7 @@
   },
   {
     "from": "/img/websockets-app/Untitled%204.png",
-    "to": "/img/blog/2023-08-09-build-real-time-voting-app-websockets-react-typescript/Untitled-4.png"
+    "to": "/img/blog/2023-08-09-build-real-time-voting-app-websockets-react-typescript/Untitled-4.webp"
   },
   {
     "from": "/img/websockets-app/Untitled%205.png",
@@ -2849,7 +3053,7 @@
   },
   {
     "from": "/img/worth-joining/canny-instagram-min.png",
-    "to": "/img/blog/2022-08-15-how-to-communicate-why-your-startup-is-worth-joining/canny-instagram-min.png"
+    "to": "/img/blog/2022-08-15-how-to-communicate-why-your-startup-is-worth-joining/canny-instagram-min.webp"
   },
   {
     "from": "/img/worth-joining/canny-million-arr-min.png",
@@ -2913,7 +3117,7 @@
   },
   {
     "from": "/img/worth-joining/illustration-1-min.png",
-    "to": "/img/blog/2022-08-15-how-to-communicate-why-your-startup-is-worth-joining/illustration-1-min.png"
+    "to": "/img/blog/2022-08-15-how-to-communicate-why-your-startup-is-worth-joining/illustration-1-min.webp"
   },
   {
     "from": "/img/worth-joining/illustration-2-min.png",
@@ -2921,7 +3125,7 @@
   },
   {
     "from": "/img/worth-joining/illustration-3-min.png",
-    "to": "/img/blog/2022-08-15-how-to-communicate-why-your-startup-is-worth-joining/illustration-3-min.png"
+    "to": "/img/blog/2022-08-15-how-to-communicate-why-your-startup-is-worth-joining/illustration-3-min.webp"
   },
   {
     "from": "/img/worth-joining/posthog-james-bio-min.png",
@@ -3013,7 +3217,7 @@
   },
   {
     "from": "/img/wsl-guide/wsl-guide-banner.jpeg",
-    "to": "/img/blog/2023-11-21-guide-windows-development-wasp-wsl/wsl-guide-banner.jpeg"
+    "to": "/img/blog/2023-11-21-guide-windows-development-wasp-wsl/wsl-guide-banner.webp"
   },
   {
     "from": "/img/xmas-launch/cc-wasp-plugin.png",
@@ -3029,11 +3233,11 @@
   },
   {
     "from": "/img/xmas-launch/xmas-launch-banner.png",
-    "to": "/img/blog/2025-12-17-wasp-xmas-launch/xmas-launch-banner.png"
+    "to": "/img/blog/2025-12-17-wasp-xmas-launch/xmas-launch-banner.webp"
   },
   {
     "from": "/img/year-review-2025/banner.png",
-    "to": "/img/blog/2025-12-30-wasp-2025-year-in-review/banner.png"
+    "to": "/img/blog/2025-12-30-wasp-2025-year-in-review/banner.webp"
   },
   {
     "from": "/img/year-review-2025/open-saas.png",
