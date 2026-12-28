@@ -5,7 +5,7 @@ module Wasp.Cli.Command.Show.Status
 where
 
 import Control.Monad.Except (throwError)
-import Data.Aeson (ToJSON (..), object, (.=))
+import Data.Aeson (ToJSON (..), Value, object, (.=))
 import Data.Aeson.Types (Pair)
 import System.Exit (ExitCode (..))
 import Wasp.Cli.Command (Command, CommandError (..))
@@ -39,18 +39,29 @@ instance ToJSON StatusReport where
   toJSON (StatusReport devStatus) =
     object
       [ "pid" .= devStatus.pid,
-        "urls" .= devStatus.urls,
-        "generatedApp" .= generatedAppJson devStatus.generatedApp,
-        "server" .= object (serverPairs devStatus.server ++ ["upToDate" .= isServerUpToDate devStatus])
+        "compilation" .= compilationJson devStatus.generatedApp,
+        "client" .= clientJson devStatus.urls,
+        "server" .= serverJson devStatus
       ]
     where
-      generatedAppJson :: GeneratedAppStatus -> String
-      generatedAppJson Compiling = "Compiling"
-      generatedAppJson (UpToDate _) = "UpToDate"
-      generatedAppJson CompilationFailed = "CompilationFailed"
+      compilationJson :: GeneratedAppStatus -> Value
+      compilationJson = \case
+        Compiling -> object ["status" .= ("Compiling" :: String)]
+        UpToDate _ -> object ["status" .= ("UpToDate" :: String)]
+        CompilationFailed -> object ["status" .= ("Failed" :: String)]
 
-      serverPairs :: ServerStatus -> [Pair]
-      serverPairs = \case
+      clientJson :: Maybe DevUrls -> Value
+      clientJson maybeUrls = object ["url" .= ((.client) <$> maybeUrls)]
+
+      serverJson :: DevStatus -> Value
+      serverJson status =
+        object $
+          ("url" .= ((.server) <$> status.urls))
+            : serverStatusPairs status.server
+            ++ ["upToDate" .= isServerUpToDate status]
+
+      serverStatusPairs :: ServerStatus -> [Pair]
+      serverStatusPairs = \case
         ServerRunning _ -> ["status" .= ("Running" :: String)]
         ServerUpdating -> ["status" .= ("Updating" :: String)]
         ServerDown downReason -> ("status" .= ("Down" :: String)) : serverDownReasonPairs downReason
@@ -64,37 +75,43 @@ instance ToJSON StatusReport where
 
 instance Inspectable StatusReport where
   inspect (StatusReport devStatus) =
-    [ InspectionEntry "wasp dev" [("PID", show devStatus.pid)],
-      InspectionEntry "Generated app" [("Status", showGeneratedAppStatus devStatus.generatedApp)],
-      InspectionEntry "Server" $
-        [ ("Status", showServerStatus devStatus.server),
-          ("Up to date", if isServerUpToDate devStatus then "Yes" else "No")
-        ]
-          ++ serverDownReasonRows devStatus.server
+    [ compilationRow devStatus.generatedApp,
+      clientRow devStatus.urls,
+      serverRow devStatus
     ]
-      ++ maybe [] inspectUrls devStatus.urls
     where
-      showGeneratedAppStatus Compiling = "Compiling"
-      showGeneratedAppStatus (UpToDate _) = "Up to date"
-      showGeneratedAppStatus CompilationFailed = "Compilation failed"
+      compilationRow :: GeneratedAppStatus -> InspectionEntry
+      compilationRow = \case
+        Compiling -> componentRow "Compilation" "Compiling" Nothing
+        UpToDate _ -> componentRow "Compilation" "Up to date" Nothing
+        CompilationFailed -> componentRow "Compilation" "Failed" Nothing
 
-      showServerStatus (ServerRunning _) = "Running"
-      showServerStatus ServerUpdating = "Updating"
-      showServerStatus (ServerDown _) = "Down"
+      clientRow :: Maybe DevUrls -> InspectionEntry
+      clientRow maybeUrls = componentRow "Client" "-" (showUri . (.client) <$> maybeUrls)
 
-      serverDownReasonRows (ServerDown downReason) = [("Reason", showServerDownReason downReason)]
-      serverDownReasonRows _ = []
+      serverRow :: DevStatus -> InspectionEntry
+      serverRow status = case status.server of
+        ServerRunning _ ->
+          componentRow "Server" "Running" $ runningServerDetails status
+        ServerUpdating ->
+          componentRow "Server" "Updating" Nothing
+        ServerDown downReason ->
+          componentRow "Server" "Down" $ Just $ showServerDownReason downReason
+
+      runningServerDetails :: DevStatus -> Maybe String
+      runningServerDetails status = case (showUri . (.server) <$> status.urls, isServerUpToDate status) of
+        (Just url, True) -> Just url
+        (Just url, False) -> Just $ url ++ " (out of date)"
+        (Nothing, True) -> Nothing
+        (Nothing, False) -> Just "out of date"
 
       showServerDownReason ServerCompilationFailed = "Compilation failed"
       showServerDownReason ServerBundlingFailed = "Bundling failed"
       showServerDownReason (ServerProcessExited ExitSuccess) = "Process exited"
       showServerDownReason (ServerProcessExited (ExitFailure code)) = "Process exited with code " ++ show code
 
-      inspectUrls :: DevUrls -> [InspectionEntry]
-      inspectUrls devUrls =
-        [ InspectionEntry
-            "URLs"
-            [ ("Client", showUri devUrls.client),
-              ("Server", showUri devUrls.server)
-            ]
-        ]
+      componentRow :: String -> String -> Maybe String -> InspectionEntry
+      componentRow component status maybeDetails =
+        InspectionEntry "Dev status" $
+          [("Component", component), ("Status", status)]
+            ++ maybe [] (\details -> [("Details", details)]) maybeDetails
