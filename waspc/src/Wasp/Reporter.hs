@@ -17,8 +17,10 @@ newtype Reporter = Reporter
 
 -- | Runs a step of work and tells the user how it goes. It takes the text
 -- that says what the step does (e.g. "Building the SDK"), and shows it when
--- the step starts and again when it succeeds or fails. A failed step is one
--- that throws, in @m@ or as an exception. Its error passes on unchanged.
+-- the step starts and again when it succeeds or fails. A step fails when it
+-- throws an exception or ends with an error of its own (e.g. through
+-- @throwError@). Its error passes on unchanged. A step that is stopped from
+-- the outside (e.g. Ctrl+C) shows no end line.
 runTaskWithStatusReport :: (MonadIO m, MonadMask m) => Reporter -> String -> m a -> m a
 runTaskWithStatusReport reporter taskText task =
   fst
