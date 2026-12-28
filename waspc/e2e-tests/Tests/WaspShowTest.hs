@@ -121,11 +121,11 @@ waspShowTest =
         jqAssertion =
           "jq -e --argjson lockPid \"$(jq .pid .wasp/.projectlock)\" '"
             ++ ".pid == $lockPid"
-            ++ " and .generatedApp == \"UpToDate\""
-            ++ " and .urls.client == \"http://localhost:"
+            ++ " and .compilation.status == \"UpToDate\""
+            ++ " and .client.url == \"http://localhost:"
             ++ show showStatusTestPorts.clientPort
             ++ "/\""
-            ++ " and .urls.server == \"http://localhost:"
+            ++ " and .server.url == \"http://localhost:"
             ++ show showStatusTestPorts.serverPort
             ++ "\"'"
 

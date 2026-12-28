@@ -5,7 +5,7 @@ module Wasp.Cli.Command.Show.Status
 where
 
 import Control.Monad.Except (throwError)
-import Data.Aeson (ToJSON (..), object, (.=))
+import Data.Aeson (ToJSON (..), Value, object, (.=))
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
 import Wasp.Cli.DevStatus (DevStatus (..), DevUrls (..), GeneratedAppStatus (..))
@@ -36,26 +36,44 @@ instance ToJSON StatusReport where
   toJSON (StatusReport devStatus) =
     object
       [ "pid" .= devStatus.pid,
-        "urls" .= devStatus.urls,
-        "generatedApp" .= devStatus.generatedApp
+        "compilation" .= compilationJson devStatus.generatedApp,
+        "client" .= clientJson devStatus.urls,
+        "server" .= serverJson devStatus.urls
       ]
+    where
+      compilationJson :: GeneratedAppStatus -> Value
+      compilationJson = \case
+        Compiling -> object ["status" .= ("Compiling" :: String)]
+        UpToDate -> object ["status" .= ("UpToDate" :: String)]
+        CompilationFailed -> object ["status" .= ("Failed" :: String)]
+
+      clientJson :: Maybe DevUrls -> Value
+      clientJson maybeUrls = object ["url" .= ((.client) <$> maybeUrls)]
+
+      serverJson :: Maybe DevUrls -> Value
+      serverJson maybeUrls = object ["url" .= ((.server) <$> maybeUrls)]
 
 instance Inspectable StatusReport where
   inspect (StatusReport devStatus) =
-    [ InspectionEntry "wasp dev" [("PID", show devStatus.pid)],
-      InspectionEntry "Generated app" [("Status", showGeneratedAppStatus devStatus.generatedApp)]
+    [ compilationRow devStatus.generatedApp,
+      clientRow devStatus.urls,
+      serverRow devStatus.urls
     ]
-      ++ maybe [] inspectUrls devStatus.urls
     where
-      showGeneratedAppStatus Compiling = "Compiling"
-      showGeneratedAppStatus UpToDate = "Up to date"
-      showGeneratedAppStatus CompilationFailed = "Compilation failed"
+      compilationRow :: GeneratedAppStatus -> InspectionEntry
+      compilationRow = \case
+        Compiling -> componentRow "Compilation" "Compiling" Nothing
+        UpToDate -> componentRow "Compilation" "Up to date" Nothing
+        CompilationFailed -> componentRow "Compilation" "Failed" Nothing
 
-      inspectUrls :: DevUrls -> [InspectionEntry]
-      inspectUrls devUrls =
-        [ InspectionEntry
-            "URLs"
-            [ ("Client", showUri devUrls.client),
-              ("Server", showUri devUrls.server)
-            ]
-        ]
+      clientRow :: Maybe DevUrls -> InspectionEntry
+      clientRow maybeUrls = componentRow "Client" "-" (showUri . (.client) <$> maybeUrls)
+
+      serverRow :: Maybe DevUrls -> InspectionEntry
+      serverRow maybeUrls = componentRow "Server" "-" (showUri . (.server) <$> maybeUrls)
+
+      componentRow :: String -> String -> Maybe String -> InspectionEntry
+      componentRow component status maybeDetails =
+        InspectionEntry "Dev status" $
+          [("Component", component), ("Status", status)]
+            ++ maybe [] (\details -> [("Details", details)]) maybeDetails
