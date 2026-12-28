@@ -34,25 +34,21 @@ spec_ShowStatus = do
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
-            "urls"
-              .= object
-                [ "client" .= ("http://localhost:3000" :: String),
-                  "server" .= ("http://localhost:3001" :: String)
-                ],
-            "generatedApp" .= object ["status" .= ("UpToDate" :: String), "warnings" .= (["deprecated field"] :: [String])],
-            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
+            "compilation" .= object ["status" .= ("UpToDate" :: String), "warnings" .= (["deprecated field"] :: [String])],
+            "client" .= object ["url" .= ("http://localhost:3000" :: String)],
+            "server" .= object ["url" .= ("http://localhost:3001" :: String), "status" .= ("Running" :: String), "upToDate" .= True],
             "database" .= object ["status" .= ("UpToDate" :: String)]
           ]
 
-    it "encodes database as null before the initial check completes" $ do
+    it "encodes database as Pending and unresolved URLs as null at startup" $ do
       let devStatus = makeInitialDevStatus 42
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
-            "urls" .= Null,
-            "generatedApp" .= object ["status" .= ("Compiling" :: String)],
-            "server" .= object ["status" .= ("Updating" :: String), "upToDate" .= False],
-            "database" .= Null
+            "compilation" .= object ["status" .= ("Compiling" :: String)],
+            "client" .= object ["url" .= Null],
+            "server" .= object ["url" .= Null, "status" .= ("Updating" :: String), "upToDate" .= False],
+            "database" .= object ["status" .= ("Pending" :: String)]
           ]
 
     it "encodes compilation failure with warnings and errors" $ do
@@ -63,15 +59,15 @@ spec_ShowStatus = do
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
-            "urls" .= Null,
-            "generatedApp"
+            "compilation"
               .= object
-                [ "status" .= ("CompilationFailed" :: String),
+                [ "status" .= ("Failed" :: String),
                   "warnings" .= (["some warning"] :: [String]),
                   "errors" .= (["Unknown entity 'Tak'"] :: [String])
                 ],
-            "server" .= object ["status" .= ("Updating" :: String), "upToDate" .= False],
-            "database" .= Null
+            "client" .= object ["url" .= Null],
+            "server" .= object ["url" .= Null, "status" .= ("Updating" :: String), "upToDate" .= False],
+            "database" .= object ["status" .= ("Pending" :: String)]
           ]
 
     it "encodes database NeedsMigration reason" $ do
@@ -86,9 +82,9 @@ spec_ShowStatus = do
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
-            "urls" .= Null,
-            "generatedApp" .= object ["status" .= ("UpToDate" :: String), "warnings" .= ([] :: [String])],
-            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
+            "compilation" .= object ["status" .= ("UpToDate" :: String), "warnings" .= ([] :: [String])],
+            "client" .= object ["url" .= Null],
+            "server" .= object ["url" .= Null, "status" .= ("Running" :: String), "upToDate" .= True],
             "database" .= object ["status" .= ("NeedsMigration" :: String), "reason" .= ("SchemaChanged" :: String)]
           ]
 
@@ -104,9 +100,9 @@ spec_ShowStatus = do
       toJSON (StatusReport devStatus)
         `shouldBe` object
           [ "pid" .= (42 :: Int),
-            "urls" .= Null,
-            "generatedApp" .= object ["status" .= ("UpToDate" :: String), "warnings" .= ([] :: [String])],
-            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
+            "compilation" .= object ["status" .= ("UpToDate" :: String), "warnings" .= ([] :: [String])],
+            "client" .= object ["url" .= Null],
+            "server" .= object ["url" .= Null, "status" .= ("Running" :: String), "upToDate" .= True],
             "database" .= object ["status" .= ("CheckFailed" :: String)]
           ]
 
@@ -124,27 +120,28 @@ spec_ShowStatus = do
             toJSON (StatusReport devStatus)
               `shouldBe` object
                 [ "pid" .= (42 :: Int),
-                  "urls" .= Null,
-                  "generatedApp" .= object ["status" .= ("UpToDate" :: String), "warnings" .= ([] :: [String])],
+                  "compilation" .= object ["status" .= ("UpToDate" :: String), "warnings" .= ([] :: [String])],
+                  "client" .= object ["url" .= Null],
                   "server" .= expectedServerJson,
-                  "database" .= Null
+                  "database" .= object ["status" .= ("Pending" :: String)]
                 ]
         )
-        [ (ServerCompilationFailed, object ["status" .= ("Down" :: String), "reason" .= ("CompilationFailed" :: String), "upToDate" .= False]),
-          (ServerBundlingFailed, object ["status" .= ("Down" :: String), "reason" .= ("BundlingFailed" :: String), "upToDate" .= False]),
-          (ServerProcessExited ExitSuccess, object ["status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int), "upToDate" .= False]),
-          (ServerProcessExited (ExitFailure 1), object ["status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (1 :: Int), "upToDate" .= False])
+        [ (ServerCompilationFailed, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("CompilationFailed" :: String), "upToDate" .= False]),
+          (ServerBundlingFailed, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("BundlingFailed" :: String), "upToDate" .= False]),
+          (ServerProcessExited ExitSuccess, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int), "upToDate" .= False]),
+          (ServerProcessExited (ExitFailure 1), object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (1 :: Int), "upToDate" .= False])
         ]
 
   describe "StatusReport Inspectable" $ do
-    it "emits one InspectionEntry per compilation error and warning" $ do
+    it "summarizes diagnostics in Dev status and emits separate error and warning tables" $ do
       let devStatus =
             (makeInitialDevStatus 42)
-              { generatedApp = CompilationFailed ["warn 1", "warn 2"] ["err 1", "err 2"]
+              { generatedApp = CompilationFailed ["warn 1", "warn 2"] ["err 1"]
               }
-      inspect (StatusReport devStatus)
+          entries = inspect (StatusReport devStatus)
+      entries `shouldContain` [InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Failed"), ("Details", "1 error, 2 warnings")]]
+      entries
         `shouldContain` [ InspectionEntry "Compilation errors" [("#", "1"), ("Message", "err 1")],
-                          InspectionEntry "Compilation errors" [("#", "2"), ("Message", "err 2")],
                           InspectionEntry "Compilation warnings" [("#", "1"), ("Message", "warn 1")],
                           InspectionEntry "Compilation warnings" [("#", "2"), ("Message", "warn 2")]
                         ]
@@ -152,6 +149,9 @@ spec_ShowStatus = do
     it "emits compilation warnings for UpToDate and omits empty sections" $ do
       let withWarnings = (makeInitialDevStatus 42) {generatedApp = UpToDate InitialCompile ["warn 1"]}
           withoutWarnings = (makeInitialDevStatus 42) {generatedApp = UpToDate InitialCompile []}
+      inspect (StatusReport withWarnings)
+        `shouldContain` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date"), ("Details", "1 warning")]
+                        ]
       inspect (StatusReport withWarnings)
         `shouldContain` [InspectionEntry "Compilation warnings" [("#", "1"), ("Message", "warn 1")]]
       filter (\(InspectionEntry h _) -> h == "Compilation warnings") (inspect (StatusReport withoutWarnings))
