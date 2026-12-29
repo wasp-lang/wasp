@@ -1,9 +1,47 @@
-// Docs pages that moved in the big docs reorganization that introduced the
-// "Getting started", "Features" and "Advanced" sections. `redirects.ts` turns
-// them into redirects, and `src/lib/old-docs-versions.ts` uses them to find the
-// latest page of an old docs page.
+import type { RedirectRule } from "./src/plugins/cloudflare-redirects";
+
+// Docs URLs that moved, in the Cloudflare Pages syntax (see `RedirectRule`).
+// `redirects.ts` turns them into redirects, and `src/lib/old-docs-versions.ts`
+// uses them to find the latest page of an old docs page.
+//
+// They are not in `redirects.ts`, because `old-docs-versions.ts` also runs in the
+// browser, and it would load the long list of image redirects too.
+//
+// Targets can't use `:splat`, because `old-docs-versions.ts` doesn't replace it.
+type DocsRedirect = Pick<RedirectRule, "from" | "to">;
+
 // prettier-ignore
-export const docsReorganizationRedirectPaths: { from: string; to: string }[] = [
+export const docsRedirects: DocsRedirect[] = [
+  { from: "/docs/advanced/deployment/overview",                       to: "/docs/deployment/overview" },
+  { from: "/docs/context7.json",                                      to: "/docs/context7/wasp_sh/context7.json" },
+  { from: "/docs/data-model/backends",                                to: "/docs/features/data/databases" },
+  { from: "/docs/data-model/crud",                                    to: "/docs/guides/legacy/crud" },
+  { from: "/docs/deploying",                                          to: "/docs/deployment/overview" },
+  { from: "/docs/deployment/deployment-methods/cli",                  to: "/docs/deployment/methods/wasp-deploy/overview" },
+  { from: "/docs/deployment/deployment-methods/paas",                 to: "/docs/deployment/methods/cloud-providers" },
+  { from: "/docs/editor-setup",                                       to: "/docs/features/spec" },
+  { from: "/docs/features/data/crud",                                 to: "/docs/guides/legacy/crud" },
+  // TODO: Generate the `.md` redirects for all pages instead (https://github.com/wasp-lang/wasp/issues/4842).
+  { from: "/docs/features/data/crud.md",                              to: "/docs/guides/legacy/crud.md" },
+  { from: "/docs/general/language",                                   to: "/docs/guides/legacy/wasp-dsl" },
+  { from: "/docs/general/typescript",                                 to: "/docs/features/spec" },
+  { from: "/docs/general/wasp-ts-config",                             to: "/docs/guides/legacy/wasp-ts-config" },
+  { from: "/docs/guides/auth-ui",                                     to: "/docs/features/auth/ui" },
+  { from: "/docs/guides/crud",                                        to: "/docs/guides/legacy/crud" },
+  { from: "/docs/guides/debugging/db-studio-fly-io",                  to: "/docs/guides/deployment/database/connect-to-production#flyio" },
+  { from: "/docs/guides/email-auth",                                  to: "/docs/features/auth/email/overview" },
+  { from: "/docs/guides/middleware-customization",                    to: "/docs/advanced/server-customization/middleware" },
+  { from: "/docs/guides/testing",                                     to: "/docs/advanced/testing" },
+  { from: "/docs/guides/username-password",                           to: "/docs/features/auth/username-and-pass/overview" },
+  { from: "/docs/guides/websockets",                                  to: "/docs/features/websockets" },
+  { from: "/docs/integrations/css-frameworks",                        to: "/docs/project/css-frameworks" },
+  { from: "/docs/integrations/github",                                to: "/docs/features/auth/social-auth/github" },
+  { from: "/docs/integrations/google",                                to: "/docs/features/auth/social-auth/google" },
+  { from: "/docs/project/css-frameworks",                             to: "/docs/guides/libraries/tailwind" },
+  { from: "/docs/tutorials/todo-app",                                 to: "/docs/tutorial/create" },
+
+  // The big docs reorganization that introduced the "Getting started",
+  // "Features" and "Advanced" sections.
   { from: "/docs/advanced/apis",                                      to: "/docs/features/apis" },
   { from: "/docs/advanced/email",                                     to: "/docs/features/email" },
   { from: "/docs/advanced/jobs",                                      to: "/docs/features/jobs" },
@@ -56,4 +94,14 @@ export const docsReorganizationRedirectPaths: { from: string; to: string }[] = [
   { from: "/docs/project/testing",                                    to: "/docs/advanced/testing" },
   { from: "/docs/wasp-ai/coding-agent-plugin",                        to: "/docs/getting-started/agent-integration" },
   { from: "/docs/wasp-ai/git-worktrees",                              to: "/docs/advanced/git-worktrees" },
+
+  // The Wasp Spec package moved from the `@wasp.sh` npm scope to `@wasp`, which
+  // also moved its API reference.
+  { from: "/docs/api/@wasp.sh/spec",                                  to: "/docs/api/@wasp/spec" },
+
+  // Wildcards stay at the bottom (see the order of the rules in `redirects.ts`).
+  // The API reference moved from a page per member (e.g.
+  // `/docs/api/@wasp/spec/interfaces/Server`) to a page per module.
+  { from: "/docs/api/@wasp.sh/spec/*",                                to: "/docs/api/@wasp/spec" },
+  { from: "/docs/api/@wasp/spec/*",                                   to: "/docs/api/@wasp/spec" },
 ];
