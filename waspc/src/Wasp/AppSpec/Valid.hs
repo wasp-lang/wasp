@@ -48,7 +48,7 @@ import Wasp.SemanticVersion qualified as SV
 import Wasp.SemanticVersion.VersionBound qualified as SVB
 import Wasp.Util (findDuplicateElems, indent, isCapitalized)
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
-import Wasp.Util.TextStyle (styleCode, styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleLiteral, styleUserProvidedValue)
 import Wasp.Util.WebRouterPath (doesConcretePathMatchRoutePattern, pathHasDynamicSegments)
 import Wasp.Valid (ValidationError (..))
 import Wasp.Version qualified as WV
@@ -147,8 +147,8 @@ validateUserEntity spec =
         userEntity = AS.resolveRef spec auth.userEntity
         userEntityName = Entity.getName userEntity
 
-        userEntityMissingIdFieldError = GenericValidationError $ "Entity " ++ styleCode userEntityName ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute)"
-        userEntityIdFieldMissingDefaultAttrError = GenericValidationError $ "Entity " ++ styleCode userEntityName ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute) with a default value"
+        userEntityMissingIdFieldError = GenericValidationError $ "Entity " ++ styleUserProvidedValue userEntityName ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute)"
+        userEntityIdFieldMissingDefaultAttrError = GenericValidationError $ "Entity " ++ styleUserProvidedValue userEntityName ++ " (referenced by " ++ styleCode "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleCode "@id" ++ " attribute) with a default value"
 
 validateAppAuthIsSetIfAnyPageRequiresAuth :: AppSpec -> [ValidationError]
 validateAppAuthIsSetIfAnyPageRequiresAuth spec =
@@ -206,7 +206,7 @@ validateApiRoutesAreUnique spec =
     apiRoutes = AS.Api.httpRoute <$> AS.getApis spec
     groupsOfConflictingRoutes = filter ((> 1) . length) (groupBy routesHaveConflictingDefinitions $ sortBy routeComparator apiRoutes)
 
-    describeRoutes = intercalate " and " . map (\(method, path) -> styleLiteral $ show method ++ " " ++ show path) . nub
+    describeRoutes = intercalate " and " . map (\(method, path) -> styleLiteral (show method) ++ " " ++ styleUserProvidedValue path) . nub
 
     routeComparator :: (AS.Api.HttpMethod, String) -> (AS.Api.HttpMethod, String) -> Ordering
     routeComparator l r | routesHaveConflictingDefinitions l r = EQ
@@ -223,7 +223,7 @@ validateApiNamespacePathsAreUnique :: AppSpec -> [ValidationError]
 validateApiNamespacePathsAreUnique spec =
   if null duplicatePaths
     then []
-    else [GenericValidationError $ styleCode "apiNamespace" ++ " paths must be unique. Duplicates: " ++ intercalate ", " (map (styleLiteral . show) duplicatePaths)]
+    else [GenericValidationError $ styleCode "apiNamespace" ++ " paths must be unique. Duplicates: " ++ intercalate ", " (map styleUserProvidedValue duplicatePaths)]
   where
     namespacePaths = AS.ApiNamespace.path <$> AS.getApiNamespaces spec
     duplicatePaths = findDuplicateElems namespacePaths
@@ -242,15 +242,15 @@ validateOperationEntitiesAreUnique spec =
               ++ " lists the same entity more than once in its "
               ++ styleCode "entities"
               ++ " list: "
-              ++ intercalate ", " (map styleCode duplicateEntityNames)
+              ++ intercalate ", " (map styleUserProvidedValue duplicateEntityNames)
               ++ ". Please remove the duplicate entity references."
         ]
       where
         entityNames = maybe [] (map AS.refName) (AS.Operation.getEntities operation)
 
     describeOperation :: AS.Operation.Operation -> String
-    describeOperation (AS.Operation.QueryOp query) = "query " ++ styleCode query.name
-    describeOperation (AS.Operation.ActionOp action) = "action " ++ styleCode action.name
+    describeOperation (AS.Operation.QueryOp query) = "query " ++ styleUserProvidedValue query.name
+    describeOperation (AS.Operation.ActionOp action) = "action " ++ styleUserProvidedValue action.name
 
 {- ORMOLU_DISABLE -}
 -- *** MAKE SURE TO UPDATE: Unit tests in `AppSpec.ValidTest` module named "duplicate declarations validation"
@@ -277,7 +277,7 @@ validateUniqueDeclarationNames spec =
             "There are duplicate "
               ++ declTypeName
               ++ " declarations with name "
-              ++ styleCode firstDuplicateDeclName
+              ++ styleUserProvidedValue firstDuplicateDeclName
               ++ "."
         ]
       where
