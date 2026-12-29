@@ -14,6 +14,7 @@ import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
 import Wasp.Cli.DevStatus (DevStatus (..), DevUrls (..), GeneratedAppStatus (..), isServerUpToDate)
 import Wasp.Cli.DevStatus qualified as DevStatus
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 import Wasp.Util.Network.URI (showUri)
@@ -43,7 +44,8 @@ instance ToJSON StatusReport where
       [ "pid" .= devStatus.pid,
         "compilation" .= compilationJson devStatus.generatedApp,
         "client" .= clientJson devStatus.urls,
-        "server" .= serverJson devStatus
+        "server" .= serverJson devStatus,
+        "database" .= databaseJson devStatus.database
       ]
     where
       compilationJson :: GeneratedAppStatus -> Value
@@ -85,11 +87,19 @@ instance ToJSON StatusReport where
         ServerProcessExited ExitSuccess -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int)]
         ServerProcessExited (ExitFailure code) -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= code]
 
+      databaseJson :: Maybe DbMigrationStatus -> Value
+      databaseJson Nothing = object ["status" .= ("Pending" :: String)]
+      databaseJson (Just DbUpToDate) = object ["status" .= ("UpToDate" :: String)]
+      databaseJson (Just (DbNeedsMigration reason)) =
+        object ["status" .= ("NeedsMigration" :: String), "reason" .= reason]
+      databaseJson (Just DbMigrationCheckFailed) = object ["status" .= ("CheckFailed" :: String)]
+
 instance Inspectable StatusReport where
   inspect (StatusReport devStatus) =
     [ compilationRow devStatus.generatedApp,
       clientRow devStatus.urls,
-      serverRow devStatus
+      serverRow devStatus,
+      databaseRow devStatus.database
     ]
       ++ diagnosticTables devStatus.generatedApp
     where
@@ -132,6 +142,21 @@ instance Inspectable StatusReport where
       showServerDownReason ServerBundlingFailed = "Bundling failed"
       showServerDownReason (ServerProcessExited ExitSuccess) = "Process exited"
       showServerDownReason (ServerProcessExited (ExitFailure code)) = "Process exited with code " ++ show code
+
+      databaseRow :: Maybe DbMigrationStatus -> InspectionEntry
+      databaseRow Nothing = componentRow "Database" "Pending" Nothing
+      databaseRow (Just DbUpToDate) = componentRow "Database" "Up to date" Nothing
+      databaseRow (Just (DbNeedsMigration reason)) =
+        componentRow "Database" "Needs migration" $ Just $ showDbMigrationReason reason
+      databaseRow (Just DbMigrationCheckFailed) =
+        componentRow "Database" "Check failed" $ Just "Unable to verify database (run `wasp db migrate-dev`)"
+
+      showDbMigrationReason reason = reasonText reason ++ " (run `wasp db migrate-dev`)"
+        where
+          reasonText SchemaChanged = "Schema changed"
+          reasonText UnappliedMigrations = "Unapplied migrations"
+          reasonText SchemaDiffersFromDb = "Schema does not match database"
+          reasonText DbDoesNotExist = "Database has not been created yet"
 
       diagnosticTables :: GeneratedAppStatus -> [InspectionEntry]
       diagnosticTables Compiling = []

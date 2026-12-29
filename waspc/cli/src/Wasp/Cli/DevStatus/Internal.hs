@@ -37,6 +37,7 @@ import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Cli.ProjectLock.Handle qualified as ProjectLock.Handle
 import Wasp.Cli.Util.Claimable (Claimable (..), claim, latest)
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
 import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus (..), initialServerStatus)
 import Wasp.Project.Common (CompileError, CompileWarning, WaspProjectDir, dotWaspDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
@@ -47,7 +48,8 @@ data DevStatus = DevStatus
   { pid :: WaspProcessId,
     urls :: Maybe DevUrls,
     generatedApp :: GeneratedAppStatus,
-    server :: ServerStatus
+    server :: ServerStatus,
+    database :: Maybe DbMigrationStatus
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
@@ -70,9 +72,10 @@ data DevUrls = DevUrls
 
 data DevStatusEvent
   = DevUrlsUpdated DevUrls
+  | DbMigrationChecked DbMigrationStatus
   | CompileStarted
   | InitialCompileSucceeded [CompileWarning]
-  | RecompileSucceeded CompileStartTime [CompileWarning]
+  | RecompileSucceeded CompileStartTime [CompileWarning] DbMigrationStatus
   | CompileFailed [CompileWarning] [CompileError]
   | ServerStatusChanged ServerStatus
   deriving (Show, Eq)
@@ -129,9 +132,14 @@ makeInitialDevStatus pid =
     { pid,
       -- 'Nothing' until the initial compile finishes.
       urls = Nothing,
-      generatedApp = Compiling,
-      server = initialServerStatus
+      generatedApp = initialGeneratedAppStatus,
+      server = initialServerStatus,
+      -- 'Nothing' until the initial database migration check finishes.
+      database = Nothing
     }
+
+initialGeneratedAppStatus :: GeneratedAppStatus
+initialGeneratedAppStatus = Compiling
 
 makeDevUrls :: ProjectRunConfig -> DevUrls
 makeDevUrls projectRunConfig =
@@ -151,17 +159,23 @@ applyEvent :: DevStatusEvent -> Claimable DevStatus -> Claimable DevStatus
 applyEvent = \case
   DevUrlsUpdated devUrls ->
     keepClaimState $ \devStatus -> devStatus {urls = Just devUrls}
+  DbMigrationChecked dbStatus ->
+    keepClaimState $ \devStatus -> devStatus {database = Just dbStatus}
   CompileStarted ->
     keepClaimState $ \devStatus -> devStatus {generatedApp = Compiling}
   InitialCompileSucceeded warnings ->
     markUnclaimed $ \devStatus -> devStatus {generatedApp = UpToDate InitialCompile warnings}
-  RecompileSucceeded compileStartTime warnings ->
-    markUnclaimed $ \devStatus -> devStatus {generatedApp = UpToDate (RecompiledAt compileStartTime) warnings}
+  RecompileSucceeded compileStartTime warnings dbStatus ->
+    markUnclaimed $ \devStatus ->
+      devStatus
+        { generatedApp = UpToDate (RecompiledAt compileStartTime) warnings,
+          database = Just dbStatus
+        }
   CompileFailed warnings errors ->
     markUnclaimed $ \devStatus -> devStatus {generatedApp = CompilationFailed warnings errors}
   ServerStatusChanged serverStatus ->
-    keepClaimState $ \DevStatus {pid, urls, generatedApp} ->
-      DevStatus {pid, urls, generatedApp, server = serverStatus}
+    keepClaimState $ \DevStatus {pid, urls, generatedApp, database} ->
+      DevStatus {pid, urls, generatedApp, server = serverStatus, database}
   where
     keepClaimState = fmap
     markUnclaimed f = Unclaimed . f . latest

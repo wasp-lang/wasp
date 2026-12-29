@@ -124,6 +124,7 @@ waspShowTest =
             ++ " and .compilation.status == \"UpToDate\""
             ++ " and .server.status == \"Running\""
             ++ " and .server.upToDate == true"
+            ++ " and .database.status == \"UpToDate\""
             ++ " and .client.url == \"http://localhost:"
             ++ show showStatusTestPorts.clientPort
             ++ "/\""
