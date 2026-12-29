@@ -1,8 +1,10 @@
 {-# LANGUAGE DeriveAnyClass #-}
+{-# LANGUAGE DuplicateRecordFields #-}
 
 module Wasp.Cli.DevStatus.Internal
   ( DevStatus (..),
     GeneratedAppStatus (..),
+    CompileVersion (..),
     DevUrls (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
@@ -10,6 +12,7 @@ module Wasp.Cli.DevStatus.Internal
     readDevStatusInDir,
     makeInitialDevStatus,
     makeDevUrls,
+    isServerUpToDate,
     -- Exported for tests
     applyEvent,
     writeDevStatusFile,
@@ -34,6 +37,7 @@ import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Cli.ProjectLock.Handle qualified as ProjectLock.Handle
 import Wasp.Cli.Util.Claimable (Claimable (..), claim, latest)
+import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus (..), initialServerStatus)
 import Wasp.Project.Common (CompileError, CompileWarning, WaspProjectDir, dotWaspDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
 import Wasp.Util.IO qualified as IOUtil
@@ -42,14 +46,20 @@ import Wasp.Util.IO qualified as IOUtil
 data DevStatus = DevStatus
   { pid :: WaspProcessId,
     urls :: Maybe DevUrls,
-    generatedApp :: GeneratedAppStatus
+    generatedApp :: GeneratedAppStatus,
+    server :: ServerStatus
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
 data GeneratedAppStatus
   = Compiling
-  | UpToDate [CompileWarning]
+  | UpToDate CompileVersion [CompileWarning]
   | CompilationFailed [CompileWarning] [CompileError]
+  deriving (Show, Eq, Generic, FromJSON, ToJSON)
+
+data CompileVersion
+  = InitialCompile
+  | RecompiledAt CompileStartTime
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
 data DevUrls = DevUrls
@@ -61,8 +71,10 @@ data DevUrls = DevUrls
 data DevStatusEvent
   = DevUrlsUpdated DevUrls
   | CompileStarted
-  | CompileSucceeded [CompileWarning]
+  | InitialCompileSucceeded [CompileWarning]
+  | RecompileSucceeded CompileStartTime [CompileWarning]
   | CompileFailed [CompileWarning] [CompileError]
+  | ServerStatusChanged ServerStatus
   deriving (Show, Eq)
 
 data DevStatusReporter = DevStatusReporter
@@ -117,7 +129,8 @@ makeInitialDevStatus pid =
     { pid,
       -- 'Nothing' until the initial compile finishes.
       urls = Nothing,
-      generatedApp = Compiling
+      generatedApp = Compiling,
+      server = initialServerStatus
     }
 
 makeDevUrls :: ProjectRunConfig -> DevUrls
@@ -127,16 +140,28 @@ makeDevUrls projectRunConfig =
       server = projectRunConfig.serverUrl
     }
 
+isServerUpToDate :: DevStatus -> Bool
+isServerUpToDate devStatus = case (devStatus.generatedApp, devStatus.server) of
+  (UpToDate InitialCompile _, ServerRunning _) -> True
+  (UpToDate (RecompiledAt compileStartTime) _, ServerRunning serverCompileStartTime) ->
+    serverCompileStartTime >= compileStartTime
+  _ -> False
+
 applyEvent :: DevStatusEvent -> Claimable DevStatus -> Claimable DevStatus
 applyEvent = \case
   DevUrlsUpdated devUrls ->
     keepClaimState $ \devStatus -> devStatus {urls = Just devUrls}
   CompileStarted ->
     keepClaimState $ \devStatus -> devStatus {generatedApp = Compiling}
-  CompileSucceeded warnings ->
-    markUnclaimed $ \devStatus -> devStatus {generatedApp = UpToDate warnings}
+  InitialCompileSucceeded warnings ->
+    markUnclaimed $ \devStatus -> devStatus {generatedApp = UpToDate InitialCompile warnings}
+  RecompileSucceeded compileStartTime warnings ->
+    markUnclaimed $ \devStatus -> devStatus {generatedApp = UpToDate (RecompiledAt compileStartTime) warnings}
   CompileFailed warnings errors ->
     markUnclaimed $ \devStatus -> devStatus {generatedApp = CompilationFailed warnings errors}
+  ServerStatusChanged serverStatus ->
+    keepClaimState $ \DevStatus {pid, urls, generatedApp} ->
+      DevStatus {pid, urls, generatedApp, server = serverStatus}
   where
     keepClaimState = fmap
     markUnclaimed f = Unclaimed . f . latest

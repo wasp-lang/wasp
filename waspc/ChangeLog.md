@@ -4,7 +4,7 @@
 
 ### 🎉 New Features
 
-- Added `wasp show status` (with `--json`) to inspect the running `wasp dev` session, including its URLs and compilation state. ([#5635](https://github.com/wasp-lang/wasp/pull/5635))
+- Added `wasp show status` (with `--json`) to inspect the running `wasp dev` session, including its URLs, compilation state, and server status. ([#5635](https://github.com/wasp-lang/wasp/pull/5635), [#5638](https://github.com/wasp-lang/wasp/pull/5638))
 
 ## 0.27.0
 
