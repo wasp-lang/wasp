@@ -22,7 +22,7 @@ import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-import Wasp.Cli.DevStatus (DevStatus (..), DevStatusEvent (..), DevStatusReporter (..), GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus (CompilationStatus (..), DatabaseStatus (..), DevStatus (..), DevStatusEvent (..), DevStatusReporter (..))
 import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
@@ -74,7 +74,7 @@ dev = withArguments devArgsParser $ \args -> do
         -- rest of the run config follows the latest compile.
         let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
         projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-        liftIO $ devStatusReporter.recordEvent $ DevUrlsUpdated $ DevStatus.makeDevUrls projectRunConfig
+        liftIO $ devStatusReporter.recordEvent $ DevUrlsUpdated projectRunConfig.clientUrl projectRunConfig.serverUrl
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
@@ -128,12 +128,15 @@ dev = withArguments devArgsParser $ \args -> do
             reportWarningsThenErrors console.reporter (warnings, errors)
             console.writeRawOutput Stdout "\n"
 
-        extractDiagnostics devStatus = case devStatus.generatedApp of
+        extractDiagnostics devStatus = case devStatus.compilation of
           Compiling -> ([], [])
-          UpToDate _ compileWarnings ->
-            (compileWarnings ++ maybe [] dbMigrationWarnings devStatus.database, [])
+          UpToDate compileWarnings ->
+            (compileWarnings ++ dbWarnings devStatus.database, [])
           CompilationFailed compileWarnings compileErrors ->
             (compileWarnings, compileErrors)
+
+        dbWarnings DatabasePending = []
+        dbWarnings (DatabaseChecked dbStatus) = dbMigrationWarnings dbStatus
 
 keepAppInSyncWithProject ::
   Console ->
@@ -167,7 +170,7 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter initial
         Right appSpec -> do
           dbMigrationStatus <- liftIO $ checkDbMigrationStatus console.writeRawOutput appSpec outDir
           projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-          liftIO $ devStatusReporter.recordEvent $ DevUrlsUpdated $ DevStatus.makeDevUrls projectRunConfig
+          liftIO $ devStatusReporter.recordEvent $ DevUrlsUpdated projectRunConfig.clientUrl projectRunConfig.serverUrl
           let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
               compileChanges =
                 ServerGenerator.Start.CompileChanges
