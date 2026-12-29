@@ -1,0 +1,243 @@
+---
+title: "Wasp 2026 Year in Review: All-in on TypeScript and going agent-first. Next stop: 1.0!"
+authors: [matijasos]
+image: /img/blog/2026-12-30-wasp-2026-year-in-review/banner.webp
+tags: [wasp, year-review, launch-week]
+description: "Wasp in 2026: we replaced our custom language with TypeScript, shipped 7 releases from v0.21 to v0.27, started building Wasp for agents and set a date for Wasp 1.0."
+---
+
+import { ImgWithCaption } from './components/ImgWithCaption'
+
+2026 was the year in which Wasp changed the most since we started it five years ago.
+
+We entered the year with our own custom language and tooling, and came out as **a TypeScript-first framework**. We kept everything you love about Wasp - full-stack, deployable anywhere, and a central Spec file(s) that makes it easy to understand what your app does, for you and your agents.
+
+The other big change was in how developers use Wasp today. With LLMs advancing, more and more developers now run Wasp through their AI harness, writing their code with an agent in the loop. We recognized this firsthand and started building for that on purpose.
+
+We shipped 7 new releases, merged over 1,000 pull requests, got a new look, and [announced a concrete plan for Wasp 1.0](/blog/2026/10/20/wasp-1-0-is-coming).
+
+Here’s how it all went down.
+
+{/* truncate */}
+
+## 2026 in numbers
+
+It’s always interesting to take a step back and look at what we accomplished over the year! Here’s what the numbers say:
+
+- 📦 **7 releases** (v0.21 → v0.27)
+- 🦋 **1 launch week** ([Launch Week #12, "MeTSamorphosis"](/blog/2026/06/05/wasp-launch-week-12-ts-spec)) + the [1.0 announcement](/blog/2026/10/20/wasp-1-0-is-coming)
+- 🔀 **1,038 pull requests merged** (>2x from 2025)
+- ✅ **393 issues closed**
+- 🌱 **17 first-time contributors**
+- ⭐ **35,000+ GitHub stars** across [Wasp](https://github.com/wasp-lang/wasp) and [Open SaaS](https://github.com/wasp-lang/open-saas) (+4,899 this year)
+- ✍️ **29 blog posts**
+- 🐝 **9 people** working on Wasp full-time (welcome Vibor!)
+
+Looking at this, it seems that we have all become 2x engineers (not bad)!
+
+As a team, we’re very interested in using AI to do more quality work faster and constantly experiment with different approaches. There’s no “one easy trick” that changes everything, and there are ups and downs, but we believe it’s an effort that is worth it.
+
+## Did we deliver on our 2026 promises?
+
+Since this is the second time I’m writing our yearly review, now I get the honor of reflecting on [what we said our goals were](/blog/2025/12/30/wasp-2025-year-in-review#whats-coming-next) for this year. So here it comes, no two ways about it:
+
+| Said (Dec 2025) | Did (Dec 2026) | Status |
+| --- | --- | --- |
+| Laser focus on 1.0 | 1.0 announced, ETA spring 2027; public API cleanup + API Reference, dependency updates, full-stack modules RFC and prototype | 🔄 |
+| TypeScript config becomes the default | DSL removed; TS Spec in 0.24 | ✅ |
+| Doubling down on AI | 0.26 parallel worktrees, MCP support (experimental), better docs | ✅ |
+| DX audit + polish | Happy Path epic (~200 issues), `wasp show`, `wasp dev` and Wasp DevTools in 0.27 | 🔄 |
+| More user-facing features | Prerendering, Resend, Render deploy guide, MCP support | ✅ |
+| Full-stack modules (experimental) | Moved into 1.0 scope | 🔄 |
+
+Verdict: not bad, but there is also more work to be done (I’m Eastern European, after all). I feel that, as a team, we stayed focused on the important things (1.0 work and AI workflow support), but many features proved more complex than we expected (what a surprise in software engineering).
+
+In some cases, we also decided to skip the “mid” solution and go straight for the “ultimate” one, which then shifts the initial timeline but also shortens it in the long run.
+
+## What we shipped
+
+One big difference from the previous years is that we held only one Launch Week in 2026 - [one that introduced the migration from Wasp’s custom DSL to TypeScript](/blog/2026/06/05/wasp-launch-week-12-ts-spec).
+
+It was a big rock we wanted to get out to you as soon as possible, so we put all our efforts into it. Everything else, we shipped in the rolling-release style as it was ready. But, expect more launches in 2027!
+
+Here’s the overview:
+
+- [**Launch Week #12**](/blog/2026/06/05/wasp-launch-week-12-ts-spec) (June) - "MeTSamorphosis": [TS Spec](/blog/2026/06/15/wasp-typescript-spec), [prerendering](/blog/2026/05/25/wasp-static-prerendering), [the rebrand](/blog/2026/07/13/why-design-matters-for-a-web-framework) and Community Day
+- [**Wasp 0.26**](/blog/2026/10/23/wasp-0-26-changelog) (October) - [parallel worktrees](/blog/2026/10/27/wasp-agent-friendly), built for working with agents
+- [**Wasp 1.0 is coming**](/blog/2026/10/20/wasp-1-0-is-coming) (October) - our [roadmap](https://github.com/orgs/wasp-lang/projects/5) and an ETA for 1.0
+- [**Wasp 0.27**](/blog/2026/12/23/wasp-0-27-changelog) (December) - MCP support, `wasp dev` and Wasp DevTools
+
+We shipped features across the core developer experience and the 1.0 roadmap, but also focused on making sure Wasp plays nicely with your AI development workflow.
+
+Let’s dive right into it.
+
+### The big one: goodbye DSL, hello TS Spec
+
+<ImgWithCaption
+    alt="main.wasp → main.wasp.ts"
+    source="img/blog/2026-12-30-wasp-2026-year-in-review/dsl-to-ts-spec.webp"
+    caption="main.wasp → main.wasp.ts"
+/>
+
+For five years, you defined a Wasp app in its own language, the Wasp DSL. It gave you one central place to describe your whole app, but it also meant our own compiler and our own editor tooling, along with a new thing to learn (that was the least problematic part, though).
+
+In May, we [wrote about why inventing a new language was a mistake](/blog/2026/05/13/new-language-for-web-dev-was-a-mistake). It hit #1 on r/programming and started a long (and surprisingly friendly!) discussion.
+
+In June, [Wasp 0.24 replaced the DSL with TS Spec](/blog/2026/06/15/wasp-typescript-spec). You still describe your whole app in one place, `main.wasp.ts`, but now it's just TypeScript, so it comes with all the goodies: split it into files, write your own helpers, use loops and third-party libraries, and get full editor support for free. See the [TS Spec docs](/docs/features/spec) for how it works.
+
+### Wasp and agents
+
+<ImgWithCaption
+    alt="Wasp, built for agents: the ones that build your app, and the ones that use it"
+    source="img/blog/2026-12-30-wasp-2026-year-in-review/wasp-and-agents.webp"
+    caption="Wasp, built for agents: the ones that build your app, and the ones that use it"
+/>
+
+More and more of you build with a coding agent in the loop, so this year we started building Wasp for agents on purpose. Both for the agents that **build** your app, and for the ones that **use** it.
+
+- [**Parallel worktrees**](/blog/2026/10/27/wasp-agent-friendly) (0.26) - every git worktree gets its own ports and dev database. Run several agents on the same app at once, each with its own running copy. ([docs](/docs/advanced/git-worktrees))
+- [**MCP support**](/blog/2026/12/23/wasp-0-27-changelog) (0.27, experimental) - your users can connect Claude, ChatGPT or Cursor to their account in your app. You pick which queries and actions agents can use, and Wasp runs the MCP server, OAuth, scopes and approvals. ([docs](/docs/advanced/mcp))
+- [**Works without an interactive terminal**](/blog/2026/12/23/wasp-0-27-changelog) (0.27) - when an agent or a script runs a Wasp command that needs an answer, it fails with the command's `--help` text instead of crashing.
+
+### Integrations & ecosystem - Resend, Render, Vercel
+
+<ImgWithCaption
+    alt="New in 2026: Resend, Render and Vercel"
+    source="img/blog/2026-12-30-wasp-2026-year-in-review/integrations.webp"
+    caption="New in 2026: Resend, Render and Vercel"
+/>
+
+- [**Resend**](/blog/2026/08/03/wasp-resend-email-provider) (0.25) - a first-class email provider for auth emails and everything else your app sends
+- [**Render deploy guide**](/docs/guides/deployment/cloud-providers/render) - define the server, client and database in a Blueprint, then push to redeploy
+- [**Vercel deploy guide**](/docs/guides/deployment/cloud-providers/vercel) - the server as a Vercel Function and the client as a static site, an easy way to host your app for free if it doesn’t need more advanced features like async jobs or WebSockets
+
+### Open SaaS - growing fast and about to become AI-native
+
+<ImgWithCaption
+    alt="Open SaaS, the free SaaS template with superpowers"
+    source="img/blog/2026-12-30-wasp-2026-year-in-review/open-saas.webp"
+    caption="Open SaaS, the free SaaS template with superpowers"
+/>
+
+[Open SaaS](https://opensaas.sh), our free, open-source SaaS starter, had another great year. Many predicted AI would make boilerplates obsolete, but [we saw the opposite](/blog/2026/04/23/14k-stars-open-saas-ai-era): developers use them as a solid base for their agents to build on.
+
+- [**16,600+ GitHub stars**](https://github.com/wasp-lang/open-saas) - up from 13,000 at the end of 2025
+- **Paddle payments** - a fourth payment provider, next to Stripe, Lemon Squeezy and Polar
+- **Always on the latest Wasp** - a template release for every Wasp version from 0.21 to 0.27, including the move to TS Spec
+- **Easier to find** - a prerendered landing page, plus `llms.txt` and structured data, so both search engines and AI assistants can read your site
+- **Sturdier payments** - webhook deduplication, and subscription state synced straight from the payment provider
+- **Ready for your agent** - `AGENTS.md` and agent skills, so your coding agent knows how to work with the template
+
+In 2027, we want to make Open SaaS the best way to build a SaaS with an agent.
+
+### A new look
+
+<ImgWithCaption
+    alt="From a wooden stick (2018) to =} (2026)"
+    source="img/blog/2026-12-30-wasp-2026-year-in-review/logo-progression.webp"
+    caption="From a wooden stick (2018) to =} (2026)"
+/>
+
+We [rebranded Wasp in-house](/blog/2026/07/13/why-design-matters-for-a-web-framework) and shipped the new look in Launch Week #12: blueprints, monospace type, three colors and only sharp corners.
+
+<ImgWithCaption
+    alt="The new wasp.sh"
+    source="img/blog/2026-12-30-wasp-2026-year-in-review/new-wasp-sh.webp"
+    caption="The new wasp.sh"
+/>
+
+It's now everywhere you meet Wasp: the website, the docs, Wasp Studio and the starter templates, which 0.27 redesigned with a built-in tutorial. And we're not done: a deeper redesign of [wasp.sh](/) lands early in 2027.
+
+### Core & developer experience
+
+<ImgWithCaption
+    alt="Wasp DevTools: Wasp Studio opened inside a to-do app (based on Vite devtools!)"
+    source="img/blog/2026-12-30-wasp-2026-year-in-review/wasp-devtools.webp"
+    caption="Wasp DevTools: Wasp Studio opened inside a to-do app (based on Vite devtools!)"
+/>
+
+- **Wasp on npm** - install Wasp like any other JS tool, with `npm i -g @wasp/cli`. In 0.27 our packages moved to their new home, `@wasp/cli` and `@wasp/spec`.
+- [**One `wasp dev`**](/blog/2026/12/23/wasp-0-27-changelog) (0.27) - one command starts your app and its dev database, and stops both when you're done. It replaces `wasp start`.
+- [**Wasp DevTools**](/blog/2026/12/23/wasp-0-27-changelog) (0.27) - open Wasp Studio and Prisma Studio right inside your running app. ([docs](/docs/advanced/client-customization/custom-vite-config#vite-devtools))
+- [**Static prerendering**](/blog/2026/05/25/wasp-static-prerendering) (0.23) - add `prerender: true` to a route and get real HTML for search engines and AI crawlers. ([docs](/docs/advanced/prerendering))
+- [**Better errors**](/blog/2026/12/23/wasp-0-27-changelog) (0.27) - one `HttpError` shared by the client and the server, and `onError` hooks to send errors to Sentry or any other tracker
+- [**Smaller Docker images**](/blog/2026/12/23/wasp-0-27-changelog) (0.27) - the server image is now about half the size
+- [**Security**](/blog/2026/12/17/auth-security-incident) - we fixed two vulnerabilities, backported the fix to 8 release lines, and published a full incident report
+
+## What we published
+
+We published 29 posts on our blog this year. Here are the ones that resonated with you the most:
+
+**Most popular deep-dives:**
+
+- [**5 Years and $5M Later: Inventing a New Programming Language for Web Development Was a Mistake**](/blog/2026/05/13/new-language-for-web-dev-was-a-mistake) - why we built our own language, and why we dropped it. #1 on r/programming.
+- [**Understanding your code matters more than ever**](/blog/2026/12/03/should-you-read-ai-code) - you can hand the writing of code to AI, but not the understanding. This one sparked a lot of discussion on Hacker News and Reddit.
+- [**Web Frameworks 2026: Year in Review**](/blog/2026/12/11/web-frameworks-2026-year-in-review) - how agentic coding changed web frameworks this year, and why they matter more than ever.
+- [**JavaScript still can't ship a full-stack module**](/blog/2026/06/22/javascript-still-cant-ship-a-full-stack-module) - what Rails and Laravel get right, and what JS is still missing.
+- [**Agentic coding before LLMs**](/blog/2026/12/08/agentic-coding-before-llms) - lessons from going through the "agentic" shift years before LLMs could code.
+
+**Most popular tutorials:**
+
+- [**MCP vs API vs CLI: How Should AI Agents Connect to Your App?**](/blog/2026/11/03/mcp-vs-api-vs-cli-connect-ai-agents-to-your-app) - when each one wins, and how to build all three. It led straight to MCP support in Wasp 0.27.
+- [**Claude Code for Fullstack Development: The 3 Things You Actually Need**](/blog/2026/01/29/claude-code-fullstack-development-essentials) - skip the long list of skills and plugins, these three are what make the difference.
+- [**Roll your own file-based router in under 50 lines of code**](/blog/2026/07/01/roll-your-own-file-based-router) - what you can build now that the Wasp spec is just TypeScript.
+
+**Stories from the community:** [Made with Wasp, Vol. 2](/blog/2026/06/17/made-with-wasp-vol-2) (four paid SaaS apps, from video editing to daycare lesson planning) and [Hireveld](/blog/2026/03/29/hireveld-from-10-stacks-to-production-with-wasp) (a job board that went to production after 10 other stacks didn't work out).
+
+## What we learned
+
+While it’s natural to just keep pushing forward, feature by feature and release by release, it’s easy to lose track of the big picture in the midst of it. This is why I wanted to take a moment to zoom out and share what we see changed (or didn’t) in 2026, both with Wasp and in the industry.
+
+### Agents took charge of the dev cycle, and it’s a good thing
+
+While 2025 was the year of agents writing the code, 2026 was the year when they took over the tooling, too. And I don’t mean that in the sense of “Skynet now controls our systems”, but rather as “I don’t have to wrestle with my CLI and dev setup anymore.” I personally saw it as one of the biggest unlocks in my work.
+
+Working on multiple features at once (via worktrees), an agent-friendly CLI that recognizes interactive vs. non-interactive mode, and good docs for agents (e.g., llms.txt) were the key prerequisites here, and I believe they will become table stakes for any dev tool going forward.
+
+My personal favorite: doing it all in tmux so the content of every pane is programmatically accessible to an agent. Then I can just say stuff like “Dev server crashed. Look at the error log in the pane on the right and fix it”. Feels magical.
+
+### SaaS is here to stay. But agents are now using it, too
+
+I feel that the whole prophecy of SaaS-pocalypse is winding down, but I’m not sure how far the word has gone (outside of my bubble), so I’ll share my two cents on the topic.
+
+I think 2026 has made it clear that our future won’t be all terminal and chat interfaces. While I find the terminal extremely cool and love the revival it is seeing, building a web (or desktop/mobile) app still gives you the ultimate flexibility and distribution. We can see that confirmed in the [unprecedented growth frameworks saw](/blog/2026/12/11/web-frameworks-2026-year-in-review#was-2026-a-quiet-year-for-web-frameworks) this year.
+
+On the other hand, web apps are now increasingly expected to be accessible by agents. We did our research on the best tool for the job ([when to use MCP vs CLI vs API](/blog/2026/11/03/mcp-vs-api-vs-cli-connect-ai-agents-to-your-app)) and believe that every SaaS in the future will come with built-in agent support. We made that easy in Wasp.
+
+### Caring about your code and tools is still cool
+
+While it’s popular to announce the end of coding and “nobody cares about frameworks and languages anymore” on social media, the numbers (and simply talking to real people) show a different picture.
+
+I’d summarize it like this: **those who cared about their tools before AI now care even more (since there are more options + more footguns). Those who didn’t (or couldn’t) care before follow their agent’s lead.**
+
+As our Vinny analyzed in the “[Web Frameworks 2026: Year in Review](/blog/2026/12/11/web-frameworks-2026-year-in-review)” post, the scene is far from settled: new frameworks and languages keep emerging, and the existing ones keep innovating, too.
+
+Developers themselves feel that coding is far from “solved” and see the code as the primary surface and control plane of their products - my recent blog post on the topic, “[Understanding your code matters more than ever](/blog/2026/12/03/should-you-read-ai-code)”, went trending on [several](https://www.reddit.com/r/theprimeagen/comments/1yn45ys/understanding_your_code_matters_more_than_ever/) [subreddits](https://www.reddit.com/r/softwarearchitecture/comments/1yhlzzm/understanding_your_codebase_matters_more_than_ever/) with a lot of insightful comments about both good and bad sides of using AI.
+
+## The team
+
+<ImgWithCaption
+    alt="This year we assembled in Istria for our retreat! Couldn’t really swim, but it was nice to look at the sea (when it wasn’t raining - thanks, November)."
+    source="img/blog/2026-12-30-wasp-2026-year-in-review/team-retreat-istria.webp"
+    caption="This year we assembled in Istria for our retreat! Couldn’t really swim, but it was nice to look at the sea (when it wasn’t raining - thanks, November)."
+/>
+
+Our team and community are what make this whole journey at least 10x more enjoyable for me. Building a shared vision and then executing towards it is incredibly fun, rewarding and keeps us pushing forward.
+
+Our best work is still ahead of us ([1.0](/blog/2026/10/20/wasp-1-0-is-coming), introducing [Full-Stack Modules](/blog/2026/06/22/javascript-still-cant-ship-a-full-stack-module), and more), but every day we feel we’re getting closer to it, and that makes us more excited than ever. We are very grateful to be where we are today and also thankful for all the trust and support our users put in us.
+
+This year, we also welcomed Vibor (intro blog post TBA) to take the reins of the growth and community fronts at Wasp. As important as it is to develop a framework, it is equally important to communicate it to people and explain why it is worth their time and focus. Vibor already took our comms game to a whole new level, and we’re super happy to have him on board!
+
+## What’s coming next
+
+I’m aware I sound like a broken record by now, but I’ll say it once again - 1.0 in spring 2027! We have a clear road ahead of us, and we’re driving as fast as possible towards the goal line. We see it as an important milestone that will make the big vision behind Wasp more tangible and also change the overall perception of Wasp as a framework.
+
+While bringing the core features such as Authentication and Deployment to the production-ready level, we also keep innovating. Full-Stack Modules, a modular database layer, and RBAC are a few examples, along with making Wasp an AI-native framework, which we identified as one of the key features for the future.
+
+## Thank you!
+
+None of this would have been possible without you, our community. Thank you for building with Wasp, for every bug report, feature idea, and question on Discord, and for sticking with us through a year in which we changed how you define your whole app. Seeing what you build (with one or one hundred agents in the loop) is what keeps us going.
+
+As always, we’d more than love to hear from you. Any ideas, comments or suggestions - we want to hear it. We’re on [Discord](https://discord.gg/rzdnErX) and [X](https://x.com/wasp_sh) - come find us!
+
+See you in 2027, the year of Wasp 1.0! 🐝
