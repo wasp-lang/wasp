@@ -23,8 +23,7 @@ import ShellCommands
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.DevStatus (CompilationStatus (..), DevStatus (..))
-import Wasp.Cli.DevStatus.Internal (makeInitialDevStatus)
+import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DevStatus (..), ServerDevStatus (..), ServerState (..))
 import Wasp.Version (waspVersion)
 import WaspDevHelpers
   ( TestPorts (..),
@@ -107,7 +106,15 @@ waspShowTest =
     writeStaleDevStatusFile =
       "mkdir -p .wasp"
         ~&& ( "printf %s '"
-                ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {compilation = UpToDate []})
+                ++ BLC.unpack
+                  ( Aeson.encode
+                      DevStatus
+                        { pid = 999999999,
+                          compilation = UpToDate [],
+                          client = ClientStatus Nothing,
+                          server = ServerDevStatus {url = Nothing, state = Updating, upToDate = False}
+                        }
+                  )
                 ++ "' > .wasp/dev-status.json"
             )
 
