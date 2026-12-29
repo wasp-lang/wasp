@@ -215,6 +215,8 @@ const config: Config = {
     metadata: [
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:site_name", content: "Wasp" },
+      // The default. Blog posts set their own type ("article").
+      { property: "og:type", content: "website" },
     ],
   } as Preset.ThemeConfig,
   presets: [
