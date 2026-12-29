@@ -5,12 +5,14 @@ module Wasp.Cli.Command.Show.Status
 where
 
 import Control.Monad.Except (throwError)
+import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (ToJSON (..), Value, object, (.=))
 import Data.Aeson.Types (Pair)
 import Data.List (intercalate)
 import Data.Maybe (catMaybes)
 import System.Exit (ExitCode (..))
-import Wasp.Cli.Command (Command, CommandError (..))
+import Wasp.Cli.Command (Command, CommandError (..), require)
+import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
 import Wasp.Cli.DevStatus (DevStatus (..), DevUrls (..), GeneratedAppStatus (..), isServerUpToDate)
 import Wasp.Cli.DevStatus qualified as DevStatus
@@ -28,8 +30,10 @@ statusShowSubcommand =
     }
 
 getDevStatus :: Command DevStatus
-getDevStatus =
-  DevStatus.readDevStatus >>= maybe (throwError noDevSessionError) return
+getDevStatus = do
+  InWaspProject waspProjectDir <- require
+  liftIO (DevStatus.readDevStatus waspProjectDir)
+    >>= maybe (throwError noDevSessionError) return
   where
     noDevSessionError = CommandError "No dev session running" "`wasp dev` is not running for this project."
 
