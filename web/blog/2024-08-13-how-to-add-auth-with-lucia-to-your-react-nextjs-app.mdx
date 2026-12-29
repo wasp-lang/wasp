@@ -10,6 +10,7 @@ import Link from '@docusaurus/Link';
 import Trackable from '@site/src/components/Trackable';
 
 import { ImgWithCaption } from './components/ImgWithCaption';
+import { VideoWithCaption } from './components/VideoWithCaption';
 
 <ImgWithCaption alt="How to Add Auth to Your App" source="/img/blog/2024-08-13-how-to-add-auth-with-lucia-to-your-react-nextjs-app/lucia-auth-banner.png" />
 
@@ -546,7 +547,7 @@ Now let’s imagine we want to add email and password authentication — with al
 
 With Wasp, all we have to do is add a few lines to your main.wasp file, so, simply updating your Wasp configuration to include email/password authentication makes it work straight out of the box!
 
-![https://wasp.sh/img/blog/2023-04-12-auth-ui/auth-demo-compiler.gif](https://wasp.sh/img/blog/2023-04-12-auth-ui/auth-demo-compiler.gif)
+<VideoWithCaption alt="Screen recording of the Auth UI: a new auth provider in the Wasp file adds a button to the login form." source="img/blog/2023-04-12-auth-ui/auth-demo-compiler.mp4" loop />
 
 Wasp will handle the rest, also updating UI components and ensuring a smooth and secure authentication flow.
 
