@@ -7,6 +7,7 @@ description: "Build a real-time voting app with WebSockets, React and TypeScript
 ---
 
 import { ImgWithCaption } from './components/ImgWithCaption';
+import { VideoWithCaption } from './components/VideoWithCaption';
 import Trackable from '@site/src/components/Trackable';
 
 ## TL;DR
@@ -469,7 +470,7 @@ If we did that correctly, we should be seeing our finished, working, REAL TIME a
 
 It looks and works great if you open it up in two or three browser tabs. Check it out:
 
-<ImgWithCaption alt="Animated demo of two browser windows showing the same lunch poll, where a vote in one window updates the other instantly." source="img/blog/2023-08-09-build-real-time-voting-app-websockets-react-typescript/Untitled.gif" width="550px" />
+<VideoWithCaption alt="Animated demo of two browser windows showing the same lunch poll, where a vote in one window updates the other instantly." source="img/blog/2023-08-09-build-real-time-voting-app-websockets-react-typescript/voting-app-demo.mp4" width="550px" loop />
 
 Nice!
 
@@ -788,7 +789,7 @@ Here’s just one example, but it should work for them all:
 
 Now if you open up a new private/incognito tab, register a new user, and login, you’ll see a fully working, real-time voting app. The best part is, in comparison to the previous approach, we can log out and back in, and our voting data persists, which is exactly what we’d expect from a production grade app. 🎩
 
-<ImgWithCaption alt="Animated demo of the Wasp voting app in a private window and a normal window, with votes from two users appearing in both." source="img/blog/2023-08-09-build-real-time-voting-app-websockets-react-typescript/Untitled-1.gif" width="550px" />
+<VideoWithCaption alt="Animated demo of the Wasp voting app in a private window and a normal window, with votes from two users appearing in both." source="img/blog/2023-08-09-build-real-time-voting-app-websockets-react-typescript/wasp-voting-app-demo.mp4" width="550px" loop />
 
 Awesome… 😏
 
