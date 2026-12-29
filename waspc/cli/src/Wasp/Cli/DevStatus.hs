@@ -1,12 +1,14 @@
+{-# LANGUAGE DuplicateRecordFields #-}
+
 module Wasp.Cli.DevStatus
   ( DevStatus (..),
+    CompilationStatus (..),
+    ClientStatus (..),
+    ServerDevStatus (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
-    GeneratedAppStatus (..),
-    DevUrls (..),
     withDevStatusReporting,
     readDevStatus,
-    makeDevUrls,
   )
 where
 
