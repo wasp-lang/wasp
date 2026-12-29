@@ -15,6 +15,7 @@ import Wasp.Cli.DevStatus
     CompilationStatus (..),
     DevStatus (..),
     DevStatusEvent (..),
+    DevStatusReadError (..),
     DevStatusReporter (..),
     ServerDevStatus (..),
     readDevStatus,
@@ -141,7 +142,7 @@ spec_DevStatus = do
     it "ignores a leftover status file when no lock is held" $
       withTempDir $ \waspProjectDir -> do
         writeStatusFile waspProjectDir initialDevStatus
-        readDevStatus waspProjectDir `shouldReturn` Nothing
+        readDevStatus waspProjectDir `shouldReturn` Left DevSessionNotRunning
 
     it "updates URLs and compilation status via recordEvent" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
