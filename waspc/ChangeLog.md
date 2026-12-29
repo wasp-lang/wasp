@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 🐞 Bug fixes
+
+- `wasp dev` now works when multiple routes with `lazy: false` use the same page (by @Burry071). ([#5807](https://github.com/wasp-lang/wasp/pull/5807))
+
 ## 0.27.0
 
 ### ⚠️ Breaking Changes
