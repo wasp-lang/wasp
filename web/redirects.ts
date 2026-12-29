@@ -1,4 +1,4 @@
-import { docsReorganizationRedirectPaths } from "./docs-reorganization-redirects";
+import { docsRedirects } from "./docs-redirects";
 import imageRedirects from "./image-redirects.json";
 import type { RedirectRule } from "./src/plugins/cloudflare-redirects";
 import docsVersions from "./versions.json";
@@ -19,9 +19,8 @@ export function getRedirects({
   // TODO: Also redirect the `.md` versions of these pages.
   // https://github.com/wasp-lang/wasp/issues/4842
   const redirects: RedirectRule[] = [
-    ...legacyDocsRedirects,
-    ...docsReorganizationRedirects,
-    ...imageReorganizationRedirects,
+    ...movedImageRedirects,
+    ...toPermanentRedirects(docsRedirects),
     ...legacyWildcardRedirects,
   ];
 
@@ -34,58 +33,15 @@ export function getRedirects({
   return redirects;
 }
 
-// prettier-ignore
-const legacyDocsRedirects: RedirectRule[] = [
-  permanent("/docs/advanced/deployment/overview",       "/docs/deployment/overview"),
-  permanent("/docs/context7.json",                      "/docs/context7/wasp_sh/context7.json"),
-  permanent("/docs/data-model/backends",                "/docs/features/data/databases"),
-  permanent("/docs/data-model/crud",                    "/docs/guides/legacy/crud"),
-  permanent("/docs/deploying",                          "/docs/deployment/overview"),
-  permanent("/docs/deployment/deployment-methods/cli",  "/docs/deployment/methods/wasp-deploy/overview"),
-  permanent("/docs/deployment/deployment-methods/paas", "/docs/deployment/methods/cloud-providers"),
-  permanent("/docs/editor-setup",                       "/docs/features/spec"),
-  permanent("/docs/features/data/crud",                 "/docs/guides/legacy/crud"),
-  // TODO: Generate the `.md` redirects for all pages instead (https://github.com/wasp-lang/wasp/issues/4842).
-  permanent("/docs/features/data/crud.md",              "/docs/guides/legacy/crud.md"),
-  permanent("/docs/general/language",                   "/docs/guides/legacy/wasp-dsl"),
-  permanent("/docs/general/typescript",                 "/docs/features/spec"),
-  permanent("/docs/general/wasp-ts-config",             "/docs/guides/legacy/wasp-ts-config"),
-  permanent("/docs/guides/auth-ui",                     "/docs/features/auth/ui"),
-  permanent("/docs/guides/crud",                        "/docs/guides/legacy/crud"),
-  permanent("/docs/guides/debugging/db-studio-fly-io",  "/docs/guides/deployment/database/connect-to-production#flyio"),
-  permanent("/docs/guides/email-auth",                  "/docs/features/auth/email/overview"),
-  permanent("/docs/guides/middleware-customization",    "/docs/advanced/server-customization/middleware"),
-  permanent("/docs/guides/testing",                     "/docs/advanced/testing"),
-  permanent("/docs/guides/username-password",           "/docs/features/auth/username-and-pass/overview"),
-  permanent("/docs/guides/websockets",                  "/docs/features/websockets"),
-  permanent("/docs/integrations/css-frameworks",        "/docs/project/css-frameworks"),
-  permanent("/docs/integrations/github",                "/docs/features/auth/social-auth/github"),
-  permanent("/docs/integrations/google",                "/docs/features/auth/social-auth/google"),
-  permanent("/docs/project/css-frameworks",             "/docs/guides/libraries/tailwind"),
-  permanent("/docs/tutorials/todo-app",                 "/docs/tutorial/create"),
-];
-
-const docsReorganizationRedirects: RedirectRule[] =
-  docsReorganizationRedirectPaths.map(({ from, to }) => permanent(from, to));
-
-// Redirects for the reorganization of `static/img` into `blog/`, `docs/`,
-// `resources/` and `site/` folders. They keep external links to the old image
-// URLs working (social cards, newsletters, other sites).
+// Redirects for images that moved to another folder of `static/img` or that we
+// converted to WebP. They keep external links to the old image URLs working
+// (social cards, newsletters, other sites). The `/assets/images/` URLs contain a
+// hash of the file, so they also change when we compress an image.
 // TODO: Consider removing these once traffic to the old URLs dies down.
-const imageReorganizationRedirects: RedirectRule[] = imageRedirects.map(
-  ({ from, to }) => permanent(from, to),
-);
+const movedImageRedirects = toPermanentRedirects(imageRedirects);
 
 // prettier-ignore
 const legacyWildcardRedirects: RedirectRule[] = [
-  // The Wasp Spec package moved from the `@wasp.sh` npm scope to `@wasp`, which
-  // also moved its API reference.
-  permanent("/docs/api/@wasp.sh/spec",   "/docs/api/@wasp/spec"),
-  permanent("/docs/api/@wasp.sh/spec/*", "/docs/api/@wasp/spec/:splat"),
-  // The API reference moved from a page per member (e.g.
-  // `/docs/api/@wasp/spec/interfaces/Server`) to a page per module.
-  permanent("/docs/api/@wasp/spec/*",    "/docs/api/@wasp/spec"),
-
   // Migration guides
   // We migrated from /docs/{version}/migration-guides/migrate-from-{version}-to-{version}
   // to /docs/{version}/migration-guide, so we want to redirect links going to the old
@@ -118,6 +74,12 @@ const legacyWildcardRedirects: RedirectRule[] = [
   permanent("/docs/0.19.0/*", "/docs/0.19/:splat"),
   permanent("/docs/0.20.0/*", "/docs/0.20/:splat"),
 ];
+
+function toPermanentRedirects(
+  redirects: { from: string; to: string }[],
+): RedirectRule[] {
+  return redirects.map(({ from, to }) => permanent(from, to));
+}
 
 /** Builds a permanent redirect rule (301). */
 function permanent(from: string, to: string): RedirectRule {

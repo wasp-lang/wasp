@@ -49,7 +49,6 @@ const VibeCoding = () => {
           name="description"
           content="Wasp keeps your AI coding agents on track and handles complex features, so pros and first-time builders can vibe code real full-stack apps."
         />
-        <meta property="og:type" content="website" />
         <meta property="og:url" content="https://wasp.sh/vibe-coding" />
         <meta
           property="og:title"

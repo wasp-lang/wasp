@@ -21,7 +21,7 @@
   <div align=center>
     <a href="https://discord.gg/rzdnErX">Discord</a>
     |
-    <a href="https://x.com/WaspLang">Twitter</a>
+    <a href="https://x.com/wasp_sh">Twitter</a>
     |
     <a href="https://www.youtube.com/@wasplang">Youtube</a>
   </div>
