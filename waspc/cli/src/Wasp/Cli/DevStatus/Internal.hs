@@ -1,6 +1,6 @@
 module Wasp.Cli.DevStatus.Internal
   ( DevStatus (..),
-    GeneratedAppStatus (..),
+    CompilationStatus (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
     withDevStatusReporting,
@@ -17,11 +17,11 @@ import Wasp.Project.Common (CompileError, CompileWarning)
 
 -- | State of a running `wasp dev` session.
 newtype DevStatus = DevStatus
-  { generatedApp :: GeneratedAppStatus
+  { compilation :: CompilationStatus
   }
   deriving (Show, Eq)
 
-data GeneratedAppStatus
+data CompilationStatus
   = Compiling
   | UpToDate [CompileWarning]
   | CompilationFailed [CompileWarning] [CompileError]
@@ -51,17 +51,17 @@ withDevStatusReporting action = do
 makeInitialDevStatus :: DevStatus
 makeInitialDevStatus =
   DevStatus
-    { generatedApp = Compiling
+    { compilation = Compiling
     }
 
 applyEvent :: DevStatusEvent -> Claimable DevStatus -> Claimable DevStatus
 applyEvent = \case
   CompileStarted ->
-    keepClaimState $ \devStatus -> devStatus {generatedApp = Compiling}
+    keepClaimState $ \devStatus -> devStatus {compilation = Compiling}
   CompileSucceeded warnings ->
-    markUnclaimed $ \devStatus -> devStatus {generatedApp = UpToDate warnings}
+    markUnclaimed $ \devStatus -> devStatus {compilation = UpToDate warnings}
   CompileFailed warnings errors ->
-    markUnclaimed $ \devStatus -> devStatus {generatedApp = CompilationFailed warnings errors}
+    markUnclaimed $ \devStatus -> devStatus {compilation = CompilationFailed warnings errors}
   where
     keepClaimState = fmap
     markUnclaimed f = Unclaimed . f . latest

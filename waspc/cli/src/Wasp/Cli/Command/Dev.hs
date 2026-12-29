@@ -22,7 +22,7 @@ import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-import Wasp.Cli.DevStatus (DevStatus (..), DevStatusEvent (..), DevStatusReporter (..), GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus (CompilationStatus (..), DevStatus (..), DevStatusEvent (..), DevStatusReporter (..))
 import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
@@ -128,7 +128,7 @@ dev = withArguments devArgsParser $ \args ->
           reportWarningsThenErrors console.reporter (warnings, errors)
           console.writeRawOutput Stdout "\n"
       where
-        diagnosticsToPrint devStatus = case devStatus.generatedApp of
+        diagnosticsToPrint devStatus = case devStatus.compilation of
           Compiling -> Nothing
           UpToDate [] -> Nothing
           UpToDate warnings -> Just (warnings, [])
