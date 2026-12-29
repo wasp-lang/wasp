@@ -8,6 +8,7 @@ import Data.Time.Clock (UTCTime (..), addUTCTime)
 import Network.URI (parseURI)
 import StrongPath qualified as SP
 import System.Exit (ExitCode (..))
+import System.Process (getCurrentPid)
 import Test.Hspec
 import Wasp.Cli.DevStatus.Internal
   ( CompileVersion (..),
@@ -19,10 +20,10 @@ import Wasp.Cli.DevStatus.Internal
     applyEvent,
     isServerUpToDate,
     makeInitialDevStatus,
+    readDevStatus,
     readDevStatusFile,
-    readDevStatusInDir,
     removeDevStatusFile,
-    withDevStatusReportingInDir,
+    withDevStatusReporting,
     writeDevStatusFile,
   )
 import Wasp.Cli.FileSystem (withTempDir)
@@ -34,6 +35,16 @@ import Wasp.Project.Common (WaspProjectDir)
 
 spec_DevStatus :: Spec
 spec_DevStatus = do
+  initialDevStatus <- runIO $ makeInitialDevStatus . fromIntegral <$> getCurrentPid
+  let devStatusWith generatedApp serverStatus =
+        DevStatus
+          { pid = initialDevStatus.pid,
+            urls = Nothing,
+            generatedApp,
+            server = serverStatus,
+            database = Nothing
+          }
+
   describe "DevStatus JSON roundtrip" $
     mapM_
       ( \serverStatus -> it (show serverStatus) $ do
@@ -86,20 +97,20 @@ spec_DevStatus = do
       applyEvent CompileStarted (Claimed initialDevStatus)
         `shouldBe` Claimed initialDevStatus {generatedApp = Compiling}
 
-  describe "withDevStatusReportingInDir" $ do
+  describe "withDevStatusReporting" $ do
     it "writes the initial dev status file" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ ->
+        withDevStatusReporting projectLock waspProjectDir $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
     it "removes the file once the action finishes" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ -> return ()
+        withDevStatusReporting projectLock waspProjectDir $ \_ -> return ()
         readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
     it "removes the file when the action throws" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        result <- try $ withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ -> error "boom"
+        result <- try $ withDevStatusReporting projectLock waspProjectDir $ \_ -> error "boom"
         case result of
           Left (ErrorCall _) -> return ()
           Right () -> expectationFailure "Expected action to throw"
@@ -109,20 +120,20 @@ spec_DevStatus = do
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
         let staleStatus = (makeInitialDevStatus 999) {generatedApp = UpToDate InitialCompile []}
         writeDevStatusFile waspProjectDir staleStatus
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ ->
+        withDevStatusReporting projectLock waspProjectDir $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
   describe "recordEvent" $ do
     it "doesn't rewrite the file when the status doesn't change" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
           removeDevStatusFile waspProjectDir
           devStatusReporter.recordEvent CompileStarted
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
     it "updates generatedApp and database in one write on RecompileSucceeded" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
           devStatusReporter.recordEvent $ RecompileSucceeded compileTime ["warn 1"] DbUpToDate
           let expectedStatus =
                 initialDevStatus
@@ -134,12 +145,12 @@ spec_DevStatus = do
   describe "claimDevStatus" $ do
     it "returns Nothing before any compile result is recorded" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter ->
+        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter ->
           devStatusReporter.claimDevStatus `shouldReturn` Nothing
 
     it "returns DevStatus once after initial compile, even after non-compile updates" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
           let dbStatus = DbNeedsMigration SchemaChanged
           devStatusReporter.recordEvent $ DbMigrationChecked dbStatus
           devStatusReporter.recordEvent $ InitialCompileSucceeded ["warn 1"]
@@ -154,7 +165,7 @@ spec_DevStatus = do
 
     it "returns failure DevStatus once and keeps it on disk" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
           devStatusReporter.recordEvent $ CompileFailed ["warn 2"] ["err 1"]
           let expectedStatus = initialDevStatus {generatedApp = CompilationFailed ["warn 2"] ["err 1"]}
           devStatusReporter.claimDevStatus `shouldReturn` Just expectedStatus
@@ -163,20 +174,18 @@ spec_DevStatus = do
 
     it "doesn't rewrite dev-status.json when claiming" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
           devStatusReporter.recordEvent $ CompileFailed ["warn 1"] ["err 1"]
           removeDevStatusFile waspProjectDir
           devStatusReporter.claimDevStatus `shouldReturn` Just initialDevStatus {generatedApp = CompilationFailed ["warn 1"] ["err 1"]}
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
-  describe "readDevStatusInDir" $ do
+  describe "readDevStatus" $ do
     it "returns Nothing when no lock is held, even if a stale status file exists" $
       withTempDir $ \waspProjectDir -> do
         writeDevStatusFile waspProjectDir initialDevStatus
-        readDevStatusInDir waspProjectDir `shouldReturn` Nothing
+        readDevStatus waspProjectDir `shouldReturn` Nothing
   where
-    testPid = 42
-    initialDevStatus = makeInitialDevStatus testPid
     devUrls =
       DevUrls
         { client = fromJust $ parseURI "http://localhost:3000",
@@ -184,14 +193,6 @@ spec_DevStatus = do
         }
     compileTime = UTCTime (fromGregorian 2026 1 1) 0
     laterCompileTime = addUTCTime 1 compileTime
-    devStatusWith generatedApp serverStatus =
-      DevStatus
-        { pid = testPid,
-          urls = Nothing,
-          generatedApp,
-          server = serverStatus,
-          database = Nothing
-        }
 
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withLockedWaspProjectDir action =
