@@ -57,7 +57,7 @@ spec_McpValidation = do
 
   it "checks tool names" $ do
     validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just "ListTasks"}]}
-      `shouldHaveErrorContaining` "must start with a lowercase letter"
+      `shouldHaveErrorContaining` "The MCP tool name \"ListTasks\""
     validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just (replicate 65 'a')}]}
       `shouldHaveErrorContaining` "at most 64 characters long"
     validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just "list_tasks"}, tool {AS.McpTool.name = Just "list_tasks"}]}
@@ -87,7 +87,9 @@ spec_McpValidation = do
   it "checks scope names, labels and implies" $ do
     let withScopes scopes = validate defaultSetup {setupScopes = Just scopes}
     withScopes [scope "tasks read" "View"]
-      `shouldHaveErrorContaining` "must be non-empty printable ASCII without spaces, quotes, or backslashes."
+      `shouldHaveErrorContaining` "The MCP scope name \"tasks read\" (`app.mcp.scopes`) must be non-empty printable ASCII without spaces, quotes, or backslashes."
+    withScopes [scope "" "View"]
+      `shouldHaveErrorContaining` "The MCP scope name \"\" (`app.mcp.scopes`) must be non-empty"
     withScopes [scope "tasks:read" "View", scope "tasks:read" "Read"]
       `shouldHaveErrorContaining` "The MCP scope `tasks:read` is declared more than once"
     withScopes [scope "tasks:read" " "]
