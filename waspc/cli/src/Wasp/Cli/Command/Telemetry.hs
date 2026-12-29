@@ -18,7 +18,7 @@ import Wasp.Cli.Command.Telemetry.Common (ensureTelemetryCacheDirExists)
 import Wasp.Cli.Command.Telemetry.Project qualified as TlmProject
 import Wasp.Cli.Command.Telemetry.User qualified as TlmUser
 import Wasp.Message qualified as Msg
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
 import Wasp.Util.TextStyle qualified as TextStyle
 
 isTelemetryDisabled :: IO Bool
@@ -38,7 +38,7 @@ telemetry = do
 
   unless telemetryDisabled $ do
     telemetryCacheDirPath <- liftIO ensureTelemetryCacheDirExists
-    cliSendMessageC $ Msg.Info $ "Telemetry cache directory: " ++ styleLiteral (SP.toFilePath telemetryCacheDirPath)
+    cliSendMessageC $ Msg.Info $ "Telemetry cache directory: " ++ styleUserProvidedValue (SP.toFilePath telemetryCacheDirPath)
 
     maybeProjectHash <- (Just <$> TlmProject.getWaspProjectPathHash) `catchError` const (return Nothing)
     for_ maybeProjectHash $ \projectHash -> do
