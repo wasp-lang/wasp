@@ -154,7 +154,7 @@ validateScopes mcp =
 validateScopeNameFormat :: [String] -> [ValidationError]
 validateScopeNameFormat scopeNames =
   [ GenericValidationError $
-      "The MCP scope name " ++ styleCode name ++ " (" ++ styleCode "app.mcp.scopes" ++ ") must be non-empty printable ASCII without spaces, quotes, or backslashes."
+      "The MCP scope name " ++ styleLiteral (show name) ++ " (" ++ styleCode "app.mcp.scopes" ++ ") must be non-empty printable ASCII without spaces, quotes, or backslashes."
   | name <- scopeNames,
     not (isValidScopeToken name)
   ]
@@ -244,7 +244,7 @@ validateToolNameFormat :: [(AS.Operation.Operation, McpTool)] -> [ValidationErro
 validateToolNameFormat tools =
   [ GenericValidationError $
       "The MCP tool name "
-        ++ styleCode toolName
+        ++ styleLiteral (show toolName)
         ++ " ("
         ++ describeOperation operation
         ++ ") must start with a lowercase letter, contain only lowercase letters, digits, or underscores, and be at most 64 characters long (e.g. "

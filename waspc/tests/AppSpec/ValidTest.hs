@@ -505,13 +505,16 @@ spec_AppSpecValid = do
         validateApis [(AS.Api.GET, "/foo"), (AS.Api.POST, "/foo"), (AS.Api.GET, "/bar")] `shouldBe` []
       it "names a route once, however many times it is declared" $ do
         validateApis [(AS.Api.GET, "/foo"), (AS.Api.GET, "/foo"), (AS.Api.GET, "/foo")]
-          `shouldBe` duplicatesError (styleLiteral "GET /foo")
+          `shouldBe` duplicatesError (styleLiteral "GET \"/foo\"")
       it "names both routes when one of them takes every method" $ do
         validateApis [(AS.Api.POST, "/bar"), (AS.Api.ALL, "/bar")]
-          `shouldBe` duplicatesError (styleLiteral "POST /bar" ++ " and " ++ styleLiteral "ALL /bar")
+          `shouldBe` duplicatesError (styleLiteral "POST \"/bar\"" ++ " and " ++ styleLiteral "ALL \"/bar\"")
       it "separates the groups of duplicates with commas" $ do
         validateApis [(AS.Api.GET, "/foo"), (AS.Api.GET, "/foo"), (AS.Api.POST, "/bar"), (AS.Api.ALL, "/bar")]
-          `shouldBe` duplicatesError (styleLiteral "GET /foo" ++ ", " ++ styleLiteral "POST /bar" ++ " and " ++ styleLiteral "ALL /bar")
+          `shouldBe` duplicatesError (styleLiteral "GET \"/foo\"" ++ ", " ++ styleLiteral "POST \"/bar\"" ++ " and " ++ styleLiteral "ALL \"/bar\"")
+      it "shows a path that is empty" $ do
+        validateApis [(AS.Api.GET, ""), (AS.Api.GET, "")]
+          `shouldBe` duplicatesError (styleLiteral "GET \"\"")
 
     describe "should validate that there's at least one 'route' declaration" $ do
       it "returns no error if there is at least one 'route' declaration" $ do
