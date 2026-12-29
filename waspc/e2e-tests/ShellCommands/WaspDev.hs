@@ -1,4 +1,4 @@
-module WaspDevHelpers
+module ShellCommands.WaspDev
   ( TestPorts (..),
     makeTestPorts,
     runWaspDevAndStopIt,
