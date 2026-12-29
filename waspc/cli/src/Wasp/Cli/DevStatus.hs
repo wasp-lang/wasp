@@ -11,6 +11,7 @@ module Wasp.Cli.DevStatus
     DatabaseStatus (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
+    DevStatusReadError (..),
     withDevStatusReporting,
     readDevStatus,
   )
@@ -314,12 +315,17 @@ withDevStatusReporting projectLock waspProjectDir action = do
               return (nextState, (.devStatus) <$> claimed)
           }
 
-readDevStatus :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe DevStatus)
+data DevStatusReadError
+  = DevSessionNotRunning
+  | DevStatusUnavailable
+  deriving (Show, Eq)
+
+readDevStatus :: Path' Abs (Dir WaspProjectDir) -> IO (Either DevStatusReadError DevStatus)
 readDevStatus waspProjectDir = do
   isWaspDevRunning <- ProjectLock.Handle.isDevLockHeld waspProjectDir
   if isWaspDevRunning
-    then readDevStatusFile waspProjectDir
-    else return Nothing
+    then maybe (Left DevStatusUnavailable) Right <$> readDevStatusFile waspProjectDir
+    else return $ Left DevSessionNotRunning
 
 makeInitialDevStatus :: WaspProcessId -> DevStatus
 makeInitialDevStatus pid =
