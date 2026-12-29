@@ -753,6 +753,7 @@ test-suite waspc-e2e-tests
   other-modules:
     FileSystem
     ShellCommands
+    ShellCommands.WaspDev
     SnapshotTest
     Test
     TestLogging
@@ -791,4 +792,3 @@ test-suite waspc-e2e-tests
     Tests.WaspTelemetryTest
     Tests.WaspTsSpecNodeEnvTest
     Tests.WaspVersionTest
-    WaspDevHelpers
