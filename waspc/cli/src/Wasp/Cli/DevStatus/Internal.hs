@@ -6,8 +6,8 @@ module Wasp.Cli.DevStatus.Internal
     DevUrls (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
-    withDevStatusReportingInDir,
-    readDevStatusInDir,
+    withDevStatusReporting,
+    readDevStatus,
     makeInitialDevStatus,
     makeDevUrls,
     -- Exported for tests
@@ -30,6 +30,7 @@ import Network.URI (URI)
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
 import StrongPath qualified as SP
 import System.Directory qualified as Directory
+import System.Process (getCurrentPid)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Cli.ProjectLock.Handle qualified as ProjectLock.Handle
@@ -74,14 +75,19 @@ data DevStatusReporter = DevStatusReporter
 --
 -- Requires holding the 'ProjectLock' so no other Wasp command can write to the
 -- status file concurrently.
-withDevStatusReportingInDir ::
+withDevStatusReporting ::
   (MonadIO m, MonadMask m) =>
   ProjectLock ->
   Path' Abs (Dir WaspProjectDir) ->
-  WaspProcessId ->
   (DevStatusReporter -> m a) ->
   m a
-withDevStatusReportingInDir _projectLock waspProjectDir pid action =
+withDevStatusReporting _projectLock waspProjectDir action = do
+  processId <- liftIO getCurrentPid
+  let initialDevStatus = makeInitialDevStatus $ fromIntegral processId
+      withStatusFile =
+        bracket_
+          (liftIO $ writeDevStatusFile waspProjectDir initialDevStatus)
+          (liftIO $ removeDevStatusFile waspProjectDir)
   withStatusFile $ do
     devStatusMVar <- liftIO $ newMVar $ Claimed initialDevStatus
     action
@@ -97,15 +103,9 @@ withDevStatusReportingInDir _projectLock waspProjectDir pid action =
               return updatedClaimableDevStatus,
           claimDevStatus = modifyMVar devStatusMVar (return . claim)
         }
-  where
-    initialDevStatus = makeInitialDevStatus pid
-    withStatusFile =
-      bracket_
-        (liftIO $ writeDevStatusFile waspProjectDir initialDevStatus)
-        (liftIO $ removeDevStatusFile waspProjectDir)
 
-readDevStatusInDir :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe DevStatus)
-readDevStatusInDir waspProjectDir = do
+readDevStatus :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe DevStatus)
+readDevStatus waspProjectDir = do
   isWaspDevRunning <- ProjectLock.Handle.isDevLockHeld waspProjectDir
   if isWaspDevRunning
     then readDevStatusFile waspProjectDir

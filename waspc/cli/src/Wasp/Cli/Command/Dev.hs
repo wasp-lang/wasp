@@ -48,9 +48,10 @@ import Wasp.Util.Network.URI (showUri)
 -- | Does initial compile of wasp code and then runs the generated project.
 -- It also listens for any file changes and recompiles and restarts generated project accordingly.
 dev :: Arguments -> Command ()
-dev = withArguments devArgsParser $ \args ->
+dev = withArguments devArgsParser $ \args -> do
+  InWaspProject waspProjectDir <- require
   ProjectLock.acquireWatcher $ \projectLock ->
-    DevStatus.withDevStatusReporting projectLock $ \devStatusReporter -> do
+    DevStatus.withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
       -- We check for the news only in `wasp dev`, and only periodically,
       -- to avoid being too aggressive. Specifically:
       --   - We don't run it in other `wasp` commands because we don't want to
@@ -63,7 +64,6 @@ dev = withArguments devArgsParser $ \args ->
       -- interrupt (LLMs, CIs, people...).
       console <- getConsole
       liftIO $ fetchAndListMustSeeNewsIfDue console
-      InWaspProject waspProjectDir <- require
       let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
       cliSendMessageC $ Msg.Start "Starting compilation and setup phase. Hold tight..."
