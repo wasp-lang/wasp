@@ -64,7 +64,6 @@ const Index = () => {
         <title>{homepageTitle}</title>
         <meta name="description" content={homepageDescription} />
         {/* opengraph / facebook */}
-        <meta property="og:type" content="website" />
         <meta property="og:url" content="https://wasp.sh/" />
         <meta property="og:title" content={homepageTitle} />
         <meta property="og:description" content={homepageDescription} />

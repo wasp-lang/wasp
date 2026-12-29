@@ -1,4 +1,4 @@
-import { docsReorganizationRedirectPaths } from "../../docs-reorganization-redirects";
+import { docsRedirects } from "../../docs-redirects";
 import docsVersions from "../../versions.json";
 
 // The latest docs version is served at /docs, older ones at /docs/{version}.
@@ -64,14 +64,7 @@ export function getLatestDocCanonicalPath(
     return undefined;
   }
 
-  const latestPath = getRedirectedDocPath(DOCS_PATH + pathInVersion);
-  // Index pages of a docs category have a trailing slash in Docusaurus data
-  // (`/docs/guides/`), but the site serves them without one (`trailingSlash:
-  // false` in docusaurus.config.ts), and the URL with a slash redirects. So we
-  // look up both forms, and return the one without a slash.
-  const existsOnSite =
-    sitePaths.has(latestPath) || sitePaths.has(`${latestPath}/`);
-  return existsOnSite ? latestPath : undefined;
+  return findExistingDocPath(DOCS_PATH + pathInVersion, sitePaths);
 }
 
 // A numeric compare orders "0.9" and "0.11.8" before "0.24", as versions.
@@ -88,13 +81,48 @@ function isInDocsVersion(path: string, version: string): boolean {
   return path === versionPath || path.startsWith(`${versionPath}/`);
 }
 
-// Follows a redirect from the docs reorganization, e.g. /docs/auth/overview ->
-// /docs/features/auth/overview. A page that did not move keeps its path.
-function getRedirectedDocPath(path: string): string {
-  const redirect = docsReorganizationRedirectPaths.find(
-    ({ from }) => from === path,
+// Follows the docs redirects until it finds a page that exists, e.g.
+// /docs/auth/overview -> /docs/features/auth/overview. A page that did not move
+// keeps its path.
+function findExistingDocPath(
+  path: string,
+  sitePaths: Set<string>,
+): string | undefined {
+  // Stops at a path that it already visited, so that a redirect loop can't hang
+  // the build.
+  const visitedPaths = new Set<string>();
+  let currentPath: string | undefined = removeTrailingSlash(path);
+
+  while (currentPath && !visitedPaths.has(currentPath)) {
+    visitedPaths.add(currentPath);
+
+    // Index pages of a docs category have a trailing slash in Docusaurus data
+    // (`/docs/guides/`), but the site serves them without one (`trailingSlash:
+    // false` in docusaurus.config.ts), and the URL with a slash redirects. So we
+    // look up both forms, and return the one without a slash.
+    if (sitePaths.has(currentPath) || sitePaths.has(`${currentPath}/`)) {
+      return currentPath;
+    }
+
+    currentPath = getRedirectedDocPath(currentPath);
+  }
+
+  return undefined;
+}
+
+function getRedirectedDocPath(path: string): string | undefined {
+  const redirect = docsRedirects.find(({ from }) =>
+    matchesRedirect(from, path),
   );
   // A redirect can point to a section of a page (`#link-component`), and the
   // canonical URL is the whole page.
-  return redirect ? redirect.to.split("#")[0] : path;
+  return redirect && removeTrailingSlash(redirect.to.split("#")[0]);
+}
+
+// The redirects use the Cloudflare Pages syntax: a `*` at the end matches the
+// rest of the path.
+function matchesRedirect(pattern: string, path: string): boolean {
+  return pattern.endsWith("*")
+    ? path.startsWith(pattern.slice(0, -1))
+    : path === pattern;
 }
