@@ -527,7 +527,6 @@ library cli-lib
     Wasp.Cli.DevDb
     Wasp.Cli.DevDb.ArgumentsParser
     Wasp.Cli.DevStatus
-    Wasp.Cli.DevStatus.Internal
     Wasp.Cli.EnvVarWithCtx
     Wasp.Cli.FileSystem
     Wasp.Cli.GithubRepo
@@ -695,6 +694,7 @@ test-suite wasp-cli-tests
     async,
     base,
     cli-lib,
+    directory,
     hspec,
     network,
     network-uri,
