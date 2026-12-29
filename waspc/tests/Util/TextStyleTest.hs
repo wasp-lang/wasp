@@ -2,7 +2,24 @@ module Util.TextStyleTest where
 
 import Test.Hspec
 import Test.Tasty.QuickCheck (arbitrary, elements, forAll, listOf, property, suchThat, (===))
-import Wasp.Util.TextStyle (Style (..), applyStyles, stripStyles, styleCode, styleTitle)
+import Wasp.Util.TextStyle (Style (..), applyStyles, stripStyles, styleCode, styleTitle, styleUserProvidedValue)
+
+spec_styleUserProvidedValue :: Spec
+spec_styleUserProvidedValue = do
+  describe "styleUserProvidedValue" $ do
+    it "puts the value in quotes" $ do
+      stripStyles (styleUserProvidedValue "tasks:read") `shouldBe` "\"tasks:read\""
+
+    it "keeps a value that is empty, or has spaces at its ends, visible" $ do
+      stripStyles (styleUserProvidedValue "") `shouldBe` "\"\""
+      stripStyles (styleUserProvidedValue " read tasks ") `shouldBe` "\" read tasks \""
+
+    it "keeps the letters of any language as they are" $ do
+      stripStyles (styleUserProvidedValue "/home/Šodić/café") `shouldBe` "\"/home/Šodić/café\""
+
+    it "escapes what would break the line or end the quotes early" $ do
+      stripStyles (styleUserProvidedValue "a\nb") `shouldBe` "\"a\\nb\""
+      stripStyles (styleUserProvidedValue "say \"hi\"") `shouldBe` "\"say \\\"hi\\\"\""
 
 spec_stripStyles :: Spec
 spec_stripStyles = do
