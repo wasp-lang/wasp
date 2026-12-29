@@ -1,7 +1,4 @@
-import {
-  docsApiReferenceRedirects,
-  docsPageRedirects,
-} from "../../docs-redirects";
+import { docsRedirects } from "../../docs-redirects";
 import docsVersions from "../../versions.json";
 
 // The latest docs version is served at /docs, older ones at /docs/{version}.
@@ -13,8 +10,6 @@ const FIRST_WASP_SPEC_DOCS_VERSION = "0.24";
 // Docs pages (paths inside a docs version) whose content differs in each
 // version. For example, each migration guide covers a different upgrade.
 const VERSION_SPECIFIC_DOC_PATHS = ["/migration-guide"];
-
-const docsRedirects = [...docsPageRedirects, ...docsApiReferenceRedirects];
 
 // versions.json lists the newest version first.
 const oldDocsVersions = docsVersions.slice(1);
@@ -93,32 +88,41 @@ function findExistingDocPath(
   path: string,
   sitePaths: Set<string>,
 ): string | undefined {
-  // Index pages of a docs category have a trailing slash in Docusaurus data
-  // (`/docs/guides/`), but the site serves them without one (`trailingSlash:
-  // false` in docusaurus.config.ts), and the URL with a slash redirects. So we
-  // look up both forms, and return the one without a slash.
-  const existsOnSite = sitePaths.has(path) || sitePaths.has(`${path}/`);
-  if (existsOnSite) {
-    return path;
+  // Stops at a path that it already visited, so that a redirect loop can't hang
+  // the build.
+  const visitedPaths = new Set<string>();
+  let currentPath: string | undefined = removeTrailingSlash(path);
+
+  while (currentPath && !visitedPaths.has(currentPath)) {
+    visitedPaths.add(currentPath);
+
+    // Index pages of a docs category have a trailing slash in Docusaurus data
+    // (`/docs/guides/`), but the site serves them without one (`trailingSlash:
+    // false` in docusaurus.config.ts), and the URL with a slash redirects. So we
+    // look up both forms, and return the one without a slash.
+    if (sitePaths.has(currentPath) || sitePaths.has(`${currentPath}/`)) {
+      return currentPath;
+    }
+
+    currentPath = getRedirectedDocPath(currentPath);
   }
 
-  const redirectedPath = getRedirectedDocPath(path);
-  return redirectedPath && findExistingDocPath(redirectedPath, sitePaths);
+  return undefined;
 }
 
-// The redirects use the Cloudflare Pages syntax: `*` matches the rest of the
-// path, and `:splat` stands for the part that it matched.
 function getRedirectedDocPath(path: string): string | undefined {
-  for (const { from, to } of docsRedirects) {
-    if (from === path) {
-      // A redirect can point to a section of a page (`#link-component`), and the
-      // canonical URL is the whole page.
-      return to.split("#")[0];
-    }
-    if (from.endsWith("*") && path.startsWith(from.slice(0, -1))) {
-      const splat = path.slice(from.length - 1);
-      return to.replace(":splat", splat);
-    }
-  }
-  return undefined;
+  const redirect = docsRedirects.find(({ from }) =>
+    matchesRedirect(from, path),
+  );
+  // A redirect can point to a section of a page (`#link-component`), and the
+  // canonical URL is the whole page.
+  return redirect && removeTrailingSlash(redirect.to.split("#")[0]);
+}
+
+// The redirects use the Cloudflare Pages syntax: a `*` at the end matches the
+// rest of the path.
+function matchesRedirect(pattern: string, path: string): boolean {
+  return pattern.endsWith("*")
+    ? path.startsWith(pattern.slice(0, -1))
+    : path === pattern;
 }

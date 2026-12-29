@@ -1,4 +1,4 @@
-import { docsApiReferenceRedirects, docsPageRedirects } from "./docs-redirects";
+import { docsRedirects } from "./docs-redirects";
 import imageRedirects from "./image-redirects.json";
 import type { RedirectRule } from "./src/plugins/cloudflare-redirects";
 import docsVersions from "./versions.json";
@@ -19,9 +19,8 @@ export function getRedirects({
   // TODO: Also redirect the `.md` versions of these pages.
   // https://github.com/wasp-lang/wasp/issues/4842
   const redirects: RedirectRule[] = [
-    ...docsPageRedirects.map(({ from, to }) => permanent(from, to)),
     ...imageReorganizationRedirects,
-    ...docsApiReferenceRedirects.map(({ from, to }) => permanent(from, to)),
+    ...toPermanentRedirects(docsRedirects),
     ...legacyWildcardRedirects,
   ];
 
@@ -38,9 +37,7 @@ export function getRedirects({
 // `resources/` and `site/` folders. They keep external links to the old image
 // URLs working (social cards, newsletters, other sites).
 // TODO: Consider removing these once traffic to the old URLs dies down.
-const imageReorganizationRedirects: RedirectRule[] = imageRedirects.map(
-  ({ from, to }) => permanent(from, to),
-);
+const imageReorganizationRedirects = toPermanentRedirects(imageRedirects);
 
 // prettier-ignore
 const legacyWildcardRedirects: RedirectRule[] = [
@@ -76,6 +73,12 @@ const legacyWildcardRedirects: RedirectRule[] = [
   permanent("/docs/0.19.0/*", "/docs/0.19/:splat"),
   permanent("/docs/0.20.0/*", "/docs/0.20/:splat"),
 ];
+
+function toPermanentRedirects(
+  redirects: { from: string; to: string }[],
+): RedirectRule[] {
+  return redirects.map(({ from, to }) => permanent(from, to));
+}
 
 /** Builds a permanent redirect rule (301). */
 function permanent(from: string, to: string): RedirectRule {

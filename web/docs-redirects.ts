@@ -6,10 +6,12 @@ import type { RedirectRule } from "./src/plugins/cloudflare-redirects";
 //
 // They are not in `redirects.ts`, because `old-docs-versions.ts` also runs in the
 // browser, and it would load the long list of image redirects too.
+//
+// Targets can't use `:splat`, because `old-docs-versions.ts` doesn't replace it.
 type DocsRedirect = Pick<RedirectRule, "from" | "to">;
 
 // prettier-ignore
-export const docsPageRedirects: DocsRedirect[] = [
+export const docsRedirects: DocsRedirect[] = [
   { from: "/docs/advanced/deployment/overview",                       to: "/docs/deployment/overview" },
   { from: "/docs/context7.json",                                      to: "/docs/context7/wasp_sh/context7.json" },
   { from: "/docs/data-model/backends",                                to: "/docs/features/data/databases" },
@@ -92,15 +94,14 @@ export const docsPageRedirects: DocsRedirect[] = [
   { from: "/docs/project/testing",                                    to: "/docs/advanced/testing" },
   { from: "/docs/wasp-ai/coding-agent-plugin",                        to: "/docs/getting-started/agent-integration" },
   { from: "/docs/wasp-ai/git-worktrees",                              to: "/docs/advanced/git-worktrees" },
-];
 
-// prettier-ignore
-export const docsApiReferenceRedirects: DocsRedirect[] = [
   // The Wasp Spec package moved from the `@wasp.sh` npm scope to `@wasp`, which
   // also moved its API reference.
-  { from: "/docs/api/@wasp.sh/spec",   to: "/docs/api/@wasp/spec" },
-  { from: "/docs/api/@wasp.sh/spec/*", to: "/docs/api/@wasp/spec/:splat" },
+  { from: "/docs/api/@wasp.sh/spec",                                  to: "/docs/api/@wasp/spec" },
+
+  // Wildcards stay at the bottom (see the order of the rules in `redirects.ts`).
   // The API reference moved from a page per member (e.g.
   // `/docs/api/@wasp/spec/interfaces/Server`) to a page per module.
-  { from: "/docs/api/@wasp/spec/*",    to: "/docs/api/@wasp/spec" },
+  { from: "/docs/api/@wasp.sh/spec/*",                                to: "/docs/api/@wasp/spec" },
+  { from: "/docs/api/@wasp/spec/*",                                   to: "/docs/api/@wasp/spec" },
 ];
