@@ -270,8 +270,8 @@ data CompileVersion
   | RecompiledAt CompileStartTime
   deriving (Show, Eq)
 
--- | Reporter state combining 'DevStatus' with the compile timestamps
--- used to compute 'ServerDevStatus.upToDate'.
+-- | Internal state that tracks both 'DevStatus' and compile timestamps
+-- so we can compute whether the server is up to date.
 data DevSessionState = DevSessionState
   { devStatus :: DevStatus,
     latestCompileVersion :: Maybe CompileVersion,
