@@ -33,13 +33,13 @@ runTaskWithStatusReport reporter taskText task =
     reportTaskEnd :: ExitCase a -> IO ()
     reportTaskEnd = \case
       ExitCaseSuccess _ -> sendTaskMessage Msg.TaskSucceeded
-      -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
-      ExitCaseException exception | isAsyncException exception -> return ()
+      ExitCaseException exception | wasInterrupted exception -> return ()
       ExitCaseException _ -> sendTaskMessage Msg.TaskFailed
       ExitCaseAbort -> sendTaskMessage Msg.TaskFailed
 
     sendTaskMessage :: (String -> Msg.TaskMessage) -> IO ()
     sendTaskMessage makeTaskMessage = reporter.send $ Msg.Task $ makeTaskMessage taskText
 
-    isAsyncException :: SomeException -> Bool
-    isAsyncException exception = isJust (fromException exception :: Maybe SomeAsyncException)
+    -- An async exception stops the task from the outside (e.g. Ctrl+C).
+    wasInterrupted :: SomeException -> Bool
+    wasInterrupted exception = isJust (fromException exception :: Maybe SomeAsyncException)
