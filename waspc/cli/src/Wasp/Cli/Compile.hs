@@ -79,14 +79,14 @@ attemptEnsureCompile options =
     Right _ -> GeneratedAppUpToDate . snd <$> compileWithOptions options
     Left maybeLockHolder ->
       liftIO (DevStatus.readDevStatus options.waspProjectDir) >>= \case
-        Just DevStatus {pid, compilation = UpToDate _} -> do
+        Right DevStatus {pid, compilation = UpToDate _} -> do
           cliSendMessageC $ makeCompilationSkippedInfo pid
           GeneratedAppUpToDate <$> analyzeWithOptions options.waspProjectDir options
-        Just DevStatus {pid, compilation = CompilationFailed _ _} ->
+        Right DevStatus {pid, compilation = CompilationFailed _ _} ->
           throwError $ makeCompilationFailedError pid
-        Just DevStatus {pid, compilation = Compiling} ->
+        Right DevStatus {pid, compilation = Compiling} ->
           return $ ProjectBusy $ Just pid
-        Nothing ->
+        Left _ ->
           return $ ProjectBusy $ (.pid) <$> maybeLockHolder
   where
     makeCompilationSkippedInfo pid =
