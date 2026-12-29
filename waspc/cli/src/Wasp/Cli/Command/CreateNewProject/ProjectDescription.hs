@@ -36,7 +36,7 @@ import Wasp.Cli.Util.Parser (requirePrompter)
 import Wasp.Node.PackageManager (PackageManager)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (indent, kebabToCamelCase, whenM)
-import Wasp.Util.TextStyle (styleCode, styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleUserProvidedValue)
 
 data NewProjectDescription = NewProjectDescription
   { projectName :: NewProjectName,
@@ -131,7 +131,7 @@ findTemplateOrThrow availableTemplates templateName = case findTemplateByString 
   where
     invalidTemplateNameError =
       "The template "
-        <> styleCode templateName
+        <> styleUserProvidedValue templateName
         <> " doesn't exist. Available starter templates are: "
         <> intercalate ", " (map (styleCode . show) availableTemplates)
         <> "."
@@ -154,7 +154,7 @@ obtainAvailableTemplateOutputDirPath projectName = do
         whenM (doesDirExist $ toPathAbsDir absTemplateOutputDir)
         $ throwProjectCreationError
         $ "Directory "
-          ++ styleLiteral projectDirName
+          ++ styleUserProvidedValue projectDirName
           ++ " already exists. Choose a different name or delete the directory first."
 
 mkNewProjectDescription :: String -> NewProjectAppName -> Path' Abs (Dir TemplateOutputDir) -> StarterTemplate -> PackageManager -> NewProjectDescription

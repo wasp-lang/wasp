@@ -29,7 +29,7 @@ import Wasp.Generator.DbGenerator.Operations (dbSeed)
 import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal (PrismaCliReady, SdkReady, UserCodeTypeChecked))
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
-import Wasp.Util.TextStyle (styleCode, styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleUserProvidedValue)
 
 -- | Seed functions import the SDK.--
 -- Seeding type-checks the user's code with `tsc --build`, which doesn't notice
@@ -44,7 +44,7 @@ seed (SeedArgs {seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCom
   nameOfSeedToRun <- obtainNameOfExistingSeedToRun maybeUserProvidedSeedName appSpec
 
   console <- getConsole
-  runTaskC ("Running the " <> styleLiteral nameOfSeedToRun <> " seed") . handOverTerminalC $
+  runTaskC ("Running the " <> styleUserProvidedValue nameOfSeedToRun <> " seed") . handOverTerminalC $
     liftIO (dbSeed console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir nameOfSeedToRun)
       >>= either (E.throwError . singleProblemError "Failed to seed the database") return
 
