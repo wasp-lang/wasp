@@ -22,7 +22,7 @@ import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-import Wasp.Cli.DevStatus (DevStatus (..), DevStatusEvent (..), DevStatusReporter (..), GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus (CompilationStatus (..), DevStatus (..), DevStatusEvent (..), DevStatusReporter (..))
 import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
@@ -76,7 +76,7 @@ dev = withArguments devArgsParser $ \args -> do
         -- rest of the run config follows the latest compile.
         let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
         projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-        liftIO $ devStatusReporter.recordEvent $ DevUrlsUpdated $ DevStatus.makeDevUrls projectRunConfig
+        liftIO $ devStatusReporter.recordEvent $ DevUrlsUpdated projectRunConfig.clientUrl projectRunConfig.serverUrl
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
@@ -129,7 +129,7 @@ dev = withArguments devArgsParser $ \args -> do
           reportWarningsThenErrors console.reporter (warnings, errors)
           console.writeRawOutput Stdout "\n"
       where
-        diagnosticsToPrint devStatus = case devStatus.generatedApp of
+        diagnosticsToPrint devStatus = case devStatus.compilation of
           Compiling -> Nothing
           UpToDate [] -> Nothing
           UpToDate warnings -> Just (warnings, [])
@@ -169,7 +169,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusRepo
         Right appSpec -> do
           dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
           projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-          liftIO $ devStatusReporter.recordEvent $ DevUrlsUpdated $ DevStatus.makeDevUrls projectRunConfig
+          liftIO $ devStatusReporter.recordEvent $ DevUrlsUpdated projectRunConfig.clientUrl projectRunConfig.serverUrl
           let warnings = compileWarnings ++ dbWarnings
               compileChanges =
                 ServerGenerator.Start.CompileChanges

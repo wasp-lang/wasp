@@ -1,15 +1,17 @@
 {-# LANGUAGE DeriveAnyClass #-}
+{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE DuplicateRecordFields #-}
 
 module Wasp.Cli.DevStatus.Internal
   ( DevStatus (..),
-    GeneratedAppStatus (..),
-    DevUrls (..),
+    CompilationStatus (..),
+    ClientStatus (..),
+    ServerDevStatus (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
     withDevStatusReporting,
     readDevStatus,
     makeInitialDevStatus,
-    makeDevUrls,
     -- Exported for tests
     applyEvent,
     writeDevStatusFile,
@@ -23,8 +25,10 @@ import Control.Exception (IOException, try)
 import Control.Monad (when)
 import Control.Monad.Catch (MonadMask, bracket_)
 import Control.Monad.IO.Class (MonadIO, liftIO)
-import Data.Aeson (FromJSON, ToJSON)
+import Data.Aeson (FromJSON (..), ToJSON (..), object, withObject, (.:), (.=))
 import Data.Aeson qualified as Aeson
+import Data.List (intercalate)
+import Data.Maybe (catMaybes)
 import GHC.Generics (Generic)
 import Network.URI (URI)
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
@@ -35,32 +39,107 @@ import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Cli.ProjectLock.Handle qualified as ProjectLock.Handle
 import Wasp.Cli.Util.Claimable (Claimable (..), claim, latest)
+import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 import Wasp.Project.Common (CompileError, CompileWarning, WaspProjectDir, dotWaspDirInWaspProjectDir)
-import Wasp.Project.RunConfig (ProjectRunConfig (..))
 import Wasp.Util.IO qualified as IOUtil
+import Wasp.Util.Network.URI (showUri)
 
 -- | State of a running `wasp dev` session, for other Wasp commands to read.
 data DevStatus = DevStatus
   { pid :: WaspProcessId,
-    urls :: Maybe DevUrls,
-    generatedApp :: GeneratedAppStatus
+    compilation :: CompilationStatus,
+    client :: ClientStatus,
+    server :: ServerDevStatus
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
-data GeneratedAppStatus
+data CompilationStatus
   = Compiling
   | UpToDate [CompileWarning]
   | CompilationFailed [CompileWarning] [CompileError]
-  deriving (Show, Eq, Generic, FromJSON, ToJSON)
+  deriving (Show, Eq)
 
-data DevUrls = DevUrls
-  { client :: URI,
-    server :: URI
+instance ToJSON CompilationStatus where
+  toJSON = \case
+    Compiling ->
+      object ["status" .= ("Compiling" :: String)]
+    UpToDate warnings ->
+      object
+        [ "status" .= ("UpToDate" :: String),
+          "warnings" .= warnings
+        ]
+    CompilationFailed warnings errors ->
+      object
+        [ "status" .= ("Failed" :: String),
+          "warnings" .= warnings,
+          "errors" .= errors
+        ]
+
+instance FromJSON CompilationStatus where
+  parseJSON = withObject "CompilationStatus" $ \o -> do
+    status :: String <- o .: "status"
+    case status of
+      "Compiling" -> return Compiling
+      "UpToDate" -> UpToDate <$> o .: "warnings"
+      "Failed" -> CompilationFailed <$> o .: "warnings" <*> o .: "errors"
+      other -> fail $ "Unknown compilation status: " ++ other
+
+newtype ClientStatus = ClientStatus
+  { url :: Maybe URI
   }
-  deriving (Show, Eq, Generic, FromJSON, ToJSON)
+  deriving stock (Show, Eq, Generic)
+  deriving anyclass (FromJSON, ToJSON)
+
+newtype ServerDevStatus = ServerDevStatus
+  { url :: Maybe URI
+  }
+  deriving stock (Show, Eq, Generic)
+  deriving anyclass (FromJSON, ToJSON)
+
+instance Inspectable DevStatus where
+  inspect devStatus =
+    [ compilationRow devStatus.compilation,
+      componentRow "Client" "-" (showUri <$> devStatus.client.url),
+      componentRow "Server" "-" (showUri <$> devStatus.server.url)
+    ]
+      ++ diagnosticTables devStatus.compilation
+    where
+      compilationRow :: CompilationStatus -> InspectionEntry
+      compilationRow = \case
+        Compiling -> componentRow "Compilation" "Compiling" Nothing
+        UpToDate warnings -> componentRow "Compilation" "Up to date" $ formatDiagnosticSummary warnings []
+        CompilationFailed warnings errors -> componentRow "Compilation" "Failed" $ formatDiagnosticSummary warnings errors
+
+      formatDiagnosticSummary :: [a] -> [b] -> Maybe String
+      formatDiagnosticSummary warnings errors =
+        case catMaybes [formatCount (length errors) "error", formatCount (length warnings) "warning"] of
+          [] -> Nothing
+          parts -> Just $ intercalate ", " parts
+        where
+          formatCount 0 _ = Nothing
+          formatCount 1 noun = Just $ "1 " ++ noun
+          formatCount n noun = Just $ show n ++ " " ++ noun ++ "s"
+
+      diagnosticTables :: CompilationStatus -> [InspectionEntry]
+      diagnosticTables Compiling = []
+      diagnosticTables (UpToDate warnings) =
+        diagnosticEntries "Compilation warnings" warnings
+      diagnosticTables (CompilationFailed warnings errors) =
+        diagnosticEntries "Compilation errors" errors
+          ++ diagnosticEntries "Compilation warnings" warnings
+
+      diagnosticEntries :: String -> [String] -> [InspectionEntry]
+      diagnosticEntries heading =
+        zipWith (\idx msg -> InspectionEntry heading [("#", show idx), ("Message", msg)]) [1 :: Int ..]
+
+      componentRow :: String -> String -> Maybe String -> InspectionEntry
+      componentRow component status maybeDetails =
+        InspectionEntry "Dev status" $
+          [("Component", component), ("Status", status)]
+            ++ maybe [] (\details -> [("Details", details)]) maybeDetails
 
 data DevStatusEvent
-  = DevUrlsUpdated DevUrls
+  = DevUrlsUpdated {clientUrl :: URI, serverUrl :: URI}
   | CompileStarted
   | CompileSucceeded [CompileWarning]
   | CompileFailed [CompileWarning] [CompileError]
@@ -115,28 +194,26 @@ makeInitialDevStatus :: WaspProcessId -> DevStatus
 makeInitialDevStatus pid =
   DevStatus
     { pid,
+      compilation = Compiling,
       -- 'Nothing' until the initial compile finishes.
-      urls = Nothing,
-      generatedApp = Compiling
-    }
-
-makeDevUrls :: ProjectRunConfig -> DevUrls
-makeDevUrls projectRunConfig =
-  DevUrls
-    { client = projectRunConfig.clientUrl,
-      server = projectRunConfig.serverUrl
+      client = ClientStatus Nothing,
+      server = ServerDevStatus Nothing
     }
 
 applyEvent :: DevStatusEvent -> Claimable DevStatus -> Claimable DevStatus
 applyEvent = \case
-  DevUrlsUpdated devUrls ->
-    keepClaimState $ \devStatus -> devStatus {urls = Just devUrls}
+  DevUrlsUpdated {clientUrl, serverUrl} ->
+    keepClaimState $ \devStatus ->
+      devStatus
+        { client = ClientStatus $ Just clientUrl,
+          server = ServerDevStatus $ Just serverUrl
+        }
   CompileStarted ->
-    keepClaimState $ \devStatus -> devStatus {generatedApp = Compiling}
+    keepClaimState $ \devStatus -> devStatus {compilation = Compiling}
   CompileSucceeded warnings ->
-    markUnclaimed $ \devStatus -> devStatus {generatedApp = UpToDate warnings}
+    markUnclaimed $ \devStatus -> devStatus {compilation = UpToDate warnings}
   CompileFailed warnings errors ->
-    markUnclaimed $ \devStatus -> devStatus {generatedApp = CompilationFailed warnings errors}
+    markUnclaimed $ \devStatus -> devStatus {compilation = CompilationFailed warnings errors}
   where
     keepClaimState = fmap
     markUnclaimed f = Unclaimed . f . latest
