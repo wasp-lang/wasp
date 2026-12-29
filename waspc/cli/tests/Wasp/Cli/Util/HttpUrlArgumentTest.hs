@@ -1,10 +1,12 @@
 module Wasp.Cli.Util.HttpUrlArgumentTest where
 
+import Data.Bifunctor (first)
 import Data.Either (isLeft)
 import Data.Maybe (fromJust)
 import Network.URI (parseURI)
 import Test.Hspec
 import Wasp.Cli.Util.HttpUrlArgument (parseHttpUrl)
+import Wasp.Util.TextStyle (stripStyles)
 
 spec_parseHttpUrl :: Spec
 spec_parseHttpUrl = do
@@ -35,3 +37,6 @@ spec_parseHttpUrl = do
     it "rejects URLs with a query or a fragment" $ do
       parseHttpUrl "https://example.com?x=1" `shouldSatisfy` isLeft
       parseHttpUrl "https://example.com#top" `shouldSatisfy` isLeft
+
+    it "shows the input in quotes, so that an empty one can be seen" $ do
+      first stripStyles (parseHttpUrl "") `shouldBe` Left "\"\" is not a valid absolute URL"

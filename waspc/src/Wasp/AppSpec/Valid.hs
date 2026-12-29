@@ -174,7 +174,7 @@ validateOnlyEmailOrUsernameAndPasswordAuthIsUsed spec =
 validateDbIsPostgresIfPgBossUsed :: AppSpec -> [ValidationError]
 validateDbIsPostgresIfPgBossUsed spec =
   [ GenericValidationError
-      ("The database provider in the " ++ styleLiteral "schema.prisma" ++ " file must be " ++ styleLiteral Psl.Db.dbProviderPostgresqlStringLiteral ++ " since there are jobs with executor set to PgBoss.")
+      ("The database provider in the " ++ styleLiteral "schema.prisma" ++ " file must be " ++ styleLiteral (show Psl.Db.dbProviderPostgresqlStringLiteral) ++ " since there are jobs with executor set to PgBoss.")
   | isPgBossJobExecutorUsed spec && not (isPostgresUsed spec)
   ]
 
@@ -206,7 +206,7 @@ validateApiRoutesAreUnique spec =
     apiRoutes = AS.Api.httpRoute <$> AS.getApis spec
     groupsOfConflictingRoutes = filter ((> 1) . length) (groupBy routesHaveConflictingDefinitions $ sortBy routeComparator apiRoutes)
 
-    describeRoutes = intercalate " and " . map (\(method, path) -> styleLiteral $ show method ++ " " ++ path) . nub
+    describeRoutes = intercalate " and " . map (\(method, path) -> styleLiteral $ show method ++ " " ++ show path) . nub
 
     routeComparator :: (AS.Api.HttpMethod, String) -> (AS.Api.HttpMethod, String) -> Ordering
     routeComparator l r | routesHaveConflictingDefinitions l r = EQ
@@ -223,7 +223,7 @@ validateApiNamespacePathsAreUnique :: AppSpec -> [ValidationError]
 validateApiNamespacePathsAreUnique spec =
   if null duplicatePaths
     then []
-    else [GenericValidationError $ styleCode "apiNamespace" ++ " paths must be unique. Duplicates: " ++ intercalate ", " (map styleLiteral duplicatePaths)]
+    else [GenericValidationError $ styleCode "apiNamespace" ++ " paths must be unique. Duplicates: " ++ intercalate ", " (map (styleLiteral . show) duplicatePaths)]
   where
     namespacePaths = AS.ApiNamespace.path <$> AS.getApiNamespaces spec
     duplicatePaths = findDuplicateElems namespacePaths
