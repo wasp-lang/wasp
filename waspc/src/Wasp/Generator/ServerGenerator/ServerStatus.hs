@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveAnyClass #-}
-
 module Wasp.Generator.ServerGenerator.ServerStatus
   ( CompileStartTime,
     ServerStatus (..),
@@ -10,10 +8,7 @@ module Wasp.Generator.ServerGenerator.ServerStatus
   )
 where
 
-import Data.Aeson (FromJSON (..), ToJSON (..), object, withObject, (.:), (.=))
-import Data.Aeson.Types (Parser)
 import Data.Time.Clock (UTCTime)
-import GHC.Generics (Generic)
 import System.Exit (ExitCode (..))
 
 type CompileStartTime = UTCTime
@@ -22,31 +17,13 @@ data ServerStatus
   = ServerRunning CompileStartTime
   | ServerUpdating
   | ServerDown ServerDownReason
-  deriving (Show, Eq, Generic, FromJSON, ToJSON)
+  deriving (Show, Eq)
 
 data ServerDownReason
   = ServerCompilationFailed
   | ServerBundlingFailed
   | ServerProcessExited ExitCode
   deriving (Show, Eq)
-
-instance ToJSON ServerDownReason where
-  toJSON = \case
-    ServerCompilationFailed -> object ["reason" .= ("ServerCompilationFailed" :: String)]
-    ServerBundlingFailed -> object ["reason" .= ("ServerBundlingFailed" :: String)]
-    ServerProcessExited ExitSuccess -> object ["reason" .= ("ServerProcessExited" :: String), "exitCode" .= (0 :: Int)]
-    ServerProcessExited (ExitFailure code) -> object ["reason" .= ("ServerProcessExited" :: String), "exitCode" .= code]
-
-instance FromJSON ServerDownReason where
-  parseJSON = withObject "ServerDownReason" $ \obj ->
-    (obj .: "reason" :: Parser String) >>= \case
-      "ServerCompilationFailed" -> return ServerCompilationFailed
-      "ServerBundlingFailed" -> return ServerBundlingFailed
-      "ServerProcessExited" -> ServerProcessExited . toExitCode <$> obj .: "exitCode"
-      reason -> fail $ "Unknown server down reason: " ++ reason
-    where
-      toExitCode 0 = ExitSuccess
-      toExitCode code = ExitFailure code
 
 data ServerLifecycleEvent
   = ServerUpdateStarted
