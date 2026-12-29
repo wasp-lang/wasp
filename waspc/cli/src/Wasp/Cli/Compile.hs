@@ -11,7 +11,7 @@ import Wasp.AppSpec qualified as AS
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Compile (analyzeWithOptions, compileWithOptions)
 import Wasp.Cli.Command.Message (cliSendMessageC)
-import Wasp.Cli.DevStatus (DevStatus (..), GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus (CompilationStatus (..), DevStatus (..))
 import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId)
@@ -79,12 +79,12 @@ attemptEnsureCompile options =
     Right _ -> GeneratedAppUpToDate . snd <$> compileWithOptions options
     Left maybeLockHolder ->
       liftIO (DevStatus.readDevStatus options.waspProjectDir) >>= \case
-        Just DevStatus {pid, generatedApp = UpToDate _ _} -> do
+        Just DevStatus {pid, compilation = UpToDate _} -> do
           cliSendMessageC $ makeCompilationSkippedInfo pid
           GeneratedAppUpToDate <$> analyzeWithOptions options.waspProjectDir options
-        Just DevStatus {pid, generatedApp = CompilationFailed _ _} ->
+        Just DevStatus {pid, compilation = CompilationFailed _ _} ->
           throwError $ makeCompilationFailedError pid
-        Just DevStatus {pid, generatedApp = Compiling} ->
+        Just DevStatus {pid, compilation = Compiling} ->
           return $ ProjectBusy $ Just pid
         Nothing ->
           return $ ProjectBusy $ (.pid) <$> maybeLockHolder

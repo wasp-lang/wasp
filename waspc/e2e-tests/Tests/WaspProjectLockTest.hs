@@ -16,7 +16,8 @@ import ShellCommands
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.DevStatus.Internal (CompileVersion (..), DevStatus (..), GeneratedAppStatus (..), makeInitialDevStatus)
+import Wasp.Cli.DevStatus (CompilationStatus (..), DevStatus (..))
+import Wasp.Cli.DevStatus.Internal (makeInitialDevStatus)
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..))
 
 waspProjectLockTest :: Test
@@ -97,7 +98,7 @@ waspProjectLockTest =
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir
                 [ waspCliCompile,
-                  return $ writeDevStatusFile (makeInitialDevStatus 999999999) {generatedApp = UpToDate InitialCompile []},
+                  return $ writeDevStatusFile (makeInitialDevStatus 999999999) {compilation = UpToDate []},
                   return addBlockingNpmPreinstallHook,
                   startWaspInstallInBackground,
                   return waitForLockToBeHeld,
@@ -129,10 +130,10 @@ waspProjectLockTest =
                   -- the generated app is up to date.
                   return startWaspDbMigrateDevInBackground,
                   return $ waitUntil $ "grep -qF " ++ waitingForCompilationMessage ++ " .wasp-e2e-db.log",
-                  return $ setDevStatusGeneratedApp (UpToDate InitialCompile []),
+                  return $ setDevStatusCompilation (UpToDate []),
                   return "wait \"$WASP_E2E_DB_PID\"",
                   return "grep -qF 'is already watching this project, skipping compilation.' .wasp-e2e-db.log",
-                  return $ setDevStatusGeneratedApp (CompilationFailed [] []),
+                  return $ setDevStatusCompilation (CompilationFailed [] []),
                   return $ assertWaspDbMigrateDevFailsWith "is running for this project, but it failed to compile it.",
                   return stopStalledWaspDev
                 ]
@@ -218,11 +219,11 @@ waspProjectLockTest =
     writeDevStatusFile devStatus =
       "printf %s '" ++ BLC.unpack (Aeson.encode devStatus) ++ "' > .wasp/dev-status.json"
 
-    setDevStatusGeneratedApp :: GeneratedAppStatus -> ShellCommand
-    setDevStatusGeneratedApp generatedAppStatus =
-      ( "WASP_E2E_DEV_STATUS_CONTENTS=$(jq -c --argjson generatedApp '"
-          ++ BLC.unpack (Aeson.encode generatedAppStatus)
-          ++ "' '.generatedApp = $generatedApp' .wasp/dev-status.json)"
+    setDevStatusCompilation :: CompilationStatus -> ShellCommand
+    setDevStatusCompilation compilationStatus =
+      ( "WASP_E2E_DEV_STATUS_CONTENTS=$(jq -c --argjson compilation '"
+          ++ BLC.unpack (Aeson.encode compilationStatus)
+          ++ "' '.compilation = $compilation' .wasp/dev-status.json)"
       )
         ~&& "printf %s \"$WASP_E2E_DEV_STATUS_CONTENTS\" > .wasp/dev-status.json.tmp"
         ~&& "mv .wasp/dev-status.json.tmp .wasp/dev-status.json"

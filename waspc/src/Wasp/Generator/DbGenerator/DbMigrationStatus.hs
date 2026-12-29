@@ -15,7 +15,7 @@ data DbMigrationStatus
   = DbUpToDate
   | DbNeedsMigration DbMigrationReason
   | DbMigrationCheckFailed
-  deriving (Show, Eq, Generic, FromJSON, ToJSON)
+  deriving (Show, Eq)
 
 data DbMigrationReason
   = SchemaChanged
