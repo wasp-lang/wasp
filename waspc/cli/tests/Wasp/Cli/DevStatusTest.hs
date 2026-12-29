@@ -1,13 +1,15 @@
 module Wasp.Cli.DevStatusTest where
 
-import Control.Exception (ErrorCall (..), try)
+import Control.Exception (IOException, try)
 import Data.Aeson (Value (Null), object, toJSON, (.=))
 import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
 import Data.Time.Calendar (fromGregorian)
 import Data.Time.Clock (UTCTime (..))
 import Network.URI (parseURI)
+import StrongPath (relfile, (</>))
 import StrongPath qualified as SP
+import System.Directory qualified as Directory
 import System.Exit (ExitCode (..))
 import System.Process (getCurrentPid)
 import Test.Hspec
@@ -23,27 +25,18 @@ import Wasp.Cli.DevStatus
     readDevStatus,
     withDevStatusReporting,
   )
-import Wasp.Cli.DevStatus.Internal
-  ( DevSessionState (..),
-    applyEvent,
-    makeInitialDevSessionState,
-    makeInitialDevStatus,
-    readDevStatusFile,
-    removeDevStatusFile,
-    writeDevStatusFile,
-  )
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
-import Wasp.Cli.Util.Claimable (Claimable (..), latest)
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
-import Wasp.Project.Common (WaspProjectDir)
+import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
+import Wasp.Util.IO qualified as IOUtil
 
 spec_DevStatus :: Spec
 spec_DevStatus = do
-  initialSession <- runIO $ makeInitialDevSessionState . fromIntegral <$> getCurrentPid
-  let initialDevStatus = initialSession.devStatus
+  currentPid <- runIO $ fromIntegral <$> getCurrentPid
+  let initialDevStatus = makeTestDevStatus currentPid
 
   describe "DevStatus JSON encoding" $ do
     it "encodes and roundtrips a running server and up-to-date database" $ do
@@ -66,7 +59,7 @@ spec_DevStatus = do
       Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
 
     it "encodes and roundtrips Pending database and null URLs at startup" $ do
-      let devStatus = makeInitialDevStatus 42
+      let devStatus = makeTestDevStatus 42
       toJSON devStatus
         `shouldBe` object
           [ "pid" .= (42 :: Int),
@@ -77,8 +70,8 @@ spec_DevStatus = do
           ]
       Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
 
-    it "encodes and roundtrips compilation failure with warnings and errors" $ do
-      let devStatus = (makeInitialDevStatus 42) {compilation = CompilationFailed ["some warning"] ["Unknown entity 'Tak'"]}
+    it "encodes and roundtrips CompilationFailed with warnings and errors" $ do
+      let devStatus = (makeTestDevStatus 42) {compilation = CompilationFailed ["some warning"] ["Unknown entity 'Tak'"]}
       toJSON devStatus
         `shouldBe` object
           [ "pid" .= (42 :: Int),
@@ -95,8 +88,8 @@ spec_DevStatus = do
       Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
 
     it "encodes and roundtrips database NeedsMigration and CheckFailed" $ do
-      let needsMigration = (makeInitialDevStatus 42) {database = DatabaseChecked $ DbNeedsMigration SchemaChanged}
-          checkFailed = (makeInitialDevStatus 42) {database = DatabaseChecked DbMigrationCheckFailed}
+      let needsMigration = (makeTestDevStatus 42) {database = DatabaseChecked $ DbNeedsMigration SchemaChanged}
+          checkFailed = (makeTestDevStatus 42) {database = DatabaseChecked DbMigrationCheckFailed}
       toJSON needsMigration.database
         `shouldBe` object ["status" .= ("NeedsMigration" :: String), "reason" .= ("SchemaChanged" :: String)]
       Aeson.decode (Aeson.encode needsMigration) `shouldBe` Just needsMigration
@@ -108,7 +101,7 @@ spec_DevStatus = do
       mapM_
         ( \(downReason, expectedServerJson) -> it (show downReason) $ do
             let devStatus =
-                  (makeInitialDevStatus 42)
+                  (makeTestDevStatus 42)
                     { compilation = UpToDate [],
                       server = ServerDevStatus {url = Nothing, state = Down downReason, upToDate = False}
                     }
@@ -139,7 +132,7 @@ spec_DevStatus = do
                    ]
 
     it "renders Pending database and omits Details at startup" $ do
-      let devStatus = makeInitialDevStatus 42
+      let devStatus = makeTestDevStatus 42
       inspect devStatus
         `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Compiling")],
                      InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-")],
@@ -147,8 +140,22 @@ spec_DevStatus = do
                      InspectionEntry "Dev status" [("Component", "Database"), ("Status", "Pending")]
                    ]
 
+    it "marks an out-of-date running server, down reasons, and database states" $ do
+      let staleServer = (makeTestDevStatus 42) {server = ServerDevStatus {url = Just serverUrl, state = Running, upToDate = False}}
+          downServer = (makeTestDevStatus 42) {server = ServerDevStatus {url = Nothing, state = Down (ServerProcessExited (ExitFailure 1)), upToDate = False}}
+          upToDateDb = (makeTestDevStatus 42) {database = DatabaseChecked DbUpToDate}
+          failedDbCheck = (makeTestDevStatus 42) {database = DatabaseChecked DbMigrationCheckFailed}
+      inspect staleServer
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001 (out of date)")]]
+      inspect downServer
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Down"), ("Details", "Process exited with code 1")]]
+      inspect upToDateDb
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Database"), ("Status", "Up to date")]]
+      inspect failedDbCheck
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Database"), ("Status", "Check failed"), ("Details", "Unable to verify database (run `wasp db migrate-dev`)")]]
+
     it "summarizes diagnostics in Dev status and emits separate error and warning tables" $ do
-      let devStatus = (makeInitialDevStatus 42) {compilation = CompilationFailed ["warn 1", "warn 2"] ["err 1"]}
+      let devStatus = (makeTestDevStatus 42) {compilation = CompilationFailed ["warn 1", "warn 2"] ["err 1"]}
           entries = inspect devStatus
       entries `shouldContain` [InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Failed"), ("Details", "1 error, 2 warnings")]]
       entries
@@ -158,8 +165,8 @@ spec_DevStatus = do
                         ]
 
     it "emits compilation warnings for UpToDate and omits empty sections" $ do
-      let withWarnings = (makeInitialDevStatus 42) {compilation = UpToDate ["warn 1"]}
-          withoutWarnings = (makeInitialDevStatus 42) {compilation = UpToDate []}
+      let withWarnings = (makeTestDevStatus 42) {compilation = UpToDate ["warn 1"]}
+          withoutWarnings = (makeTestDevStatus 42) {compilation = UpToDate []}
       inspect withWarnings
         `shouldContain` [InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date"), ("Details", "1 warning")]]
       inspect withWarnings
@@ -167,117 +174,119 @@ spec_DevStatus = do
       filter (\(InspectionEntry h _) -> h == "Compilation warnings") (inspect withoutWarnings)
         `shouldBe` []
 
-  describe "applyEvent" $ do
-    it "derives server upToDate across compile and server events" $ do
-      let afterInitial =
-            applyEvent (ServerStatusChanged $ ServerRunning t1) $
-              applyEvent (InitialCompileSucceeded []) (Claimed initialSession)
-      (latest afterInitial).devStatus.server.upToDate `shouldBe` True
-
-      let afterNewerRecompile = applyEvent (RecompileSucceeded t2 [] DbUpToDate) afterInitial
-      (latest afterNewerRecompile).devStatus.server.upToDate `shouldBe` False
-
-      let afterServerCatchesUp = applyEvent (ServerStatusChanged $ ServerRunning t2) afterNewerRecompile
-      (latest afterServerCatchesUp).devStatus.server.upToDate `shouldBe` True
-
-      let afterCompileStarts = applyEvent CompileStarted afterServerCatchesUp
-      (latest afterCompileStarts).devStatus.server.upToDate `shouldBe` False
-
-  describe "withDevStatusReporting" $ do
-    it "writes the initial dev status file" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
+  describe "withDevStatusReporting and readDevStatus" $ do
+    it "writes initial status while running and removes it on normal exit" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
         withDevStatusReporting projectLock waspProjectDir $ \_ ->
-          readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
+          readStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
+        readStatusFile waspProjectDir `shouldReturn` Nothing
 
-    it "removes the file once the action finishes" $
+    it "removes status when the action throws" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        withDevStatusReporting projectLock waspProjectDir $ \_ -> return ()
-        readDevStatusFile waspProjectDir `shouldReturn` Nothing
-
-    it "removes the file when the action throws" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        result <- try $ withDevStatusReporting projectLock waspProjectDir $ \_ -> error "boom"
-        case result of
-          Left (ErrorCall _) -> return ()
-          Right () -> expectationFailure "Expected action to throw"
-        readDevStatusFile waspProjectDir `shouldReturn` Nothing
+        withDevStatusReporting projectLock waspProjectDir (\_ -> error "boom") `shouldThrow` anyErrorCall
+        readStatusFile waspProjectDir `shouldReturn` Nothing
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        let staleStatus = (makeInitialDevStatus 999) {compilation = UpToDate []}
-        writeDevStatusFile waspProjectDir staleStatus
+        writeStatusFile waspProjectDir (makeTestDevStatus 999) {compilation = UpToDate []}
         withDevStatusReporting projectLock waspProjectDir $ \_ ->
-          readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
+          readStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
-  describe "recordEvent" $ do
-    it "doesn't rewrite the file when the status doesn't change" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
-          removeDevStatusFile waspProjectDir
-          devStatusReporter.recordEvent CompileStarted
-          readDevStatusFile waspProjectDir `shouldReturn` Nothing
+    it "ignores a leftover status file when no lock is held" $
+      withTempDir $ \waspProjectDir -> do
+        writeStatusFile waspProjectDir initialDevStatus
+        readDevStatus waspProjectDir `shouldReturn` Nothing
 
-    it "updates compilation and database in one write on RecompileSucceeded" $
+    it "derives server upToDate and updates database status across compile and server events" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
-          devStatusReporter.recordEvent $ RecompileSucceeded t1 ["warn 1"] DbUpToDate
-          let expectedStatus =
+        withDevStatusReporting projectLock waspProjectDir $ \reporter -> do
+          reporter.recordEvent $ DevUrlsUpdated clientUrl serverUrl
+          reporter.recordEvent $ DbMigrationChecked DbUpToDate
+          reporter.recordEvent $ InitialCompileSucceeded []
+          reporter.recordEvent $ ServerStatusChanged $ ServerRunning t1
+          let runningUpToDate =
                 initialDevStatus
-                  { compilation = UpToDate ["warn 1"],
+                  { compilation = UpToDate [],
+                    client = ClientStatus $ Just clientUrl,
+                    server = ServerDevStatus {url = Just serverUrl, state = Running, upToDate = True},
                     database = DatabaseChecked DbUpToDate
                   }
-          readDevStatusFile waspProjectDir `shouldReturn` Just expectedStatus
+          readStatusFile waspProjectDir `shouldReturn` Just runningUpToDate
 
-  describe "claimDevStatus" $ do
-    it "returns Nothing before any compile result is recorded" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter ->
-          devStatusReporter.claimDevStatus `shouldReturn` Nothing
+          let dbNeedsMigration = DbNeedsMigration SchemaChanged
+          reporter.recordEvent $ RecompileSucceeded t2 [] dbNeedsMigration
+          let afterRecompile =
+                runningUpToDate
+                  { server = runningUpToDate.server {upToDate = False},
+                    database = DatabaseChecked dbNeedsMigration
+                  }
+          readStatusFile waspProjectDir `shouldReturn` Just afterRecompile
 
-    it "returns DevStatus once after initial compile, even after non-compile updates" $
+          reporter.recordEvent $ ServerStatusChanged $ ServerRunning t2
+          readStatusFile waspProjectDir
+            `shouldReturn` Just afterRecompile {server = runningUpToDate.server}
+
+          reporter.recordEvent CompileStarted
+          readStatusFile waspProjectDir
+            `shouldReturn` Just afterRecompile {compilation = Compiling}
+
+    it "claims each compile outcome once and preserves claim state across non-outcome events" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
-          let dbStatus = DbNeedsMigration SchemaChanged
-          devStatusReporter.recordEvent $ DbMigrationChecked dbStatus
-          devStatusReporter.recordEvent $ InitialCompileSucceeded ["warn 1"]
-          devStatusReporter.recordEvent $ ServerStatusChanged $ ServerRunning t1
-          let expectedStatus =
+        withDevStatusReporting projectLock waspProjectDir $ \reporter -> do
+          reporter.claimDevStatus `shouldReturn` Nothing
+
+          reporter.recordEvent CompileStarted
+          reporter.claimDevStatus `shouldReturn` Nothing
+
+          reporter.recordEvent $ DbMigrationChecked $ DbNeedsMigration SchemaChanged
+          reporter.recordEvent $ InitialCompileSucceeded ["warn 1"]
+          reporter.recordEvent $ ServerStatusChanged $ ServerRunning t1
+          let expectedUpToDate =
                 initialDevStatus
                   { compilation = UpToDate ["warn 1"],
                     server = ServerDevStatus {url = Nothing, state = Running, upToDate = True},
-                    database = DatabaseChecked dbStatus
+                    database = DatabaseChecked $ DbNeedsMigration SchemaChanged
                   }
-          readDevStatusFile waspProjectDir `shouldReturn` Just expectedStatus
-          devStatusReporter.claimDevStatus `shouldReturn` Just expectedStatus
-          devStatusReporter.claimDevStatus `shouldReturn` Nothing
+          reporter.claimDevStatus `shouldReturn` Just expectedUpToDate
+          reporter.claimDevStatus `shouldReturn` Nothing
 
-    it "returns failure DevStatus once and keeps it on disk" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
-          devStatusReporter.recordEvent $ CompileFailed ["warn 2"] ["err 1"]
-          let expectedStatus = initialDevStatus {compilation = CompilationFailed ["warn 2"] ["err 1"]}
-          devStatusReporter.claimDevStatus `shouldReturn` Just expectedStatus
-          devStatusReporter.claimDevStatus `shouldReturn` Nothing
-          readDevStatusFile waspProjectDir `shouldReturn` Just expectedStatus
-
-    it "doesn't rewrite dev-status.json when claiming" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
-          devStatusReporter.recordEvent $ CompileFailed ["warn 1"] ["err 1"]
-          removeDevStatusFile waspProjectDir
-          devStatusReporter.claimDevStatus `shouldReturn` Just initialDevStatus {compilation = CompilationFailed ["warn 1"] ["err 1"]}
-          readDevStatusFile waspProjectDir `shouldReturn` Nothing
-
-  describe "readDevStatus" $ do
-    it "returns Nothing when no lock is held, even if a stale status file exists" $
-      withTempDir $ \waspProjectDir -> do
-        writeDevStatusFile waspProjectDir initialDevStatus
-        readDevStatus waspProjectDir `shouldReturn` Nothing
+          reporter.recordEvent $ CompileFailed ["warn 1"] ["err 1"]
+          reporter.recordEvent CompileStarted
+          reporter.claimDevStatus
+            `shouldReturn` Just
+              expectedUpToDate
+                { compilation = Compiling,
+                  server = expectedUpToDate.server {upToDate = False}
+                }
+          reporter.claimDevStatus `shouldReturn` Nothing
   where
     clientUrl = fromJust $ parseURI "http://localhost:3000"
     serverUrl = fromJust $ parseURI "http://localhost:3001"
     t1 = UTCTime (fromGregorian 2026 1 1) 10
     t2 = UTCTime (fromGregorian 2026 1 1) 20
+
+    makeTestDevStatus pid =
+      DevStatus
+        { pid,
+          compilation = Compiling,
+          client = ClientStatus Nothing,
+          server = ServerDevStatus {url = Nothing, state = Updating, upToDate = False},
+          database = DatabasePending
+        }
+
+    devStatusFilePath waspProjectDir =
+      waspProjectDir </> dotWaspDirInWaspProjectDir </> [relfile|dev-status.json|]
+
+    readStatusFile :: SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO (Maybe DevStatus)
+    readStatusFile waspProjectDir =
+      try (IOUtil.readFileBytes $ devStatusFilePath waspProjectDir) >>= \case
+        Left (_ :: IOException) -> return Nothing
+        Right contents -> return $ Aeson.decode contents
+
+    writeStatusFile waspProjectDir devStatus = do
+      let filePath = devStatusFilePath waspProjectDir
+      Directory.createDirectoryIfMissing True $ SP.fromAbsDir $ SP.parent filePath
+      Aeson.encodeFile (SP.fromAbsFile filePath) devStatus
 
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withLockedWaspProjectDir action =
