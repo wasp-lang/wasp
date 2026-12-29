@@ -25,4 +25,4 @@ parsePort :: String -> Either String PortNumber
 parsePort input = case readMaybe input of
   Just 0 -> Left $ styleLiteral "0" ++ " is not a valid port"
   Just port -> Right port
-  Nothing -> Left $ styleLiteral input ++ " is not a valid port"
+  Nothing -> Left $ styleLiteral (show input) ++ " is not a valid port"
