@@ -4,6 +4,7 @@ import Control.Exception (ErrorCall (..), try)
 import Data.Maybe (fromJust)
 import Network.URI (parseURI)
 import StrongPath qualified as SP
+import System.Process (getCurrentPid)
 import Test.Hspec
 import Wasp.Cli.DevStatus.Internal
   ( DevStatus (..),
@@ -13,10 +14,10 @@ import Wasp.Cli.DevStatus.Internal
     GeneratedAppStatus (..),
     applyEvent,
     makeInitialDevStatus,
+    readDevStatus,
     readDevStatusFile,
-    readDevStatusInDir,
     removeDevStatusFile,
-    withDevStatusReportingInDir,
+    withDevStatusReporting,
     writeDevStatusFile,
   )
 import Wasp.Cli.FileSystem (withTempDir)
@@ -26,6 +27,8 @@ import Wasp.Project.Common (WaspProjectDir)
 
 spec_DevStatus :: Spec
 spec_DevStatus = do
+  initialDevStatus <- runIO $ makeInitialDevStatus . fromIntegral <$> getCurrentPid
+
   describe "applyEvent" $ do
     it "updates dev URLs on DevUrlsUpdated without changing claim state" $
       applyEvent (DevUrlsUpdated devUrls) (Claimed initialDevStatus)
@@ -38,20 +41,20 @@ spec_DevStatus = do
       applyEvent (CompileFailed ["warn"] ["err"]) (Claimed initialDevStatus)
         `shouldBe` Unclaimed initialDevStatus {generatedApp = CompilationFailed ["warn"] ["err"]}
 
-  describe "withDevStatusReportingInDir" $ do
+  describe "withDevStatusReporting" $ do
     it "writes the initial dev status file" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ ->
+        withDevStatusReporting projectLock waspProjectDir $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
     it "removes the file once the action finishes" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ -> return ()
+        withDevStatusReporting projectLock waspProjectDir $ \_ -> return ()
         readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
     it "removes the file when the action throws" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        result <- try $ withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ -> error "boom"
+        result <- try $ withDevStatusReporting projectLock waspProjectDir $ \_ -> error "boom"
         case result of
           Left (ErrorCall _) -> return ()
           Right () -> expectationFailure "Expected action to throw"
@@ -61,19 +64,19 @@ spec_DevStatus = do
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
         let staleStatus = (makeInitialDevStatus 999) {generatedApp = UpToDate []}
         writeDevStatusFile waspProjectDir staleStatus
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ ->
+        withDevStatusReporting projectLock waspProjectDir $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
   describe "recordEvent" $ do
     it "rewrites the file with the updated dev status" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
           devStatusReporter.recordEvent $ CompileSucceeded []
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus {generatedApp = UpToDate []}
 
     it "doesn't rewrite the file when the dev status doesn't change" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
           removeDevStatusFile waspProjectDir
           devStatusReporter.recordEvent CompileStarted
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
@@ -81,20 +84,18 @@ spec_DevStatus = do
   describe "claimDevStatus" $ do
     it "returns Nothing initially, returns Just once after a compile outcome, then Nothing" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+        withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
           devStatusReporter.claimDevStatus `shouldReturn` Nothing
           devStatusReporter.recordEvent $ CompileSucceeded ["warn"]
           devStatusReporter.claimDevStatus `shouldReturn` Just initialDevStatus {generatedApp = UpToDate ["warn"]}
           devStatusReporter.claimDevStatus `shouldReturn` Nothing
 
-  describe "readDevStatusInDir" $ do
+  describe "readDevStatus" $ do
     it "returns Nothing when no lock is held, even if a stale status file exists" $
       withTempDir $ \waspProjectDir -> do
         writeDevStatusFile waspProjectDir initialDevStatus
-        readDevStatusInDir waspProjectDir `shouldReturn` Nothing
+        readDevStatus waspProjectDir `shouldReturn` Nothing
   where
-    testPid = 42
-    initialDevStatus = makeInitialDevStatus testPid
     devUrls =
       DevUrls
         { client = fromJust $ parseURI "http://localhost:3000",
