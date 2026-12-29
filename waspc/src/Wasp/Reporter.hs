@@ -43,8 +43,7 @@ runTaskWithEndDescription reporter taskText describeTaskEnd task =
       ExitCaseSuccess taskResult -> case describeTaskEnd taskResult of
         TaskSucceeded details -> sendTaskMessageWithDetails Msg.TaskSucceeded details
         TaskFailed details -> sendTaskMessageWithDetails Msg.TaskFailed details
-      -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
-      ExitCaseException exception | isAsyncException exception -> return ()
+      ExitCaseException exception | wasInterrupted exception -> return ()
       ExitCaseException _ -> sendTaskMessage Msg.TaskFailed
       ExitCaseAbort -> sendTaskMessage Msg.TaskFailed
 
@@ -54,8 +53,9 @@ runTaskWithEndDescription reporter taskText describeTaskEnd task =
     sendTaskMessageWithDetails :: (String -> Msg.TaskMessage) -> String -> IO ()
     sendTaskMessageWithDetails makeTaskMessage details = reporter.send $ Msg.Task $ makeTaskMessage $ taskText `withDetails` details
 
-    isAsyncException :: SomeException -> Bool
-    isAsyncException exception = isJust (fromException exception :: Maybe SomeAsyncException)
+    -- An async exception stops the task from the outside (e.g. Ctrl+C).
+    wasInterrupted :: SomeException -> Bool
+    wasInterrupted exception = isJust (fromException exception :: Maybe SomeAsyncException)
 
 -- | How a task ended, with the details to show for it. They can be empty.
 data TaskEnd = TaskSucceeded String | TaskFailed String
