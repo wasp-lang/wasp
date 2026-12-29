@@ -60,12 +60,13 @@ acquireProjectLock ::
   IO (Either (Maybe ProjectLockData) ProjectLock)
 acquireProjectLock waspProjectDir initialWatcherStatus = do
   Directory.createDirectoryIfMissing True $ SP.fromAbsDir $ SP.parent lockFilePath
-  -- `isDevLockHeld` (used by `wasp show status`) checks whether `wasp dev`
-  -- is running by briefly taking and releasing a shared lock on this file.
-  -- If a command tries to acquire an exclusive lock during that instant, it
-  -- fails even though no command is really holding the project. Retrying
-  -- for up to 50ms avoids failing on that brief shared lock, while adding
-  -- at most 50ms when another command genuinely holds the lock.
+  -- Why we retry:
+  -- 1. `isDevLockHeld` (used by `wasp show status`) checks whether `wasp dev`
+  --    is running by briefly taking and releasing a shared lock on this file.
+  -- 2. If a command tries to acquire an exclusive lock during that instant,
+  --    it fails even though no command is really holding the project.
+  -- 3. Retrying for up to 50ms avoids failing on that brief shared lock,
+  --    while adding at most 50ms when another command genuinely holds the lock.
   --
   -- We considered using a separate lock file for `wasp dev`, but decided
   -- against it to avoid the complexity of keeping two locks in sync.
