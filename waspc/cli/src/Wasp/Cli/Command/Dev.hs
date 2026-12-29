@@ -95,7 +95,7 @@ dev = withArguments devArgsParser $ \args ->
           let watchWaspProjectSource =
                 watch waspProjectDir $
                   keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter makeProjectRunConfig serverInbox
-          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console devStatusReporter)
+          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (const $ return ()) (onJobsQuietDown console devStatusReporter)
           -- In parallel:
           -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
           --    code. On any change, Wasp is recompiled (and generated app is re-generated).
