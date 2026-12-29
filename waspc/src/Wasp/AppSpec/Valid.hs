@@ -206,7 +206,6 @@ validateApiRoutesAreUnique spec =
     apiRoutes = AS.Api.httpRoute <$> AS.getApis spec
     groupsOfConflictingRoutes = filter ((> 1) . length) (groupBy routesHaveConflictingDefinitions $ sortBy routeComparator apiRoutes)
 
-    -- A route that is declared more than once is named once.
     describeRoutes = intercalate " and " . map (\(method, path) -> styleLiteral $ show method ++ " " ++ path) . nub
 
     routeComparator :: (AS.Api.HttpMethod, String) -> (AS.Api.HttpMethod, String) -> Ordering
