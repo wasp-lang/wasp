@@ -22,11 +22,7 @@ import ShellCommands
     writeToFile,
     (~&&),
   )
-import StrongPath (relfile, (</>))
-import Test (Test (..), TestCase (..))
-import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Version (waspVersion)
-import WaspDevHelpers
+import ShellCommands.WaspDev
   ( TestPorts (..),
     makeTestPorts,
     runWaspDevAndStopIt,
@@ -38,6 +34,10 @@ import WaspDevHelpers
     waitUntilWaspExits,
     waspDevLogFile,
   )
+import StrongPath (relfile, (</>))
+import Test (Test (..), TestCase (..))
+import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
+import Wasp.Version (waspVersion)
 
 waspDevTest :: Test
 waspDevTest =
