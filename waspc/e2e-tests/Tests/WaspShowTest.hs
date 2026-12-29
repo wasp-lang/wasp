@@ -21,17 +21,17 @@ import ShellCommands
     (~&&),
     (~|),
   )
-import Test (Test (..), TestCase (..))
-import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DevStatus (..), ServerDevStatus (..), ServerState (..))
-import Wasp.Version (waspVersion)
-import WaspDevHelpers
+import ShellCommands.WaspDev
   ( TestPorts (..),
     makeTestPorts,
     startWaspInBackgroundInOwnProcessGroup,
     waitUntilAppIsListening,
     waitUntilWaspExits,
   )
+import Test (Test (..), TestCase (..))
+import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
+import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DevStatus (..), ServerDevStatus (..), ServerState (..))
+import Wasp.Version (waspVersion)
 
 waspShowTest :: Test
 waspShowTest =
