@@ -2,14 +2,14 @@
 
 module Wasp.Cli.DevStatus
   ( DevStatus (..),
+    CompilationStatus (..),
+    ClientStatus (..),
+    ServerDevStatus (..),
+    ServerState (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
-    GeneratedAppStatus (..),
-    DevUrls (..),
-    isServerUpToDate,
     withDevStatusReporting,
     readDevStatus,
-    makeDevUrls,
   )
 where
 
