@@ -249,9 +249,9 @@ spec_DevStatus = do
     devStatusFilePath waspProjectDir =
       waspProjectDir </> dotWaspDirInWaspProjectDir </> [relfile|dev-status.json|]
 
-    -- Reads the status file directly because GHC's intra-process RTS file lock
-    -- rejects opening `.projectlock` again from the process holding `ProjectLock`,
-    -- so `readDevStatus` can only observe a held lock from another process.
+    -- Reads the status file directly because Haskell doesn't allow the same
+    -- process to open `.projectlock` twice while holding it, so `readDevStatus`
+    -- can only see a running session from another process.
     readStatusFile :: SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO (Maybe DevStatus)
     readStatusFile waspProjectDir =
       try (IOUtil.readFileBytes $ devStatusFilePath waspProjectDir) >>= \case
