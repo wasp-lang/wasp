@@ -1,5 +1,37 @@
 [
   {
+    "from": "/assets/images/4-1fe4ec0fa15a947645a724de997a173b.webp",
+    "to": "/img/blog/2024-12-11-armadajs-2024-a-conference-that-feels-like-home/4.webp"
+  },
+  {
+    "from": "/assets/images/da-boi-dress-rehearsal-f0bdd3c97dd3d2575c5efe419cb4fe7b.png",
+    "to": "/img/blog/2025-07-18-faster-wasp-dev/da-boi-dress-rehearsal.webp"
+  },
+  {
+    "from": "/assets/images/da-boi-in-a-fast-car-b7e2408ea96ffcc059b984c2b2a7b18e.png",
+    "to": "/img/blog/2025-07-18-faster-wasp-dev/da-boi-in-a-fast-car.webp"
+  },
+  {
+    "from": "/assets/images/farnance-hero-shot-a7b29f726cc48c3f646d86c875593b30.png",
+    "to": "/img/blog/2022-10-28-farnance-hackathon-winner/farnance-hero-shot.webp"
+  },
+  {
+    "from": "/assets/images/filip-intro-banner-753e5244960e4dd056593513f69b3df2.png",
+    "to": "/img/blog/2022-05-31-filip-intro/filip-intro-banner.webp"
+  },
+  {
+    "from": "/assets/images/gitpod-roadmap-ca55cd861e3b94365d2f29d17a5d2d79.png",
+    "to": "/img/blog/2022-06-01-gitpod-hackathon-guide/gitpod-roadmap.webp"
+  },
+  {
+    "from": "/assets/images/prerendering-diagram-27f32820ba2e6e859cd252d4388e9fa5.png",
+    "to": "/img/docs/guides/optimization/seo/prerendering-diagram.png"
+  },
+  {
+    "from": "/assets/images/scared-to-release-e6e776a80b50cd15999cb05e25e0e95f.png",
+    "to": "/img/blog/2025-07-18-faster-wasp-dev/scared-to-release.webp"
+  },
+  {
     "from": "/img/1000-gh-stars/1k_gh_stars_chart.png",
     "to": "/img/blog/2022-09-29-journey-to-1000-gh-stars/1k_gh_stars_chart.png"
   },

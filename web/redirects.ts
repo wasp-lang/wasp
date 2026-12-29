@@ -19,7 +19,7 @@ export function getRedirects({
   // TODO: Also redirect the `.md` versions of these pages.
   // https://github.com/wasp-lang/wasp/issues/4842
   const redirects: RedirectRule[] = [
-    ...imageReorganizationRedirects,
+    ...movedImageRedirects,
     ...toPermanentRedirects(docsRedirects),
     ...legacyWildcardRedirects,
   ];
@@ -33,11 +33,12 @@ export function getRedirects({
   return redirects;
 }
 
-// Redirects for the reorganization of `static/img` into `blog/`, `docs/`,
-// `resources/` and `site/` folders. They keep external links to the old image
-// URLs working (social cards, newsletters, other sites).
+// Redirects for images that moved to another folder of `static/img` or that we
+// converted to WebP. They keep external links to the old image URLs working
+// (social cards, newsletters, other sites). The `/assets/images/` URLs contain a
+// hash of the file, so they also change when we compress an image.
 // TODO: Consider removing these once traffic to the old URLs dies down.
-const imageReorganizationRedirects = toPermanentRedirects(imageRedirects);
+const movedImageRedirects = toPermanentRedirects(imageRedirects);
 
 // prettier-ignore
 const legacyWildcardRedirects: RedirectRule[] = [
