@@ -125,9 +125,9 @@ spec_McpValidation = do
   it "says only that a name is empty, when a scope or a tool has none" $ do
     let withScopes scopes = validate defaultSetup {setupScopes = Just scopes}
     map describeError (withScopes [scope "" "", scope "" ""])
-      `shouldBe` ["An MCP scope name (app.mcp.scopes) can't be empty.", "An MCP scope name (app.mcp.scopes) can't be empty."]
+      `shouldBe` ["An MCP scope name (app.mcp.scopes) can't be empty. It must be printable ASCII without spaces, quotes, or backslashes.", "An MCP scope name (app.mcp.scopes) can't be empty. It must be printable ASCII without spaces, quotes, or backslashes."]
     map describeError (validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just "", AS.McpTool.description = ""}]})
-      `shouldBe` ["The MCP tool name (The query \"getTasks\") can't be empty."]
+      `shouldBe` ["The MCP tool name (The query \"getTasks\") can't be empty. It must start with a lowercase letter, contain only lowercase letters, digits, or underscores, and be at most 64 characters long (e.g. \"list_tasks\")."]
 
   it "says in words that a tool needs a scope with an empty name" $ do
     validate defaultSetup {setupTools = [tool {AS.McpTool.scope = Just ""}]}
