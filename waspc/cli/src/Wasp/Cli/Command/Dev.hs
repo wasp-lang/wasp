@@ -132,7 +132,7 @@ dev = withArguments devArgsParser $ \args ->
 
         extractDiagnostics devStatus = case devStatus.compilation of
           Compiling -> ([], [])
-          UpToDate warnings -> (warnings, [])
+          CompilationUpToDate warnings -> (warnings, [])
           CompilationFailed warnings errors -> (warnings, errors)
 
 keepAppInSyncWithProject ::
