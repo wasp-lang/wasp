@@ -4,7 +4,7 @@ module Wasp.Cli.Command.Dev
 where
 
 import Control.Concurrent.Async (race)
-import Control.Monad (void, when)
+import Control.Monad (unless, void, when)
 import Control.Monad.Except (runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
@@ -121,19 +121,20 @@ dev = withArguments devArgsParser $ \args -> do
       -- This way we ensure that even if web app jobs print a lot of output, users
       -- won't miss wasp compiler warnings and errors, since they will be again printed after all
       -- of that output.
-      maybeDiagnostics <- (>>= diagnosticsToPrint) <$> devStatusReporter.claimDevStatus
-      case maybeDiagnostics of
-        Nothing -> return ()
-        Just (warnings, errors) -> do
-          console.writeRawOutput Stdout "\n"
-          reportWarningsThenErrors console.reporter (warnings, errors)
-          console.writeRawOutput Stdout "\n"
+      maybeDevStatus <- devStatusReporter.claimDevStatus
+      mapM_ printDiagnostics maybeDevStatus
       where
-        diagnosticsToPrint devStatus = case devStatus.compilation of
-          Compiling -> Nothing
-          UpToDate [] -> Nothing
-          UpToDate warnings -> Just (warnings, [])
-          CompilationFailed warnings errors -> Just (warnings, errors)
+        printDiagnostics devStatus = do
+          let (warnings, errors) = extractDiagnostics devStatus
+          unless (null warnings && null errors) $ do
+            console.writeRawOutput Stdout "\n"
+            reportWarningsThenErrors console.reporter (warnings, errors)
+            console.writeRawOutput Stdout "\n"
+
+        extractDiagnostics devStatus = case devStatus.compilation of
+          Compiling -> ([], [])
+          UpToDate warnings -> (warnings, [])
+          CompilationFailed warnings errors -> (warnings, errors)
 
 keepAppInSyncWithProject ::
   Console ->
