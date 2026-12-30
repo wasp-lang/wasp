@@ -10,7 +10,7 @@ import Data.Aeson (FromJSON (parseJSON), ToJSON (toJSON), Value (String), withTe
 import Data.Data (Data)
 import Data.Text qualified as T
 import GHC.Generics (Generic)
-import Wasp.Util.TextStyle (styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleValue)
 
 data Deployment = Deployment
   { mode :: Maybe DeploymentMode
@@ -24,7 +24,7 @@ instance FromJSON DeploymentMode where
   parseJSON = withText "DeploymentMode" $ \deploymentMode ->
     case deploymentMode of
       "split" -> pure Split
-      _ -> fail $ "Unknown deployment mode: " ++ styleUserProvidedValue (T.unpack deploymentMode)
+      _ -> fail $ "Unknown deployment mode: " ++ styleValue (T.unpack deploymentMode)
 
 instance ToJSON DeploymentMode where
   toJSON Split = String "split"

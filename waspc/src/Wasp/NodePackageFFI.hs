@@ -46,7 +46,7 @@ import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, nodeModulesDirInWaspProjectDir)
 import Wasp.SemanticVersion qualified as SV
 import Wasp.Util.IO qualified as IOUtil
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 -- | These are the globally installed packages waspc runs directly from
 -- their global installation path.
@@ -127,11 +127,11 @@ tryGettingInstalledPackageVersion ::
 tryGettingInstalledPackageVersion projectDir package = runExceptT $ do
   unlessM (liftIO $ IOUtil.doesFileExist packageJsonPath)
     $ throwError
-    $ "Couldn't find " ++ styleUserProvidedValue (fromAbsFile packageJsonPath)
+    $ "Couldn't find " ++ styleValue (fromAbsFile packageJsonPath)
   packageJson <- ExceptT $ liftIO $ PJ.parsePackageJsonFile packageJsonPath
   ExceptT $ return $ case packageJson.version of
     Just versionString -> first show $ SV.parseVersion versionString
-    Nothing -> Left $ styleUserProvidedValue (fromAbsFile packageJsonPath) ++ " has no " ++ styleLiteral "version" ++ " field"
+    Nothing -> Left $ styleValue (fromAbsFile packageJsonPath) ++ " has no " ++ styleLiteral "version" ++ " field"
   where
     packageJsonPath :: Path' Abs (File InstalledPackageJsonFile)
     packageJsonPath =

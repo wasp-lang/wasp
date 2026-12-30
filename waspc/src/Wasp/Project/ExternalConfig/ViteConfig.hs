@@ -13,7 +13,7 @@ import Wasp.Project.Common
     WaspProjectDir,
   )
 import Wasp.Util.IO qualified as IOUtil
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 validateViteConfig :: Path' Abs (Dir WaspProjectDir) -> IO (Validation [CompileError] ())
 validateViteConfig waspDir =
@@ -66,5 +66,5 @@ validateViteConfig waspDir =
     viteConfigTsFile = T.pack $ styleLiteral "vite.config.ts"
     viteConfigJsFile = T.pack $ styleLiteral "vite.config.js"
     waspPluginName = T.pack $ styleLiteral "wasp"
-    styledWaspPluginImportModule = T.pack $ styleUserProvidedValue $ T.unpack waspPluginImportModule
+    styledWaspPluginImportModule = T.pack $ styleValue $ T.unpack waspPluginImportModule
     viteConfigDocsUrl = T.pack $ styleLiteral "https://wasp.sh/docs/advanced/client-customization/custom-vite-config#required-configuration"
