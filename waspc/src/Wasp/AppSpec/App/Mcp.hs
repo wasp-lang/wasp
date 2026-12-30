@@ -52,7 +52,7 @@ instance FromJSON McpRateLimit where
     case (kind :: T.Text) of
       "disabled" -> pure RateLimitDisabled
       "enabled" -> RateLimitEnabled <$> obj .:? "maxRequests" <*> obj .:? "windowSeconds"
-      other -> fail $ "Unknown " ++ styleLiteral "McpRateLimit" ++ " kind: " ++ styleUserProvidedValue (T.unpack other)
+      other -> fail $ "Unknown " ++ styleLiteral "McpRateLimit" ++ " kind: " ++ styleUserProvidedValue (T.unpack other) ++ "."
 
 instance ToJSON McpRateLimit where
   toJSON RateLimitDisabled = object ["kind" .= ("disabled" :: T.Text)]

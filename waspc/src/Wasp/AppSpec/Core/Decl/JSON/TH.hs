@@ -67,4 +67,4 @@ generateFromJsonInstanceForDecl = do
 describeUnknownDeclType :: String -> String
 describeUnknownDeclType declType
   | isBlank declType = "A declaration has an empty " <> styleLiteral "declType" <> "."
-  | otherwise = "Unknown " <> styleLiteral "declType" <> " " <> styleUserProvidedValue declType
+  | otherwise = "Unknown " <> styleLiteral "declType" <> " " <> styleUserProvidedValue declType <> "."

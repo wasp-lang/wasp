@@ -64,7 +64,7 @@ instance FromJSON JobExecutor where
     where
       describeJsonValue (Aeson.String text)
         | isBlank (T.unpack text) = "it is empty."
-        | otherwise = styleUserProvidedValue (T.unpack text)
+        | otherwise = styleUserProvidedValue (T.unpack text) <> "."
       describeJsonValue jsonValue = styleLiteral (show jsonValue)
 
 -- NOTE: Hand-written for the same single-data-constructor reason as FromJSON above.
