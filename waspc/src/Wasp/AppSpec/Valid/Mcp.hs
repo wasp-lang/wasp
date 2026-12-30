@@ -20,7 +20,7 @@ import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.AppSpec.Page qualified as Page
 import Wasp.AppSpec.Route qualified as Route
 import Wasp.Util (findDuplicateElems, isBlank)
-import Wasp.Util.TextStyle (styleCode, styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleCode, styleLiteral, styleValue)
 import Wasp.Util.WebRouterPath (pathHasDynamicSegments)
 import Wasp.Valid (ValidationError (..))
 
@@ -89,7 +89,7 @@ validateConfirmRouteRequired :: Mcp -> [(AS.Operation.Operation, McpTool)] -> [V
 validateConfirmRouteRequired mcp tools =
   [ GenericValidationError $
       "The MCP tool "
-        ++ styleUserProvidedValue (AS.Operation.getMcpToolName operation tool)
+        ++ styleValue (AS.Operation.getMcpToolName operation tool)
         ++ " is destructive, so it waits for the user's approval: set "
         ++ styleLiteral "app.mcp.confirmRoute"
         ++ " (the page with "
@@ -113,7 +113,7 @@ validateLoggedInStaticRoute spec fieldName reason examplePath routeRef =
   concat
     [ [ GenericValidationError $
           "The route "
-            ++ styleUserProvidedValue (Route.name route)
+            ++ styleValue (Route.name route)
             ++ " ("
             ++ styleLiteral fieldName
             ++ ") must point to a page with "
@@ -125,11 +125,11 @@ validateLoggedInStaticRoute spec fieldName reason examplePath routeRef =
       ],
       [ GenericValidationError $
           "The route "
-            ++ styleUserProvidedValue (Route.name route)
+            ++ styleValue (Route.name route)
             ++ " ("
             ++ styleLiteral fieldName
             ++ ") can't have parameters in its path, since Wasp links to it: use a static path like "
-            ++ styleUserProvidedValue examplePath
+            ++ styleValue examplePath
             ++ "."
       | pathHasDynamicSegments (Route.path route)
       ]
@@ -160,7 +160,7 @@ validateScopeNameFormat scopeNames =
   where
     describeInvalidScopeName name
       | isBlank name = "An MCP scope name (" ++ styleLiteral "app.mcp.scopes" ++ ") can't be empty. It " ++ scopeNameRule
-      | otherwise = "The MCP scope name " ++ styleUserProvidedValue name ++ " (" ++ styleLiteral "app.mcp.scopes" ++ ") " ++ scopeNameRule
+      | otherwise = "The MCP scope name " ++ styleValue name ++ " (" ++ styleLiteral "app.mcp.scopes" ++ ") " ++ scopeNameRule
     scopeNameRule = "must be printable ASCII without spaces, quotes, or backslashes."
 
 -- Per OAuth RFC 6749 section 3.3, scope tokens are printable ASCII excluding spaces, quotes, and backslashes.
@@ -173,14 +173,14 @@ isValidScopeToken token = all isAllowedChar token
 validateUniqueScopeNames :: [String] -> [ValidationError]
 validateUniqueScopeNames scopeNames =
   [ GenericValidationError $
-      "The MCP scope " ++ styleUserProvidedValue duplicate ++ " is declared more than once in " ++ styleLiteral "app.mcp.scopes" ++ "."
+      "The MCP scope " ++ styleValue duplicate ++ " is declared more than once in " ++ styleLiteral "app.mcp.scopes" ++ "."
   | duplicate <- findDuplicateElems scopeNames
   ]
 
 validateScopeLabels :: [Mcp.McpScope] -> [ValidationError]
 validateScopeLabels scopes =
   [ GenericValidationError $
-      "The MCP scope " ++ styleUserProvidedValue (Mcp.name scope) ++ " needs a label: it's what the consent screen shows."
+      "The MCP scope " ++ styleValue (Mcp.name scope) ++ " needs a label: it's what the consent screen shows."
   | scope <- scopes,
     isBlank (Mcp.label scope)
   ]
@@ -188,7 +188,7 @@ validateScopeLabels scopes =
 validateScopeImplies :: [Mcp.McpScope] -> [String] -> [ValidationError]
 validateScopeImplies scopes scopeNames =
   [ GenericValidationError $
-      "The MCP scope " ++ styleUserProvidedValue (Mcp.name scope) ++ " implies " ++ describeReferencedScope implied ++ ", which isn't declared in " ++ styleLiteral "app.mcp.scopes" ++ "."
+      "The MCP scope " ++ styleValue (Mcp.name scope) ++ " implies " ++ describeReferencedScope implied ++ ", which isn't declared in " ++ styleLiteral "app.mcp.scopes" ++ "."
   | scope <- scopes,
     implied <- fromMaybe [] (Mcp.implies scope),
     implied `notElem` scopeNames
@@ -197,7 +197,7 @@ validateScopeImplies scopes scopeNames =
 validateNoScopeCycles :: [Mcp.McpScope] -> [String] -> [ValidationError]
 validateNoScopeCycles scopes scopeNames =
   [ GenericValidationError $
-      "The MCP scope " ++ styleUserProvidedValue name ++ " implies itself through " ++ styleLiteral "implies" ++ ". Scopes can't imply each other in a cycle."
+      "The MCP scope " ++ styleValue name ++ " implies itself through " ++ styleLiteral "implies" ++ ". Scopes can't imply each other in a cycle."
   | name <- scopeNames,
     name `Set.member` reachableScopes name
   ]
@@ -256,14 +256,14 @@ validateToolNameFormat tools =
       | isBlank toolName = "The MCP tool name (" ++ describeOperation operation ++ ") can't be empty. It " ++ toolNameRule
       | otherwise =
           "The MCP tool name "
-            ++ styleUserProvidedValue toolName
+            ++ styleValue toolName
             ++ " ("
             ++ describeOperation operation
             ++ ") "
             ++ toolNameRule
     toolNameRule =
       "must start with a lowercase letter, contain only lowercase letters, digits, or underscores, and be at most 64 characters long (e.g. "
-        ++ styleUserProvidedValue "list_tasks"
+        ++ styleValue "list_tasks"
         ++ ")."
 
 isValidMcpToolName :: String -> Bool
@@ -279,7 +279,7 @@ isValidMcpToolName toolName@(firstChar : restChars) =
 validateUniqueToolNames :: [String] -> [ValidationError]
 validateUniqueToolNames toolNames =
   [ GenericValidationError $
-      "More than one operation is exposed as the MCP tool " ++ styleUserProvidedValue duplicate ++ ". Tool names must be unique."
+      "More than one operation is exposed as the MCP tool " ++ styleValue duplicate ++ ". Tool names must be unique."
   | duplicate <- findDuplicateElems toolNames
   ]
 
@@ -287,7 +287,7 @@ validateWhoamiToolNameCollision :: Mcp -> [String] -> [ValidationError]
 validateWhoamiToolNameCollision mcp toolNames =
   [ GenericValidationError $
       "The MCP tool name "
-        ++ styleUserProvidedValue "whoami"
+        ++ styleValue "whoami"
         ++ " is taken by the built-in tool. Rename your tool, or disable the built-in tool with "
         ++ styleCode "app.mcp.whoamiTool: false"
         ++ "."
@@ -321,7 +321,7 @@ validateToolAuth operation =
 validateToolDescription :: AS.Operation.Operation -> McpTool -> [ValidationError]
 validateToolDescription operation tool =
   [ GenericValidationError $
-      "The MCP tool " ++ styleUserProvidedValue toolName ++ " needs a description written for agents: what it does, what it returns, and which tool to use next."
+      "The MCP tool " ++ styleValue toolName ++ " needs a description written for agents: what it does, what it returns, and which tool to use next."
   | isBlank (McpTool.description tool)
   ]
   where
@@ -331,7 +331,7 @@ validateToolScope :: Mcp -> AS.Operation.Operation -> McpTool -> [ValidationErro
 validateToolScope mcp operation tool =
   [ GenericValidationError $
       "The MCP tool "
-        ++ styleUserProvidedValue toolName
+        ++ styleValue toolName
         ++ " needs "
         ++ describeReferencedScope scopeName
         ++ ", which isn't declared in "
@@ -358,7 +358,7 @@ validateToolDestructive operation tool =
 validateReservedEntityNames :: AppSpec -> [ValidationError]
 validateReservedEntityNames spec =
   [ GenericValidationError $
-      "The entity name " ++ styleUserProvidedValue name ++ " is reserved: Wasp adds an entity with this name for " ++ styleLiteral "app.mcp" ++ ". Rename your entity."
+      "The entity name " ++ styleValue name ++ " is reserved: Wasp adds an entity with this name for " ++ styleLiteral "app.mcp" ++ ". Rename your entity."
   | name <- Mcp.mcpEntityNames,
     name `elem` existingEntityNames
   ]
@@ -368,11 +368,11 @@ validateReservedEntityNames spec =
 describeOperation :: AS.Operation.Operation -> String
 describeOperation operation =
   (if AS.Operation.isQuery operation then "The query " else "The action ")
-    ++ styleUserProvidedValue (AS.Operation.getName operation)
+    ++ styleValue (AS.Operation.getName operation)
 
 -- | Names a scope that something refers to. An empty name is said in words,
 -- because empty quotes are easy to miss.
 describeReferencedScope :: String -> String
 describeReferencedScope scopeName
   | isBlank scopeName = "a scope with an empty name"
-  | otherwise = "the scope " ++ styleUserProvidedValue scopeName
+  | otherwise = "the scope " ++ styleValue scopeName

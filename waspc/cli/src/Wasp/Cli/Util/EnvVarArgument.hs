@@ -10,7 +10,7 @@ import Options.Applicative qualified as Opt
 import Wasp.Cli.Util.PathArgument (FilePathArgument, filePathReader)
 import Wasp.Env (EnvVar)
 import Wasp.Util (isBlank)
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 data EnvVarArgument
   = EnvVarArgumentFile FilePathArgument
@@ -55,5 +55,5 @@ envVarFromString var
       (name, '=' : value) -> Right (name, value)
       _ -> failure
   where
-    failure = Left $ "Environment variable " ++ formatRule ++ ": " ++ styleUserProvidedValue var
+    failure = Left $ "Environment variable " ++ formatRule ++ ": " ++ styleValue var
     formatRule = "must be in the format " ++ styleLiteral "NAME=VALUE"

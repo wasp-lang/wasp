@@ -9,7 +9,7 @@ import Network.Socket (PortNumber)
 import Options.Applicative qualified as Opt
 import Text.Read (readMaybe)
 import Wasp.Util (isBlank)
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 portParser :: String -> String -> Opt.Parser PortNumber
 portParser optionName helpText =
@@ -28,7 +28,7 @@ parsePort input | isBlank input = Left $ "the port can't be empty, it must be " 
 parsePort input = case readMaybe input of
   Just 0 -> Left $ styleLiteral "0" ++ " is not a valid port"
   Just port -> Right port
-  Nothing -> Left $ styleUserProvidedValue input ++ " is not a valid port"
+  Nothing -> Left $ styleValue input ++ " is not a valid port"
 
 validPortRange :: String
 validPortRange = "between " ++ styleLiteral "1" ++ " and " ++ styleLiteral "65535"
