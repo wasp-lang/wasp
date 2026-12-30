@@ -30,7 +30,7 @@ import ShellCommands.WaspDev
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DevStatus (..), ServerStatus (..))
+import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DevStatus (..), ServerState (..), ServerStatus (..))
 import Wasp.Version (waspVersion)
 
 waspShowTest :: Test
@@ -112,7 +112,7 @@ waspShowTest =
                         { pid = 999999999,
                           compilation = CompilationUpToDate [],
                           client = ClientStatus Nothing,
-                          server = ServerStatus Nothing
+                          server = ServerStatus {url = Nothing, state = Updating, upToDate = False}
                         }
                   )
                 ++ "' > .wasp/dev-status.json"
@@ -130,6 +130,8 @@ waspShowTest =
           "jq -e --argjson lockPid \"$(jq .pid .wasp/.projectlock)\" '"
             ++ ".pid == $lockPid"
             ++ " and .compilation.status == \"UpToDate\""
+            ++ " and .server.status == \"Running\""
+            ++ " and .server.upToDate == true"
             ++ " and .client.url == \"http://localhost:"
             ++ show showStatusTestPorts.clientPort
             ++ "/\""

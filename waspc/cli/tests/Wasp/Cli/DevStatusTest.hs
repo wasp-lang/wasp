@@ -4,10 +4,13 @@ import Control.Exception (IOException, try)
 import Data.Aeson (Value (Null), object, toJSON, (.=))
 import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
+import Data.Time.Calendar (fromGregorian)
+import Data.Time.Clock (UTCTime (..))
 import Network.URI (parseURI)
 import StrongPath (relfile, (</>))
 import StrongPath qualified as SP
 import System.Directory qualified as Directory
+import System.Exit (ExitCode (..))
 import System.Process (getCurrentPid)
 import Test.Hspec
 import Wasp.Cli.DevStatus
@@ -17,12 +20,15 @@ import Wasp.Cli.DevStatus
     DevStatusEvent (..),
     DevStatusReadError (..),
     DevStatusReporter (..),
+    ServerState (..),
     ServerStatus (..),
     readDevStatus,
     withDevStatusReporting,
   )
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
+import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..))
+import Wasp.Generator.ServerGenerator.ServerStatus qualified as ServerGenerator
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
 import Wasp.Util.IO qualified as IOUtil
@@ -50,21 +56,34 @@ spec_DevStatus = do
         withDevStatusReporting projectLock waspProjectDir $ \_ ->
           readStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
-    it "updates URLs and compilation status via recordEvent" $
+    it "derives server upToDate across compile and server events" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReporting projectLock waspProjectDir $ \reporter -> do
           reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
-          let withUrls = initialDevStatus {client = ClientStatus $ Just clientUrl, server = ServerStatus $ Just serverUrl}
-          readStatusFile waspProjectDir `shouldReturn` Just withUrls
+          reporter.recordEvent $ InitialCompileSucceeded []
+          reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t1
+          let runningUpToDate =
+                initialDevStatus
+                  { compilation = CompilationUpToDate [],
+                    client = ClientStatus $ Just clientUrl,
+                    server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
+                  }
+          readStatusFile waspProjectDir `shouldReturn` Just runningUpToDate
 
-          reporter.recordEvent $ CompileSucceeded ["warn 1"]
-          readStatusFile waspProjectDir `shouldReturn` Just withUrls {compilation = CompilationUpToDate ["warn 1"]}
+          reporter.recordEvent $ RecompileSucceeded t2 []
+          readStatusFile waspProjectDir
+            `shouldReturn` Just runningUpToDate {server = runningUpToDate.server {upToDate = False}}
+
+          reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t2
+          readStatusFile waspProjectDir `shouldReturn` Just runningUpToDate
 
           reporter.recordEvent CompileStarted
-          readStatusFile waspProjectDir `shouldReturn` Just withUrls {compilation = Compiling}
-
-          reporter.recordEvent $ CompileFailed ["warn 1"] ["err 1"]
-          readStatusFile waspProjectDir `shouldReturn` Just withUrls {compilation = CompilationFailed ["warn 1"] ["err 1"]}
+          readStatusFile waspProjectDir
+            `shouldReturn` Just
+              runningUpToDate
+                { compilation = Compiling,
+                  server = runningUpToDate.server {upToDate = False}
+                }
 
     it "claims each compile outcome once and preserves claim state across non-outcome events" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
@@ -74,13 +93,13 @@ spec_DevStatus = do
           reporter.recordEvent CompileStarted
           reporter.claimDevStatus `shouldReturn` Nothing
 
-          reporter.recordEvent $ CompileSucceeded ["warn 1"]
+          reporter.recordEvent $ InitialCompileSucceeded ["warn 1"]
           reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
           let expectedUpToDate =
                 initialDevStatus
                   { compilation = CompilationUpToDate ["warn 1"],
                     client = ClientStatus $ Just clientUrl,
-                    server = ServerStatus $ Just serverUrl
+                    server = ServerStatus {url = Just serverUrl, state = Updating, upToDate = False}
                   }
           reporter.claimDevStatus `shouldReturn` Just expectedUpToDate
           reporter.claimDevStatus `shouldReturn` Nothing
@@ -97,18 +116,18 @@ spec_DevStatus = do
         readDevStatus waspProjectDir `shouldReturn` Left DevSessionNotRunning
 
   describe "Inspectable" $ do
-    it "renders a single Dev status table in component order" $ do
+    it "renders components in natural order" $ do
       let devStatus =
             DevStatus
               { pid = 42,
                 compilation = CompilationUpToDate [],
                 client = ClientStatus $ Just clientUrl,
-                server = ServerStatus $ Just serverUrl
+                server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
               }
       inspect devStatus
         `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date")],
                      InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-"), ("Details", "http://localhost:3000")],
-                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "-"), ("Details", "http://localhost:3001")]
+                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001")]
                    ]
 
     it "omits Details when no component has details" $ do
@@ -116,8 +135,16 @@ spec_DevStatus = do
       inspect devStatus
         `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Compiling")],
                      InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-")],
-                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "-")]
+                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Updating")]
                    ]
+
+    it "renders out-of-date and down server details" $ do
+      let staleServer = (makeTestDevStatus 42) {server = ServerStatus {url = Just serverUrl, state = Running, upToDate = False}}
+          downServer = (makeTestDevStatus 42) {server = ServerStatus {url = Nothing, state = Down (ServerProcessExited (ExitFailure 1)), upToDate = False}}
+      inspect staleServer
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001 (out of date)")]]
+      inspect downServer
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Down"), ("Details", "Process exited with code 1")]]
 
     it "summarizes diagnostics in Dev status and emits separate error and warning tables" $ do
       let devStatus = (makeTestDevStatus 42) {compilation = CompilationFailed ["warn 1", "warn 2"] ["err 1"]}
@@ -140,20 +167,20 @@ spec_DevStatus = do
         `shouldBe` []
 
   describe "JSON encoding" $ do
-    it "encodes and roundtrips component statuses and URLs" $ do
+    it "encodes and roundtrips a running server and component URLs" $ do
       let devStatus =
             DevStatus
               { pid = 42,
                 compilation = CompilationUpToDate ["deprecated field"],
                 client = ClientStatus $ Just clientUrl,
-                server = ServerStatus $ Just serverUrl
+                server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
               }
       toJSON devStatus
         `shouldBe` object
           [ "pid" .= (42 :: Int),
             "compilation" .= object ["status" .= ("UpToDate" :: String), "warnings" .= (["deprecated field"] :: [String])],
             "client" .= object ["url" .= ("http://localhost:3000" :: String)],
-            "server" .= object ["url" .= ("http://localhost:3001" :: String)]
+            "server" .= object ["url" .= ("http://localhost:3001" :: String), "status" .= ("Running" :: String), "upToDate" .= True]
           ]
       Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
 
@@ -164,7 +191,7 @@ spec_DevStatus = do
           [ "pid" .= (42 :: Int),
             "compilation" .= object ["status" .= ("Compiling" :: String)],
             "client" .= object ["url" .= Null],
-            "server" .= object ["url" .= Null]
+            "server" .= object ["url" .= Null, "status" .= ("Updating" :: String), "upToDate" .= False]
           ]
       Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
 
@@ -180,19 +207,46 @@ spec_DevStatus = do
                   "errors" .= (["Unknown entity 'Tak'"] :: [String])
                 ],
             "client" .= object ["url" .= Null],
-            "server" .= object ["url" .= Null]
+            "server" .= object ["url" .= Null, "status" .= ("Updating" :: String), "upToDate" .= False]
           ]
       Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
+
+    describe "encodes and roundtrips a down server for each reason" $
+      mapM_
+        ( \(downReason, expectedServerJson) -> it (show downReason) $ do
+            let devStatus =
+                  DevStatus
+                    { pid = 42,
+                      compilation = CompilationUpToDate [],
+                      client = ClientStatus Nothing,
+                      server = ServerStatus {url = Nothing, state = Down downReason, upToDate = False}
+                    }
+            toJSON devStatus
+              `shouldBe` object
+                [ "pid" .= (42 :: Int),
+                  "compilation" .= object ["status" .= ("UpToDate" :: String), "warnings" .= ([] :: [String])],
+                  "client" .= object ["url" .= Null],
+                  "server" .= expectedServerJson
+                ]
+            Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
+        )
+        [ (ServerCompilationFailed, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("CompilationFailed" :: String), "upToDate" .= False]),
+          (ServerBundlingFailed, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("BundlingFailed" :: String), "upToDate" .= False]),
+          (ServerProcessExited ExitSuccess, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int), "upToDate" .= False]),
+          (ServerProcessExited (ExitFailure 1), object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (1 :: Int), "upToDate" .= False])
+        ]
   where
     clientUrl = fromJust $ parseURI "http://localhost:3000"
     serverUrl = fromJust $ parseURI "http://localhost:3001"
+    t1 = UTCTime (fromGregorian 2026 1 1) 10
+    t2 = UTCTime (fromGregorian 2026 1 1) 20
 
     makeTestDevStatus pid =
       DevStatus
         { pid,
           compilation = Compiling,
           client = ClientStatus Nothing,
-          server = ServerStatus Nothing
+          server = ServerStatus {url = Nothing, state = Updating, upToDate = False}
         }
 
     devStatusFilePath waspProjectDir =

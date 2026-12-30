@@ -80,7 +80,7 @@ dev = withArguments devArgsParser $ \args -> do
         throwIfDbConnectionNotEstablished projectRunConfig
         dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
         let warnings = compileWarnings ++ dbWarnings
-        liftIO $ devStatusReporter.recordEvent $ CompileSucceeded warnings
+        liftIO $ devStatusReporter.recordEvent $ InitialCompileSucceeded warnings
 
         cliSendMessageC $ Msg.Start "Listening for file changes..."
         cliSendMessageC $ Msg.Start "Starting up generated project..."
@@ -95,7 +95,7 @@ dev = withArguments devArgsParser $ \args -> do
           let watchWaspProjectSource =
                 watch waspProjectDir $
                   keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter makeProjectRunConfig serverInbox
-          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (const $ return ()) (onJobsQuietDown console devStatusReporter)
+          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (devStatusReporter.recordEvent . ServerStatusChanged) (onJobsQuietDown console devStatusReporter)
           -- In parallel:
           -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
           --    code. On any change, Wasp is recompiled (and generated app is re-generated).
@@ -175,7 +175,7 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter makePro
                   }
           liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
           notifyRecompileOutcome
-            (CompileSucceeded warnings)
+            (RecompileSucceeded compileStartTime warnings)
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
         Left _ -> do
           liftIO $ reportErrorsThenWarnings console.reporter (compileWarnings, errors)
