@@ -236,4 +236,4 @@ assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig = d
 
     readProjectFileIfExists dotEnvFile =
       findFileInWaspProjectDir waspProjectDir dotEnvFile
-        >>= maybe (return []) (EnvVarWithCtx.readDotEnvFile (SP.fromRelFile dotEnvFile))
+        >>= maybe (return []) (EnvVarWithCtx.readDotEnvFile (styleLiteral $ SP.fromRelFile dotEnvFile))
