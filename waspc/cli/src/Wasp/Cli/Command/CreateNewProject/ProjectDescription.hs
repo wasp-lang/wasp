@@ -10,7 +10,7 @@ module Wasp.Cli.Command.CreateNewProject.ProjectDescription
 where
 
 import Control.Monad.IO.Class (liftIO)
-import Data.Char (isAlpha, isAlphaNum)
+import Data.Char (isAlpha, isAlphaNum, isSpace)
 import Data.List (intercalate)
 import Data.List.NonEmpty (fromList)
 import Path.IO (doesDirExist)
@@ -130,11 +130,14 @@ findTemplateOrThrow availableTemplates templateName = case findTemplateByString 
   Nothing -> throwProjectCreationError invalidTemplateNameError
   where
     invalidTemplateNameError =
-      "The template "
-        <> styleUserProvidedValue templateName
-        <> " doesn't exist. Available starter templates are: "
+      whatIsWrongWithTemplateName
+        <> " Available starter templates are: "
         <> intercalate ", " (map (styleUserProvidedValue . show) availableTemplates)
         <> "."
+
+    whatIsWrongWithTemplateName
+      | all isSpace templateName = "The template name can't be empty."
+      | otherwise = "The template " <> styleUserProvidedValue templateName <> " doesn't exist."
 
 obtainAvailableTemplateOutputDirPath :: String -> Command (Path' Abs (Dir TemplateOutputDir))
 obtainAvailableTemplateOutputDirPath projectName = do
