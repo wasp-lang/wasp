@@ -35,11 +35,11 @@ spec_McpValidation = do
 
   it "requires app.mcp for expose.mcp" $ do
     validate defaultSetup {setupMcp = Nothing}
-      `shouldHaveErrorContaining` "The query \"getTasks\" sets `expose.mcp`, which requires `app.mcp`."
+      `shouldHaveErrorContaining` "The query \"getTasks\" sets expose.mcp, which requires app.mcp."
 
   it "requires auth for app.mcp" $ do
     validate defaultSetup {setupAuth = False}
-      `shouldHaveErrorContaining` "`app.mcp` requires `app.auth`"
+      `shouldHaveErrorContaining` "app.mcp requires app.auth"
 
   it "refuses expose.mcp on an operation with auth: false" $ do
     validate defaultSetup {setupQueryAuth = Just False}
@@ -51,7 +51,7 @@ spec_McpValidation = do
 
   it "requires non-empty instructions and descriptions" $ do
     validate defaultSetup {setupInstructions = "  "}
-      `shouldHaveErrorContaining` "`app.mcp.instructions` can't be empty"
+      `shouldHaveErrorContaining` "app.mcp.instructions can't be empty"
     validate defaultSetup {setupTools = [tool {AS.McpTool.description = ""}]}
       `shouldHaveErrorContaining` "needs a description"
 
@@ -74,7 +74,7 @@ spec_McpValidation = do
 
   it "refuses destructive on a query, since queries are read-only" $ do
     validate defaultSetup {setupTools = [tool {AS.McpTool.destructive = Just (AS.McpTool.McpDestructive Nothing)}]}
-      `shouldHaveErrorContaining` "The query \"getTasks\" sets `expose.mcp.destructive`, but queries are read-only."
+      `shouldHaveErrorContaining` "The query \"getTasks\" sets expose.mcp.destructive, but queries are read-only."
 
   it "accepts declared scopes and tools that use them" $ do
     validate defaultSetup {setupScopes = Just validScopes, setupTools = [tool {AS.McpTool.scope = Just "tasks:read"}]}
@@ -82,14 +82,14 @@ spec_McpValidation = do
 
   it "requires a tool's scope to be declared" $ do
     validate defaultSetup {setupTools = [tool {AS.McpTool.scope = Just "tasks:read"}]}
-      `shouldHaveErrorContaining` "needs the scope \"tasks:read\", which isn't declared in `app.mcp.scopes`."
+      `shouldHaveErrorContaining` "needs the scope \"tasks:read\", which isn't declared in app.mcp.scopes."
 
   it "checks scope names, labels and implies" $ do
     let withScopes scopes = validate defaultSetup {setupScopes = Just scopes}
     withScopes [scope "tasks read" "View"]
-      `shouldHaveErrorContaining` "The MCP scope name \"tasks read\" (`app.mcp.scopes`) must be non-empty printable ASCII without spaces, quotes, or backslashes."
+      `shouldHaveErrorContaining` "The MCP scope name \"tasks read\" (app.mcp.scopes) must be non-empty printable ASCII without spaces, quotes, or backslashes."
     withScopes [scope "" "View"]
-      `shouldHaveErrorContaining` "The MCP scope name \"\" (`app.mcp.scopes`) must be non-empty"
+      `shouldHaveErrorContaining` "The MCP scope name \"\" (app.mcp.scopes) must be non-empty"
     withScopes [scope "tasks:read" "View", scope "tasks:read" "Read"]
       `shouldHaveErrorContaining` "The MCP scope \"tasks:read\" is declared more than once"
     withScopes [scope "tasks:read" " "]
@@ -104,7 +104,7 @@ spec_McpValidation = do
 
   it "requires confirmRoute for destructive tools, once however many there are" $ do
     let errors = validate defaultSetup {setupActionTools = [tool {AS.McpTool.destructive = Just (AS.McpTool.McpDestructive Nothing)}, tool {AS.McpTool.destructive = Just (AS.McpTool.McpDestructive Nothing)}]}
-    [() | Valid.GenericValidationError message <- errors, "set `app.mcp.confirmRoute`" `isInfixOf` stripStyles message] `shouldSatisfy` ((== 1) . length)
+    [() | Valid.GenericValidationError message <- errors, "set app.mcp.confirmRoute" `isInfixOf` stripStyles message] `shouldSatisfy` ((== 1) . length)
 
   it "accepts a destructive tool with a confirm route" $ do
     validate defaultSetup {setupActionTools = [tool {AS.McpTool.destructive = Just (AS.McpTool.McpDestructive Nothing)}], setupConfirm = True}
@@ -112,17 +112,17 @@ spec_McpValidation = do
 
   it "requires the confirm page to need auth" $ do
     validate defaultSetup {setupActionTools = [tool {AS.McpTool.destructive = Just (AS.McpTool.McpDestructive Nothing)}], setupConfirm = True, setupConfirmAuthRequired = Nothing}
-      `shouldHaveErrorContaining` "(`app.mcp.confirmRoute`) must point to a page with `authRequired: true`"
+      `shouldHaveErrorContaining` "(app.mcp.confirmRoute) must point to a page with `authRequired: true`"
 
   it "checks initialScopes against the declared scopes" $ do
     let withInitial initial = validate defaultSetup {setupScopes = Just validScopes, setupMcpOverrides = \mcp -> mcp {AS.Mcp.initialScopes = Just initial}}
     withInitial ["tasks:read"] `shouldBe` []
-    withInitial [] `shouldHaveErrorContaining` "`app.mcp.initialScopes` can't be empty"
-    withInitial ["tasks:delete"] `shouldHaveErrorContaining` "`app.mcp.initialScopes` has \"tasks:delete\", which isn't declared"
+    withInitial [] `shouldHaveErrorContaining` "app.mcp.initialScopes can't be empty"
+    withInitial ["tasks:delete"] `shouldHaveErrorContaining` "app.mcp.initialScopes has \"tasks:delete\", which isn't declared"
 
   it "checks the rate limit" $ do
     validate defaultSetup {setupMcpOverrides = \mcp -> mcp {AS.Mcp.rateLimit = Just (AS.Mcp.RateLimitEnabled (Just 0) (Just 60))}}
-      `shouldHaveErrorContaining` "`app.mcp.rateLimit.maxRequests` must be a positive whole number."
+      `shouldHaveErrorContaining` "app.mcp.rateLimit.maxRequests must be a positive whole number."
 
   it "reserves the names of the entities Wasp adds" $ do
     validate defaultSetup {setupExtraModels = "model McpConnection {\n  id String @id\n}"}
@@ -130,7 +130,7 @@ spec_McpValidation = do
 
   it "refuses a consent route with parameters" $ do
     validate defaultSetup {setupConsentPath = "/connect/:client"}
-      `shouldHaveErrorContaining` "(`app.mcp.consentRoute`) can't have parameters in its path"
+      `shouldHaveErrorContaining` "(app.mcp.consentRoute) can't have parameters in its path"
   where
     tool =
       AS.McpTool.McpTool
