@@ -38,7 +38,135 @@ spec_DevStatus = do
   currentPid <- runIO $ fromIntegral <$> getCurrentPid
   let initialDevStatus = makeTestDevStatus currentPid
 
-  describe "DevStatus JSON encoding" $ do
+  describe "withDevStatusReporting" $ do
+    it "writes initial status while running and removes it on normal exit" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
+        withDevStatusReporting projectLock waspProjectDir $ \_ ->
+          readStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
+        readStatusFile waspProjectDir `shouldReturn` Nothing
+
+    it "removes status when the action throws" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
+        withDevStatusReporting projectLock waspProjectDir (\_ -> error "boom") `shouldThrow` anyErrorCall
+        readStatusFile waspProjectDir `shouldReturn` Nothing
+
+    it "overwrites a stale dev status file from a previous crashed session" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
+        writeStatusFile waspProjectDir (makeTestDevStatus 999) {compilation = CompilationUpToDate []}
+        withDevStatusReporting projectLock waspProjectDir $ \_ ->
+          readStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
+
+    it "derives server upToDate across compile and server events" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
+        withDevStatusReporting projectLock waspProjectDir $ \reporter -> do
+          reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
+          reporter.recordEvent $ InitialCompileSucceeded []
+          reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t1
+          let runningUpToDate =
+                initialDevStatus
+                  { compilation = CompilationUpToDate [],
+                    client = ClientStatus $ Just clientUrl,
+                    server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
+                  }
+          readStatusFile waspProjectDir `shouldReturn` Just runningUpToDate
+
+          reporter.recordEvent $ RecompileSucceeded t2 []
+          readStatusFile waspProjectDir
+            `shouldReturn` Just runningUpToDate {server = runningUpToDate.server {upToDate = False}}
+
+          reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t2
+          readStatusFile waspProjectDir `shouldReturn` Just runningUpToDate
+
+          reporter.recordEvent CompileStarted
+          readStatusFile waspProjectDir
+            `shouldReturn` Just
+              runningUpToDate
+                { compilation = Compiling,
+                  server = runningUpToDate.server {upToDate = False}
+                }
+
+    it "claims each compile outcome once and preserves claim state across non-outcome events" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
+        withDevStatusReporting projectLock waspProjectDir $ \reporter -> do
+          reporter.claimDevStatus `shouldReturn` Nothing
+
+          reporter.recordEvent CompileStarted
+          reporter.claimDevStatus `shouldReturn` Nothing
+
+          reporter.recordEvent $ InitialCompileSucceeded ["warn 1"]
+          reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
+          let expectedUpToDate =
+                initialDevStatus
+                  { compilation = CompilationUpToDate ["warn 1"],
+                    client = ClientStatus $ Just clientUrl,
+                    server = ServerStatus {url = Just serverUrl, state = Updating, upToDate = False}
+                  }
+          reporter.claimDevStatus `shouldReturn` Just expectedUpToDate
+          reporter.claimDevStatus `shouldReturn` Nothing
+
+          reporter.recordEvent $ CompileFailed ["warn 1"] ["err 1"]
+          reporter.recordEvent CompileStarted
+          reporter.claimDevStatus `shouldReturn` Just expectedUpToDate {compilation = Compiling}
+          reporter.claimDevStatus `shouldReturn` Nothing
+
+  describe "readDevStatus" $ do
+    it "returns DevSessionNotRunning when no lock is held, even if a status file exists" $
+      withTempDir $ \waspProjectDir -> do
+        writeStatusFile waspProjectDir initialDevStatus
+        readDevStatus waspProjectDir `shouldReturn` Left DevSessionNotRunning
+
+  describe "Inspectable" $ do
+    it "renders components in natural order" $ do
+      let devStatus =
+            DevStatus
+              { pid = 42,
+                compilation = CompilationUpToDate [],
+                client = ClientStatus $ Just clientUrl,
+                server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
+              }
+      inspect devStatus
+        `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date")],
+                     InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-"), ("Details", "http://localhost:3000")],
+                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001")]
+                   ]
+
+    it "omits Details when no component has details" $ do
+      let devStatus = makeTestDevStatus 42
+      inspect devStatus
+        `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Compiling")],
+                     InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-")],
+                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Updating")]
+                   ]
+
+    it "renders out-of-date and down server details" $ do
+      let staleServer = (makeTestDevStatus 42) {server = ServerStatus {url = Just serverUrl, state = Running, upToDate = False}}
+          downServer = (makeTestDevStatus 42) {server = ServerStatus {url = Nothing, state = Down (ServerProcessExited (ExitFailure 1)), upToDate = False}}
+      inspect staleServer
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001 (out of date)")]]
+      inspect downServer
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Down"), ("Details", "Process exited with code 1")]]
+
+    it "summarizes diagnostics in Dev status and emits separate error and warning tables" $ do
+      let devStatus = (makeTestDevStatus 42) {compilation = CompilationFailed ["warn 1", "warn 2"] ["err 1"]}
+          entries = inspect devStatus
+      entries `shouldContain` [InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Failed"), ("Details", "1 error, 2 warnings")]]
+      entries
+        `shouldContain` [ InspectionEntry "Compilation errors" [("#", "1"), ("Message", "err 1")],
+                          InspectionEntry "Compilation warnings" [("#", "1"), ("Message", "warn 1")],
+                          InspectionEntry "Compilation warnings" [("#", "2"), ("Message", "warn 2")]
+                        ]
+
+    it "emits compilation warnings when up to date and omits empty sections" $ do
+      let withWarnings = (makeTestDevStatus 42) {compilation = CompilationUpToDate ["warn 1"]}
+          withoutWarnings = (makeTestDevStatus 42) {compilation = CompilationUpToDate []}
+      inspect withWarnings
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date"), ("Details", "1 warning")]]
+      inspect withWarnings
+        `shouldContain` [InspectionEntry "Compilation warnings" [("#", "1"), ("Message", "warn 1")]]
+      filter (\(InspectionEntry h _) -> h == "Compilation warnings") (inspect withoutWarnings)
+        `shouldBe` []
+
+  describe "JSON encoding" $ do
     it "encodes and roundtrips a running server and component URLs" $ do
       let devStatus =
             DevStatus
@@ -107,133 +235,6 @@ spec_DevStatus = do
           (ServerProcessExited ExitSuccess, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int), "upToDate" .= False]),
           (ServerProcessExited (ExitFailure 1), object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (1 :: Int), "upToDate" .= False])
         ]
-
-  describe "DevStatus Inspectable" $ do
-    it "renders components in natural order" $ do
-      let devStatus =
-            DevStatus
-              { pid = 42,
-                compilation = CompilationUpToDate [],
-                client = ClientStatus $ Just clientUrl,
-                server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
-              }
-      inspect devStatus
-        `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date")],
-                     InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-"), ("Details", "http://localhost:3000")],
-                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001")]
-                   ]
-
-    it "omits Details when no component has details" $ do
-      let devStatus = makeTestDevStatus 42
-      inspect devStatus
-        `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Compiling")],
-                     InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-")],
-                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Updating")]
-                   ]
-
-    it "marks an out-of-date running server and renders down reasons" $ do
-      let staleServer = (makeTestDevStatus 42) {server = ServerStatus {url = Just serverUrl, state = Running, upToDate = False}}
-          downServer = (makeTestDevStatus 42) {server = ServerStatus {url = Nothing, state = Down (ServerProcessExited (ExitFailure 1)), upToDate = False}}
-      inspect staleServer
-        `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001 (out of date)")]]
-      inspect downServer
-        `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Down"), ("Details", "Process exited with code 1")]]
-
-    it "summarizes diagnostics in Dev status and emits separate error and warning tables" $ do
-      let devStatus = (makeTestDevStatus 42) {compilation = CompilationFailed ["warn 1", "warn 2"] ["err 1"]}
-          entries = inspect devStatus
-      entries `shouldContain` [InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Failed"), ("Details", "1 error, 2 warnings")]]
-      entries
-        `shouldContain` [ InspectionEntry "Compilation errors" [("#", "1"), ("Message", "err 1")],
-                          InspectionEntry "Compilation warnings" [("#", "1"), ("Message", "warn 1")],
-                          InspectionEntry "Compilation warnings" [("#", "2"), ("Message", "warn 2")]
-                        ]
-
-    it "emits compilation warnings for UpToDate and omits empty sections" $ do
-      let withWarnings = (makeTestDevStatus 42) {compilation = CompilationUpToDate ["warn 1"]}
-          withoutWarnings = (makeTestDevStatus 42) {compilation = CompilationUpToDate []}
-      inspect withWarnings
-        `shouldContain` [InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date"), ("Details", "1 warning")]]
-      inspect withWarnings
-        `shouldContain` [InspectionEntry "Compilation warnings" [("#", "1"), ("Message", "warn 1")]]
-      filter (\(InspectionEntry h _) -> h == "Compilation warnings") (inspect withoutWarnings)
-        `shouldBe` []
-
-  describe "withDevStatusReporting and readDevStatus" $ do
-    it "writes initial status while running and removes it on normal exit" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        withDevStatusReporting projectLock waspProjectDir $ \_ ->
-          readStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
-        readStatusFile waspProjectDir `shouldReturn` Nothing
-
-    it "removes status when the action throws" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        withDevStatusReporting projectLock waspProjectDir (\_ -> error "boom") `shouldThrow` anyErrorCall
-        readStatusFile waspProjectDir `shouldReturn` Nothing
-
-    it "overwrites a stale dev status file from a previous crashed session" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        writeStatusFile waspProjectDir (makeTestDevStatus 999) {compilation = CompilationUpToDate []}
-        withDevStatusReporting projectLock waspProjectDir $ \_ ->
-          readStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
-
-    it "ignores a leftover status file when no lock is held" $
-      withTempDir $ \waspProjectDir -> do
-        writeStatusFile waspProjectDir initialDevStatus
-        readDevStatus waspProjectDir `shouldReturn` Left DevSessionNotRunning
-
-    it "derives server upToDate across compile and server events" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReporting projectLock waspProjectDir $ \reporter -> do
-          reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
-          reporter.recordEvent $ InitialCompileSucceeded []
-          reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t1
-          let runningUpToDate =
-                initialDevStatus
-                  { compilation = CompilationUpToDate [],
-                    client = ClientStatus $ Just clientUrl,
-                    server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
-                  }
-          readStatusFile waspProjectDir `shouldReturn` Just runningUpToDate
-
-          reporter.recordEvent $ RecompileSucceeded t2 []
-          readStatusFile waspProjectDir
-            `shouldReturn` Just runningUpToDate {server = runningUpToDate.server {upToDate = False}}
-
-          reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t2
-          readStatusFile waspProjectDir `shouldReturn` Just runningUpToDate
-
-          reporter.recordEvent CompileStarted
-          readStatusFile waspProjectDir
-            `shouldReturn` Just
-              runningUpToDate
-                { compilation = Compiling,
-                  server = runningUpToDate.server {upToDate = False}
-                }
-
-    it "claims each compile outcome once and preserves claim state across non-outcome events" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReporting projectLock waspProjectDir $ \reporter -> do
-          reporter.claimDevStatus `shouldReturn` Nothing
-
-          reporter.recordEvent CompileStarted
-          reporter.claimDevStatus `shouldReturn` Nothing
-
-          reporter.recordEvent $ InitialCompileSucceeded ["warn 1"]
-          reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
-          let expectedUpToDate =
-                initialDevStatus
-                  { compilation = CompilationUpToDate ["warn 1"],
-                    client = ClientStatus $ Just clientUrl,
-                    server = ServerStatus {url = Just serverUrl, state = Updating, upToDate = False}
-                  }
-          reporter.claimDevStatus `shouldReturn` Just expectedUpToDate
-          reporter.claimDevStatus `shouldReturn` Nothing
-
-          reporter.recordEvent $ CompileFailed ["warn 1"] ["err 1"]
-          reporter.recordEvent CompileStarted
-          reporter.claimDevStatus `shouldReturn` Just expectedUpToDate {compilation = Compiling}
-          reporter.claimDevStatus `shouldReturn` Nothing
   where
     clientUrl = fromJust $ parseURI "http://localhost:3000"
     serverUrl = fromJust $ parseURI "http://localhost:3001"
