@@ -29,6 +29,10 @@ jobs:
       - name: Install web dependencies
         run: pnpm install --filter web...
 
+      - name: Run web tests
+        working-directory: web
+        run: pnpm run test
+
       - name: Build website
         working-directory: web
         # Unlike the production deploy, this build includes the "current"
