@@ -105,13 +105,13 @@ validateWaspVersion specWaspVersionStr = eitherUnitToErrorList $ do
       GenericValidationError $
         unlines
           [ "Invalid Wasp version requirement: " ++ styleUserProvidedValue specWaspVersionStr,
-            "Make sure to use a " ++ styleLiteral "npm" ++ "-compatible version range.",
+            "Make sure to use a npm-compatible version range.",
             "For example: "
-              ++ styleUserProvidedValue (show $ SV.backwardsCompatibleWith WV.waspVersion)
+              ++ styleLiteral (show $ SV.backwardsCompatibleWith WV.waspVersion)
               ++ ", "
-              ++ styleUserProvidedValue (show $ SV.approximatelyEquivalentTo WV.waspVersion)
+              ++ styleLiteral (show $ SV.approximatelyEquivalentTo WV.waspVersion)
               ++ " or "
-              ++ styleUserProvidedValue (show $ SV.eq WV.waspVersion)
+              ++ styleLiteral (show $ SV.eq WV.waspVersion)
           ]
 
     incompatibleVersionError :: SV.Version -> SV.Range -> ValidationError
