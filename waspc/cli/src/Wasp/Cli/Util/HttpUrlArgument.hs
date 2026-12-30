@@ -10,7 +10,7 @@ import Network.URI (URI (..), URIAuth (..), parseAbsoluteURI)
 import Options.Applicative qualified as Opt
 import Wasp.Cli.Util.PortArgument (parsePort, validPortRange)
 import Wasp.Util (isBlank)
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleUserProvidedValue)
 
 httpUrlParser :: String -> String -> Opt.Parser URI
 httpUrlParser optionName helpText =
