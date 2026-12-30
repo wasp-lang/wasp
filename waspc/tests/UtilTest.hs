@@ -4,11 +4,13 @@ import Control.DeepSeq
 import Control.Exception (evaluate)
 import Data.Aeson (object, toJSON, (.=))
 import Data.Aeson qualified as Aeson
+import Data.Bifunctor (first)
 import Data.Map qualified as Map
 import Data.Time qualified as T
 import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Util
+import Wasp.Util.TextStyle (stripStyles)
 
 spec_camelToKebabCase :: Spec
 spec_camelToKebabCase = do
@@ -231,7 +233,7 @@ spec_checkExitSuccess = do
     checkExitSuccess "Build" ExitSuccess `shouldBe` Right ()
 
   it "Returns an error naming the failed step and its exit code" $ do
-    checkExitSuccess "Build" (ExitFailure 2) `shouldBe` Left "Build failed with exit code: 2"
+    first stripStyles (checkExitSuccess "Build" (ExitFailure 2)) `shouldBe` Left "Build failed with exit code: 2"
 
 spec_checkIfEnvValueIsTruthy :: Spec
 spec_checkIfEnvValueIsTruthy = do

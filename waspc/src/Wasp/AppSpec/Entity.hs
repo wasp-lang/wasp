@@ -22,6 +22,7 @@ import Wasp.Psl.Ast.Schema qualified as Psl.Schema
 import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.Psl.Generator.Model (generateModelFieldTypeAndModifiers)
 import Wasp.Psl.Util (findIdField, getModelFields)
+import Wasp.Util.TextStyle (styleLiteral)
 
 newtype Entity = Entity
   { pslModel :: Psl.Model.Model
@@ -32,7 +33,7 @@ instance IsDecl Entity where
   declName = getName
 
 instance FromJSON Entity where
-  parseJSON = const $ fail "Entity declarations in wasp are deprecated, entities are now defined via prisma.schema file."
+  parseJSON = const $ fail $ "Entity declarations in wasp are deprecated, entities are now defined via " ++ styleLiteral "prisma.schema" ++ " file."
 
 instance ToJSON Entity where
   toJSON entity =

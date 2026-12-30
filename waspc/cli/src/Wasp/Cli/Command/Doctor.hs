@@ -56,7 +56,7 @@ checks =
     makeToolVersionCheck name minVersion getCurrentVersion =
       checkToolExists name
         >> checkToolVersion minVersion getCurrentVersion
-        <&> show
+        <&> styleLiteral . show
 
 renderCheckResult :: String -> Either String String -> String
 renderCheckResult title result =
@@ -68,7 +68,7 @@ renderCheckResult title result =
       Left _ -> TextStyle.styleError "[✗]"
 
 checkWasp :: Check String
-checkWasp = return $ show waspVersion ++ gitInfo
+checkWasp = return $ styleLiteral (show waspVersion) ++ gitInfo
   where
     gitInfo = maybe "" (\description -> " (git " ++ description ++ ")") gitRevDescription
 
@@ -89,7 +89,7 @@ checkDocker :: Check ()
 checkDocker =
   checkToolExists "docker"
     >> withExceptT
-      (const "docker daemon is not running")
+      (const $ styleLiteral "docker" ++ " daemon is not running")
       (ExceptT Docker.checkDockerDaemonConnection)
 
 checkToolVersion :: SV.Version -> Check SV.Version -> Check SV.Version
