@@ -144,7 +144,7 @@ startServerWithLifecycleEvents onLifecycleEvent initialProjectRunConfig generate
             writeTVar inbox.isWaitingForCompiles False
             return $ serverUpdateFor compiles
 
-    waitForFileChangeSince :: UTCTime -> IO ()
+    waitForFileChangeSince :: CompileStartTime -> IO ()
     waitForFileChangeSince time =
       atomically $ readTVar inbox.lastFileChange >>= check . (>= Just time)
 
@@ -240,7 +240,7 @@ data CompileOutcome
 
 data CompileChanges = CompileChanges
   { -- | Changes from this time on aren't part of the compile.
-    compileStartTime :: UTCTime,
+    compileStartTime :: CompileStartTime,
     changedProjectFiles :: [Path' (Rel WaspProjectDir) File'],
     changedGeneratedAppPaths :: [ChangedGeneratedAppPath]
   }
@@ -249,7 +249,7 @@ data ServerUpdate
   = StopServer
   | -- | With the start time and run config of the latest compile, and the
     -- strongest effect among the compiles.
-    ApplyServerEffect UTCTime ProjectRunConfig ServerEffect
+    ApplyServerEffect CompileStartTime ProjectRunConfig ServerEffect
 
 data ServerInbox = ServerInbox
   { -- | The compiles that `startServer` hasn't handled yet, newest first.

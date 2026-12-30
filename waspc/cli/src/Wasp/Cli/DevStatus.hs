@@ -6,7 +6,7 @@ module Wasp.Cli.DevStatus
   ( DevStatus (..),
     CompilationStatus (..),
     ClientStatus (..),
-    ServerDevStatus (..),
+    ServerStatus (..),
     ServerState (..),
     DatabaseStatus (..),
     DevStatusEvent (..),
@@ -39,7 +39,8 @@ import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Cli.ProjectLock.Handle qualified as ProjectLock.Handle
 import Wasp.Cli.Util.Claimable (Claimable (..), claim, latest)
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
-import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerDownReason (..), ServerStatus (..))
+import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerDownReason (..))
+import Wasp.Generator.ServerGenerator.ServerStatus qualified as ServerGenerator
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 import Wasp.Project.Common (CompileError, CompileWarning, WaspProjectDir, dotWaspDirInWaspProjectDir)
 import Wasp.Util.IO qualified as IOUtil
@@ -50,7 +51,7 @@ data DevStatus = DevStatus
   { pid :: WaspProcessId,
     compilation :: CompilationStatus,
     client :: ClientStatus,
-    server :: ServerDevStatus,
+    server :: ServerStatus,
     database :: DatabaseStatus
   }
   deriving stock (Show, Eq, Generic)
@@ -58,7 +59,7 @@ data DevStatus = DevStatus
 
 data CompilationStatus
   = Compiling
-  | UpToDate [CompileWarning]
+  | CompilationUpToDate [CompileWarning]
   | CompilationFailed [CompileWarning] [CompileError]
   deriving (Show, Eq)
 
@@ -66,7 +67,7 @@ instance ToJSON CompilationStatus where
   toJSON = \case
     Compiling ->
       object ["status" .= ("Compiling" :: String)]
-    UpToDate warnings ->
+    CompilationUpToDate warnings ->
       object
         [ "status" .= ("UpToDate" :: String),
           "warnings" .= warnings
@@ -83,7 +84,7 @@ instance FromJSON CompilationStatus where
     status :: String <- o .: "status"
     case status of
       "Compiling" -> return Compiling
-      "UpToDate" -> UpToDate <$> o .: "warnings"
+      "UpToDate" -> CompilationUpToDate <$> o .: "warnings"
       "Failed" -> CompilationFailed <$> o .: "warnings" <*> o .: "errors"
       other -> fail $ "Unknown compilation status: " ++ other
 
@@ -93,7 +94,7 @@ newtype ClientStatus = ClientStatus
   deriving stock (Show, Eq, Generic)
   deriving anyclass (FromJSON, ToJSON)
 
-data ServerDevStatus = ServerDevStatus
+data ServerStatus = ServerStatus
   { url :: Maybe URI,
     state :: ServerState,
     upToDate :: Bool
@@ -106,7 +107,7 @@ data ServerState
   | Down ServerDownReason
   deriving (Show, Eq)
 
-instance ToJSON ServerDevStatus where
+instance ToJSON ServerStatus where
   toJSON serverStatus =
     object $
       ("url" .= serverStatus.url)
@@ -126,8 +127,8 @@ instance ToJSON ServerDevStatus where
         ServerProcessExited ExitSuccess -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int)]
         ServerProcessExited (ExitFailure code) -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= code]
 
-instance FromJSON ServerDevStatus where
-  parseJSON = withObject "ServerDevStatus" $ \o -> do
+instance FromJSON ServerStatus where
+  parseJSON = withObject "ServerStatus" $ \o -> do
     url <- o .: "url"
     status :: String <- o .: "status"
     state <- case status of
@@ -136,7 +137,7 @@ instance FromJSON ServerDevStatus where
       "Down" -> Down <$> parseDownReason o
       other -> fail $ "Unknown server status: " ++ other
     upToDate <- o .: "upToDate"
-    return ServerDevStatus {url, state, upToDate}
+    return ServerStatus {url, state, upToDate}
     where
       parseDownReason :: Aeson.Object -> Parser ServerDownReason
       parseDownReason o = do
@@ -184,7 +185,7 @@ instance Inspectable DevStatus where
       compilationRow :: CompilationStatus -> InspectionEntry
       compilationRow = \case
         Compiling -> componentRow "Compilation" "Compiling" Nothing
-        UpToDate warnings -> componentRow "Compilation" "Up to date" $ formatDiagnosticSummary warnings []
+        CompilationUpToDate warnings -> componentRow "Compilation" "Up to date" $ formatDiagnosticSummary warnings []
         CompilationFailed warnings errors -> componentRow "Compilation" "Failed" $ formatDiagnosticSummary warnings errors
 
       formatDiagnosticSummary :: [a] -> [b] -> Maybe String
@@ -197,7 +198,7 @@ instance Inspectable DevStatus where
           formatCount 1 noun = Just $ "1 " ++ noun
           formatCount n noun = Just $ show n ++ " " ++ noun ++ "s"
 
-      serverRow :: ServerDevStatus -> InspectionEntry
+      serverRow :: ServerStatus -> InspectionEntry
       serverRow serverStatus = case serverStatus.state of
         Running ->
           componentRow "Server" "Running" $ runningServerDetails serverStatus
@@ -206,7 +207,7 @@ instance Inspectable DevStatus where
         Down downReason ->
           componentRow "Server" "Down" $ Just $ showServerDownReason downReason
 
-      runningServerDetails :: ServerDevStatus -> Maybe String
+      runningServerDetails :: ServerStatus -> Maybe String
       runningServerDetails serverStatus = case (showUri <$> serverStatus.url, serverStatus.upToDate) of
         (Just url, True) -> Just url
         (Just url, False) -> Just $ url ++ " (out of date)"
@@ -235,7 +236,7 @@ instance Inspectable DevStatus where
 
       diagnosticTables :: CompilationStatus -> [InspectionEntry]
       diagnosticTables Compiling = []
-      diagnosticTables (UpToDate warnings) =
+      diagnosticTables (CompilationUpToDate warnings) =
         diagnosticEntries "Compilation warnings" warnings
       diagnosticTables (CompilationFailed warnings errors) =
         diagnosticEntries "Compilation errors" errors
@@ -252,13 +253,13 @@ instance Inspectable DevStatus where
             ++ maybe [] (\details -> [("Details", details)]) maybeDetails
 
 data DevStatusEvent
-  = DevUrlsUpdated {clientUrl :: URI, serverUrl :: URI}
+  = UrlsUpdated {clientUrl :: URI, serverUrl :: URI}
   | DbMigrationChecked DbMigrationStatus
   | CompileStarted
   | InitialCompileSucceeded [CompileWarning]
   | RecompileSucceeded CompileStartTime [CompileWarning] DbMigrationStatus
   | CompileFailed [CompileWarning] [CompileError]
-  | ServerStatusChanged ServerStatus
+  | ServerStatusChanged ServerGenerator.ServerStatus
   deriving (Show, Eq)
 
 data DevStatusReporter = DevStatusReporter
@@ -301,19 +302,24 @@ withDevStatusReporting projectLock waspProjectDir action = do
       sessionMVar <- liftIO $ newMVar $ Claimed initialState
       action
         DevStatusReporter
-          { recordEvent = \event ->
-              -- Holding the 'MVar' while writing the file keeps concurrent updates from
-              -- overwriting each other's changes, in the value and in the file.
-              modifyMVar_ sessionMVar $ \claimableState -> do
-                let updatedClaimableState = applyEvent event claimableState
-                    updatedDevStatus = (latest updatedClaimableState).devStatus
-                when (updatedDevStatus /= (latest claimableState).devStatus) $
-                  writeDevStatusFile waspProjectDir updatedDevStatus
-                return updatedClaimableState,
-            claimDevStatus = modifyMVar sessionMVar $ \claimableState -> do
-              let (nextState, claimed) = claim claimableState
-              return (nextState, (.devStatus) <$> claimed)
+          { recordEvent = recordEvent sessionMVar,
+            claimDevStatus = claimDevStatus sessionMVar
           }
+  where
+    recordEvent sessionMVar event =
+      -- Holding the 'MVar' while writing the file keeps concurrent updates from
+      -- overwriting each other's changes, in the value and in the file.
+      modifyMVar_ sessionMVar $ \claimableState -> do
+        let updatedClaimableState = applyEvent event claimableState
+            updatedDevStatus = (latest updatedClaimableState).devStatus
+        when (updatedDevStatus /= (latest claimableState).devStatus) $
+          writeDevStatusFile waspProjectDir updatedDevStatus
+        return updatedClaimableState
+
+    claimDevStatus sessionMVar =
+      modifyMVar sessionMVar $ \claimableState -> do
+        let (nextState, claimed) = claim claimableState
+        return (nextState, (.devStatus) <$> claimed)
 
 data DevStatusReadError
   = DevSessionNotRunning
@@ -327,22 +333,19 @@ readDevStatus waspProjectDir = do
     then maybe (Left DevStatusUnavailable) Right <$> readDevStatusFile waspProjectDir
     else return $ Left DevSessionNotRunning
 
-makeInitialDevStatus :: WaspProcessId -> DevStatus
-makeInitialDevStatus pid =
-  DevStatus
-    { pid,
-      compilation = Compiling,
-      -- 'Nothing' until the initial compile finishes.
-      client = ClientStatus Nothing,
-      server = ServerDevStatus {url = Nothing, state = Updating, upToDate = False},
-      -- 'DatabasePending' until the initial database migration check finishes.
-      database = DatabasePending
-    }
-
 makeInitialDevSessionState :: WaspProcessId -> DevSessionState
 makeInitialDevSessionState pid =
   DevSessionState
-    { devStatus = makeInitialDevStatus pid,
+    { devStatus =
+        DevStatus
+          { pid,
+            compilation = Compiling,
+            -- URLs are 'Nothing' until the initial compile finishes.
+            client = ClientStatus Nothing,
+            server = ServerStatus {url = Nothing, state = Updating, upToDate = False},
+            -- 'DatabasePending' until the initial database migration check finishes.
+            database = DatabasePending
+          },
       latestCompileVersion = Nothing,
       serverCompileStartTime = Nothing
     }
@@ -351,24 +354,20 @@ applyEvent :: DevStatusEvent -> Claimable DevSessionState -> Claimable DevSessio
 applyEvent event = fmap refreshServerUpToDate . apply event
   where
     apply = \case
-      DevUrlsUpdated {clientUrl, serverUrl} ->
+      UrlsUpdated {clientUrl, serverUrl} ->
         keepClaimState $ \sessionState ->
-          updateDevStatus
-            sessionState
-            ( \devStatus ->
-                devStatus
+          sessionState
+            { devStatus =
+                sessionState.devStatus
                   { client = ClientStatus $ Just clientUrl,
-                    server =
-                      ServerDevStatus
-                        { url = Just serverUrl,
-                          state = devStatus.server.state,
-                          upToDate = devStatus.server.upToDate
-                        }
+                    server = setServerUrl serverUrl sessionState.devStatus.server
                   }
-            )
+            }
       DbMigrationChecked dbStatus ->
         keepClaimState $ \sessionState ->
-          updateDevStatus sessionState (\devStatus -> devStatus {database = DatabaseChecked dbStatus})
+          sessionState
+            { devStatus = sessionState.devStatus {database = DatabaseChecked dbStatus}
+            }
       CompileStarted ->
         keepClaimState $ \sessionState ->
           sessionState
@@ -378,7 +377,7 @@ applyEvent event = fmap refreshServerUpToDate . apply event
       InitialCompileSucceeded warnings ->
         markUnclaimed $ \sessionState ->
           sessionState
-            { devStatus = sessionState.devStatus {compilation = UpToDate warnings},
+            { devStatus = sessionState.devStatus {compilation = CompilationUpToDate warnings},
               latestCompileVersion = Just InitialCompile
             }
       RecompileSucceeded compileStartTime warnings dbStatus ->
@@ -386,7 +385,7 @@ applyEvent event = fmap refreshServerUpToDate . apply event
           sessionState
             { devStatus =
                 sessionState.devStatus
-                  { compilation = UpToDate warnings,
+                  { compilation = CompilationUpToDate warnings,
                     database = DatabaseChecked dbStatus
                   },
               latestCompileVersion = Just $ RecompiledAt compileStartTime
@@ -400,9 +399,9 @@ applyEvent event = fmap refreshServerUpToDate . apply event
       ServerStatusChanged serverStatus ->
         keepClaimState $ \sessionState ->
           let (newServerState, newServerCompileStartTime) = case serverStatus of
-                ServerRunning compileStartTime -> (Running, Just compileStartTime)
-                ServerUpdating -> (Updating, Nothing)
-                ServerDown downReason -> (Down downReason, Nothing)
+                ServerGenerator.ServerRunning compileStartTime -> (Running, Just compileStartTime)
+                ServerGenerator.ServerUpdating -> (Updating, Nothing)
+                ServerGenerator.ServerDown downReason -> (Down downReason, Nothing)
            in sessionState
                 { devStatus = sessionState.devStatus {server = sessionState.devStatus.server {state = newServerState}},
                   serverCompileStartTime = newServerCompileStartTime
@@ -410,7 +409,8 @@ applyEvent event = fmap refreshServerUpToDate . apply event
 
     keepClaimState = fmap
     markUnclaimed f = Unclaimed . f . latest
-    updateDevStatus sessionState f = sessionState {devStatus = f sessionState.devStatus}
+    setServerUrl serverUrl ServerStatus {state, upToDate} =
+      ServerStatus {url = Just serverUrl, state, upToDate}
 
 refreshServerUpToDate :: DevSessionState -> DevSessionState
 refreshServerUpToDate sessionState =
