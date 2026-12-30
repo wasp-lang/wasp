@@ -42,5 +42,5 @@ spec_parseHttpUrl = do
       first stripStyles (parseHttpUrl "localhost") `shouldBe` Left "\"localhost\" is not a valid absolute URL"
 
     it "says in words that the input is empty" $ do
-      parseHttpUrl "" `shouldBe` Left "the URL can't be empty"
-      parseHttpUrl "  " `shouldBe` Left "the URL can't be empty"
+      first stripStyles (parseHttpUrl "") `shouldBe` Left "the URL can't be empty, it must start with \"http://\" or \"https://\""
+      first stripStyles (parseHttpUrl "  ") `shouldBe` Left "the URL can't be empty, it must start with \"http://\" or \"https://\""
