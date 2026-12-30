@@ -48,7 +48,7 @@ envVarArgumentLiteralParser shortOptionName longOptionName helpText =
 -- | Converts a string to an EnvVar, throwing an error if the string is not in
 -- the correct format. The input format is expected to be "NAME=VALUE".
 envVarFromString :: String -> Either String EnvVar
-envVarFromString var | isBlank var = Left "the environment variable can't be empty"
+envVarFromString var | isBlank var = Left $ "the environment variable can't be empty, it must be in the format " ++ styleLiteral "NAME=VALUE"
 envVarFromString var =
   case break (== '=') var of
     ([], _) -> failure
