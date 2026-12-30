@@ -23,7 +23,9 @@ import Data.Char (isControl, showLitChar)
 import Data.List (stripPrefix)
 
 -- | Applies the Wasp CLI standardized code styling to a string. Meant for a
--- command or a piece of code that is mentioned in a sentence.
+-- command or a piece of code that is mentioned in a sentence. A single word
+-- of code (a config field, a flag, a keyword) marks its own ends, so it gets
+-- 'styleLiteral'.
 styleCode :: String -> String
 styleCode "" = ""
 styleCode code = styleLiteral $ "`" ++ code ++ "`"
@@ -38,8 +40,9 @@ styleLiteral :: String -> String
 styleLiteral "" = ""
 styleLiteral str = ansiEscapeCode ++ getAnsiCodeFor Yellow ++ str ++ ansiEscapeCode ++ ansiResetForegroundCode
 
--- | For a value that comes from the user: something they typed in a command,
--- a name or a text from their project, a path on their machine. It is shown in
+-- | For a value that the user provides: one that they did provide (something
+-- they typed in a command, a name or a text from their project, a path on
+-- their machine), or one that Wasp tells them to provide. It is shown in
 -- quotes, so that a value that is empty, or has spaces at its ends, can still
 -- be seen.
 styleUserProvidedValue :: String -> String

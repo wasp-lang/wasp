@@ -34,7 +34,7 @@ import Wasp.Generator.WaspLibs (genWaspLibs)
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath, synchronizeFileDraftsWithDisk)
 import Wasp.Reporter (Reporter)
 import Wasp.Util ((<++>))
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleUserProvidedValue)
 
 -- | Generates web app code from given Wasp and writes it to given destination directory.
 --   If dstDir does not exist yet, it will be created.
@@ -76,7 +76,7 @@ warnOverriddenDeps spec =
     logGeneratorWarning
       $ GenericGeneratorWarning
       $ "Dependency override active for "
-        ++ styleLiteral pkgName
+        ++ styleUserProvidedValue pkgName
         ++ ". You are using an unsupported version. "
         ++ "Wasp cannot guarantee compatibility."
   where
