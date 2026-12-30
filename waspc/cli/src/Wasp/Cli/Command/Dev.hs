@@ -76,7 +76,7 @@ dev = withArguments devArgsParser $ \args -> do
         -- rest of the run config follows the latest compile.
         let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
         projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-        liftIO $ devStatusReporter.recordEvent $ DevUrlsUpdated projectRunConfig.clientUrl projectRunConfig.serverUrl
+        liftIO $ devStatusReporter.recordEvent $ UrlsUpdated projectRunConfig.clientUrl projectRunConfig.serverUrl
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
@@ -133,7 +133,7 @@ dev = withArguments devArgsParser $ \args -> do
 
         extractDiagnostics devStatus = case devStatus.compilation of
           Compiling -> ([], [])
-          UpToDate warnings -> (warnings, [])
+          CompilationUpToDate warnings -> (warnings, [])
           CompilationFailed warnings errors -> (warnings, errors)
 
 keepAppInSyncWithProject ::
@@ -170,7 +170,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusRepo
         Right appSpec -> do
           dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
           projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-          liftIO $ devStatusReporter.recordEvent $ DevUrlsUpdated projectRunConfig.clientUrl projectRunConfig.serverUrl
+          liftIO $ devStatusReporter.recordEvent $ UrlsUpdated projectRunConfig.clientUrl projectRunConfig.serverUrl
           let warnings = compileWarnings ++ dbWarnings
               compileChanges =
                 ServerGenerator.Start.CompileChanges

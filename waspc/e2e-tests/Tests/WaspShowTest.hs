@@ -30,7 +30,7 @@ import ShellCommands.WaspDev
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DevStatus (..), ServerDevStatus (..))
+import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DevStatus (..), ServerStatus (..))
 import Wasp.Version (waspVersion)
 
 waspShowTest :: Test
@@ -110,9 +110,9 @@ waspShowTest =
                   ( Aeson.encode
                       DevStatus
                         { pid = 999999999,
-                          compilation = UpToDate [],
+                          compilation = CompilationUpToDate [],
                           client = ClientStatus Nothing,
-                          server = ServerDevStatus Nothing
+                          server = ServerStatus Nothing
                         }
                   )
                 ++ "' > .wasp/dev-status.json"
