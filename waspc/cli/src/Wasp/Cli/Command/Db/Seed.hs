@@ -29,6 +29,7 @@ import Wasp.Generator.DbGenerator.Operations (dbSeed)
 import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal (PrismaCliReady, SdkReady, UserCodeTypeChecked))
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
+import Wasp.Util (isBlank)
 import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
 
 -- | Seed functions import the SDK.--
@@ -84,10 +85,12 @@ obtainNameOfExistingSeedToRun maybeUserProvidedSeedName spec = do
         then return userProvidedSeedName
         else
           (E.throwError . singleProblemError "Invalid seed name") $
-            "There is no seed with the name "
-              <> styleUserProvidedValue userProvidedSeedName
-              <> "."
+            whatIsWrongWithSeedName
               <> ("\nValid seed names are: " <> intercalate ", " (map styleUserProvidedValue $ NE.toList seedNames) <> ".")
+      where
+        whatIsWrongWithSeedName
+          | isBlank userProvidedSeedName = "The seed name can't be empty."
+          | otherwise = "There is no seed with the name " <> styleUserProvidedValue userProvidedSeedName <> "."
 
     getSeedsFromAppSpecOrThrowIfNone :: Command (NE.NonEmpty AS.ExtImport.ExtImport)
     getSeedsFromAppSpecOrThrowIfNone = case getDbSeeds spec of

@@ -85,7 +85,7 @@ renderToolOutput styleGutter failedToolOutput =
   intercalate "\n" $
     ("Output of " ++ TextStyle.styleCode failedToolOutput.command ++ ":")
       : map renderOutputLine (lines failedToolOutput.output)
-      ++ [styleGutter "└─" ++ " exited with code " ++ show failedToolOutput.exitCode]
+      ++ [styleGutter "└─" ++ " exited with code " ++ TextStyle.styleLiteral (show failedToolOutput.exitCode)]
   where
     renderOutputLine "" = styleGutter "│"
     renderOutputLine outputLine = styleGutter "│" ++ " " ++ outputLine

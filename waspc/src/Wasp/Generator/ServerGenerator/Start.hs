@@ -32,6 +32,7 @@ import Wasp.Job qualified as J
 import Wasp.Project.Common (WaspProjectDir, waspProjectDirFromGeneratedAppDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 import Wasp.Util.IO.Process (OutputStream (..))
+import Wasp.Util.TextStyle (styleLiteral)
 
 -- We disable this lint because we use it for clarity here, because it is
 -- complex code:
@@ -198,7 +199,7 @@ waitUntilCompilesHandled inbox = atomically $ do
 reportServerExit :: ExitCode -> J.Job ()
 reportServerExit = \case
   ExitSuccess -> J.emitOutput Stdout "Server process exited.\n"
-  ExitFailure code -> J.emitOutput Stderr $ T.pack $ "Server process exited with code " <> show code <> ".\n"
+  ExitFailure code -> J.emitOutput Stderr $ T.pack $ "Server process exited with code " <> styleLiteral (show code) <> ".\n"
 
 data ServerEvent
   = -- | Interrupts the bundling for any compile that started before the change.

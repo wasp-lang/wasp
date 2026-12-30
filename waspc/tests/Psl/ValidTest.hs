@@ -20,7 +20,7 @@ spec_PrismaSchemaValid = do
                   }
                 |]
          in PslV.validatePrismaSchema prismaSchema
-              `shouldBe` [Valid.GenericValidationError "Prisma schema must have exactly one datasource defined."]
+              `shouldBe` [Valid.GenericValidationError $ "Prisma schema must have exactly one " ++ styleLiteral "datasource" ++ " defined."]
 
       it "should validate that only one datasource exists" $
         let prismaSchema =
@@ -33,7 +33,7 @@ spec_PrismaSchemaValid = do
                   }
                 |]
          in PslV.validatePrismaSchema prismaSchema
-              `shouldBe` [Valid.GenericValidationError "Prisma schema must have exactly one datasource defined."]
+              `shouldBe` [Valid.GenericValidationError $ "Prisma schema must have exactly one " ++ styleLiteral "datasource" ++ " defined."]
 
     describe "generators validation" $ do
       it "should validate that there is at least one generator" $
@@ -46,7 +46,7 @@ spec_PrismaSchemaValid = do
                   }
                 |]
          in PslV.validatePrismaSchema prismaSchema
-              `shouldBe` [Valid.GenericValidationError "Prisma schema should have at least one generator defined."]
+              `shouldBe` [Valid.GenericValidationError $ "Prisma schema should have at least one " ++ styleLiteral "generator" ++ " defined."]
 
       it "should validate that there is at least one client generator" $
         let prismaSchema =
@@ -61,7 +61,7 @@ spec_PrismaSchemaValid = do
                   }
                 |]
          in PslV.validatePrismaSchema prismaSchema
-              `shouldBe` [Valid.GenericValidationError $ "Prisma schema should have at least one generator with the provider set to " ++ styleUserProvidedValue "prisma-client-js" ++ "."]
+              `shouldBe` [Valid.GenericValidationError $ "Prisma schema should have at least one " ++ styleLiteral "generator" ++ " with the " ++ styleLiteral "provider" ++ " set to " ++ styleUserProvidedValue "prisma-client-js" ++ "."]
       -- No error, missing db system and unsupported db system error cases
       describe "db system validation" $ do
         it "should not return any error when db system is supported" $

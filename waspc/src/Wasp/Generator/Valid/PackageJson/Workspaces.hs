@@ -8,7 +8,7 @@ import Data.List (intercalate)
 import Data.Set qualified as S
 import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Generator.NpmWorkspaces qualified as NW
-import Wasp.Util.TextStyle (styleCode, styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleLiteral, styleUserProvidedValue)
 import Wasp.Validator qualified as V
 
 type WorkspaceName = String
@@ -52,7 +52,7 @@ makeWorkspaceIncludedValidator expectedWorkspace =
     missingWorkspaceError =
       V.failure $
         "Wasp requires workspace"
-          ++ show expectedWorkspace
+          ++ styleUserProvidedValue expectedWorkspace
           ++ " to be included."
 
 makeWorkspaceNotIncludedValidator :: WorkspaceName -> V.Validator [WorkspaceName]
@@ -63,5 +63,5 @@ makeWorkspaceNotIncludedValidator forbiddenWorkspace =
     forbiddenWorkspaceError =
       V.failure $
         "Wasp doesn't allow workspace "
-          ++ show forbiddenWorkspace
+          ++ styleUserProvidedValue forbiddenWorkspace
           ++ " to be included."
