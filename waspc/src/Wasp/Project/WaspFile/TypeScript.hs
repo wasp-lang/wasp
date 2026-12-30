@@ -45,7 +45,7 @@ import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.Util (isBlank)
 import Wasp.Util.Aeson (encodeToString)
 import Wasp.Util.IO qualified as IOUtil
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
 
 analyzeWaspTsFile ::
   CompileOptions ->
@@ -159,4 +159,4 @@ instance Aeson.FromJSON SpecAnalysisResult where
     case status :: String of
       "ok" -> SpecAnalysisOk <$> o Aeson..: "value"
       "error" -> SpecAnalysisError <$> o Aeson..: "error"
-      _ -> fail $ "Unknown spec result status: " <> status
+      _ -> fail $ "Unknown spec result status: " <> styleUserProvidedValue status
