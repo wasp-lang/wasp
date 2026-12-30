@@ -13,7 +13,7 @@ import Wasp.ExternalConfig.TsConfig (TsConfigFile, parseTsConfigFile)
 import Wasp.ExternalConfig.TsConfig qualified as T
 import Wasp.Problem (problem)
 import Wasp.Project.Common (CompileError, WaspProjectDir, findFileInWaspProjectDir)
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 import Wasp.Validator qualified as V
 
 parseAndValidateTsConfigFile ::
@@ -31,7 +31,7 @@ parseAndValidateTsConfigFile validator waspDir tsConfigPathInProject =
       errors -> liftEither $ Left errors
   where
     absTsConfigPathOrError = maybeToEither fileNotFoundMessage <$> findFileInWaspProjectDir waspDir tsConfigPathInProject
-    fileNotFoundMessage = "Couldn't find " ++ styleLiteral tsConfigFileName ++ " in the " ++ styleUserProvidedValue (toFilePath waspDir) ++ " directory"
+    fileNotFoundMessage = "Couldn't find " ++ styleLiteral tsConfigFileName ++ " in the " ++ styleValue (toFilePath waspDir) ++ " directory"
     tsConfigFileName = fromRelFile tsConfigPathInProject
 
 validateTsConfig :: V.Validator T.TsConfig -> String -> T.TsConfig -> [CompileError]
