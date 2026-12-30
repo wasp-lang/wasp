@@ -9,7 +9,7 @@ import Data.Maybe (isJust)
 import Network.URI (URI (..), URIAuth (..), parseAbsoluteURI)
 import Options.Applicative qualified as Opt
 import Wasp.Cli.Util.PortArgument (parsePort)
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 httpUrlParser :: String -> String -> Opt.Parser URI
 httpUrlParser optionName helpText =
@@ -24,12 +24,12 @@ httpUrlParser optionName helpText =
 -- fragment.
 parseHttpUrl :: String -> Either String URI
 parseHttpUrl input = case parseAbsoluteURI input of
-  Nothing -> Left $ styleUserProvidedValue input ++ " is not a valid absolute URL"
+  Nothing -> Left $ styleValue input ++ " is not a valid absolute URL"
   Just uri
-    | uriScheme uri `notElem` ["http:", "https:"] -> Left $ styleUserProvidedValue input ++ " must start with " ++ styleUserProvidedValue "http://" ++ " or " ++ styleUserProvidedValue "https://"
-    | not (hasHost uri) -> Left $ styleUserProvidedValue input ++ " must contain a host"
-    | not (hasValidPort uri) -> Left $ styleUserProvidedValue input ++ " has an invalid port, it must be between " ++ styleLiteral "1" ++ " and " ++ styleLiteral "65535"
-    | not (null $ uriQuery uri) || not (null $ uriFragment uri) -> Left $ styleUserProvidedValue input ++ " must not contain a query or a fragment"
+    | uriScheme uri `notElem` ["http:", "https:"] -> Left $ styleValue input ++ " must start with " ++ styleValue "http://" ++ " or " ++ styleValue "https://"
+    | not (hasHost uri) -> Left $ styleValue input ++ " must contain a host"
+    | not (hasValidPort uri) -> Left $ styleValue input ++ " has an invalid port, it must be between " ++ styleLiteral "1" ++ " and " ++ styleLiteral "65535"
+    | not (null $ uriQuery uri) || not (null $ uriFragment uri) -> Left $ styleValue input ++ " must not contain a query or a fragment"
     | otherwise -> Right uri
   where
     hasHost uri = isJust $ uriAuthority uri >>= nonEmpty . uriRegName

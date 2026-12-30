@@ -36,7 +36,7 @@ import Wasp.Cli.Util.Parser (requirePrompter)
 import Wasp.Node.PackageManager (PackageManager)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (indent, kebabToCamelCase, whenM)
-import Wasp.Util.TextStyle (styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleValue)
 
 data NewProjectDescription = NewProjectDescription
   { projectName :: NewProjectName,
@@ -96,7 +96,7 @@ obtainNewProjectDescription NewProjectArgs {projectName = projectNameArg, templa
 
 askForName :: Prompter -> Command String
 askForName prompter =
-  liftIO $ prompter.askForRequiredInput ("Enter the project name (e.g. " ++ styleUserProvidedValue "my-project" ++ ")")
+  liftIO $ prompter.askForRequiredInput ("Enter the project name (e.g. " ++ styleValue "my-project" ++ ")")
 
 askForTemplate :: Prompter -> [StarterTemplate] -> Command StarterTemplate
 askForTemplate prompter starterTemplates =
@@ -131,9 +131,9 @@ findTemplateOrThrow availableTemplates templateName = case findTemplateByString 
   where
     invalidTemplateNameError =
       "The template "
-        <> styleUserProvidedValue templateName
+        <> styleValue templateName
         <> " doesn't exist. Available starter templates are: "
-        <> intercalate ", " (map (styleUserProvidedValue . show) availableTemplates)
+        <> intercalate ", " (map (styleValue . show) availableTemplates)
         <> "."
 
 obtainAvailableTemplateOutputDirPath :: String -> Command (Path' Abs (Dir TemplateOutputDir))
@@ -154,7 +154,7 @@ obtainAvailableTemplateOutputDirPath projectName = do
         whenM (doesDirExist $ toPathAbsDir absTemplateOutputDir)
         $ throwProjectCreationError
         $ "Directory "
-          ++ styleUserProvidedValue projectDirName
+          ++ styleValue projectDirName
           ++ " already exists. Choose a different name or delete the directory first."
 
 mkNewProjectDescription :: String -> NewProjectAppName -> Path' Abs (Dir TemplateOutputDir) -> StarterTemplate -> PackageManager -> NewProjectDescription

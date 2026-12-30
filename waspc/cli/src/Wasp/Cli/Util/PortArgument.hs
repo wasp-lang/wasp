@@ -7,7 +7,7 @@ where
 import Network.Socket (PortNumber)
 import Options.Applicative qualified as Opt
 import Text.Read (readMaybe)
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 portParser :: String -> String -> Opt.Parser PortNumber
 portParser optionName helpText =
@@ -25,4 +25,4 @@ parsePort :: String -> Either String PortNumber
 parsePort input = case readMaybe input of
   Just 0 -> Left $ styleLiteral "0" ++ " is not a valid port"
   Just port -> Right port
-  Nothing -> Left $ styleUserProvidedValue input ++ " is not a valid port"
+  Nothing -> Left $ styleValue input ++ " is not a valid port"

@@ -16,7 +16,7 @@ import Wasp.Psl.Ast.ConfigBlock qualified as Psl.ConfigBlock
 import Wasp.Psl.Ast.Schema as Psl.Schema
 import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.Psl.Util (findPrismaConfigBlockKeyValuePair)
-import Wasp.Util.TextStyle (styleCode, styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleCode, styleLiteral, styleValue)
 import Wasp.Valid (ValidationError (..))
 import Wasp.Valid qualified as Valid
 
@@ -61,7 +61,7 @@ validateGenerators = validate . map Psl.WithCtx.getNode . Psl.Schema.getGenerato
     validate [] = [GenericValidationError $ "Prisma schema should have at least one " ++ styleLiteral "generator" ++ " defined."]
     validate generators' =
       if not isTherePrismaClientJsGenerator
-        then [GenericValidationError $ "Prisma schema should have at least one " ++ styleLiteral "generator" ++ " with the " ++ styleLiteral "provider" ++ " set to " ++ styleUserProvidedValue "prisma-client-js" ++ "."]
+        then [GenericValidationError $ "Prisma schema should have at least one " ++ styleLiteral "generator" ++ " with the " ++ styleLiteral "provider" ++ " set to " ++ styleValue "prisma-client-js" ++ "."]
         else []
       where
         isTherePrismaClientJsGenerator =

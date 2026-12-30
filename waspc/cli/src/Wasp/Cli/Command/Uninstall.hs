@@ -31,7 +31,7 @@ import Wasp.Util.IO
     doesFileExist,
   )
 import Wasp.Util.InstallMethod (uninstallationCommand)
-import Wasp.Util.TextStyle (styleCode, styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleCode, styleLiteral, styleValue)
 
 -- | Removes Wasp from the system.
 uninstall :: Arguments -> Command ()
@@ -48,7 +48,7 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
       cliSendMessageC
         $ Msg.Info
         $ "We will remove the following files and directories:\n"
-          ++ indent 2 (unlines $ map styleUserProvidedValue $ toFilePaths waspPathsToRemove)
+          ++ indent 2 (unlines $ map styleValue $ toFilePaths waspPathsToRemove)
       forM_ confirmationPrompter $ \prompter ->
         liftIO $ requireConfirmation prompter "Are you sure you want to continue?"
       runTaskC "Removing Wasp data" $ liftIO $ removeWaspPaths waspPathsToRemove

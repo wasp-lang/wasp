@@ -158,7 +158,7 @@ setDefaultCliEnvVars = do
 throwUnknownCommandError :: [String] -> String -> Command a
 throwUnknownCommandError unknownArgs helpCommand = throwError $ CommandError errorTitle errorMessage
   where
-    errorTitle = "Unknown command " ++ TextStyle.styleUserProvidedValue (unwords unknownArgs)
+    errorTitle = "Unknown command " ++ TextStyle.styleValue (unwords unknownArgs)
     errorMessage = "Run " ++ TextStyle.styleCode helpCommand ++ " to see the available commands."
 
 {- ORMOLU_DISABLE -}
@@ -174,7 +174,7 @@ printUsage =
         cmd   "    new [<name>] [args]   Creates a new Wasp project. Run it without arguments for interactive mode.",
               "      OPTIONS:",
               "        -t|--template <template-name>",
-              "           Available starter templates are: " <> intercalate ", " (map (TextStyle.styleUserProvidedValue . show) availableStarterTemplates) <> ".",
+              "           Available starter templates are: " <> intercalate ", " (map (TextStyle.styleValue . show) availableStarterTemplates) <> ".",
               "",
         cmd   "    help                  Prints this help message.",
         cmd   "    version               Prints current version of CLI.",

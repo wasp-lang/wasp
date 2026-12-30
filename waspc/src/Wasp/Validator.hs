@@ -9,7 +9,7 @@ import Data.Maybe (catMaybes)
 import Data.Typeable (Typeable, cast)
 import Validation qualified as V
 import Wasp.Util (indent)
-import Wasp.Util.TextStyle (stripStyles, styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (stripStyles, styleLiteral, styleValue)
 
 type Validator input = input -> Validation
 
@@ -115,7 +115,7 @@ containsAll expected actual
 -- text in quotes, a list in brackets, a boolean in lowercase.
 describeValue :: (Show a, Typeable a) => a -> String
 describeValue value
-  | Just text <- cast value = styleUserProvidedValue text
+  | Just text <- cast value = styleValue text
   | Just texts <- cast value = describeValues (texts :: [String])
   | Just boolean <- cast value = styleLiteral $ if boolean then "true" else "false"
   | otherwise = styleLiteral $ show value

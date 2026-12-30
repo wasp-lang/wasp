@@ -8,7 +8,7 @@ import Data.Aeson (FromJSON, ToJSON (toJSON), object, withObject, (.:), (.=))
 import Data.Aeson.Types (FromJSON (parseJSON))
 import Data.Data (Data)
 import Wasp.AppSpec.Core.IsDecl (IsDecl (declTypeName))
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 -- | Reference to a part (declaration) of the app spec, by its name.
 -- e.g. `Ref "HomePage" :: Ref Page` is a reference to a page that is declared under the name "HomePage".
@@ -42,7 +42,7 @@ instance (IsDecl a) => FromJSON (Ref a) where
           "Expected "
             <> styleLiteral "declType"
             <> " to be "
-            <> styleUserProvidedValue (declTypeName @a)
+            <> styleValue (declTypeName @a)
             <> ", but it was "
-            <> styleUserProvidedValue declType
+            <> styleValue declType
             <> "."
