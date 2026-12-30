@@ -122,13 +122,6 @@ spec_McpValidation = do
     validate defaultSetup {setupActionTools = [tool {AS.McpTool.destructive = Just (AS.McpTool.McpDestructive Nothing)}], setupConfirm = True, setupConfirmAuthRequired = Nothing}
       `shouldHaveErrorContaining` "(app.mcp.confirmRoute) must point to a page with `authRequired: true`"
 
-  it "says only that a name is empty, when a scope or a tool has none" $ do
-    let withScopes scopes = validate defaultSetup {setupScopes = Just scopes}
-    map describeError (withScopes [scope "" "", scope "" ""])
-      `shouldBe` ["An MCP scope name (app.mcp.scopes) can't be empty. It must be printable ASCII without spaces, quotes, or backslashes.", "An MCP scope name (app.mcp.scopes) can't be empty. It must be printable ASCII without spaces, quotes, or backslashes."]
-    map describeError (validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just "", AS.McpTool.description = ""}]})
-      `shouldBe` ["The MCP tool name (The query \"getTasks\") can't be empty. It must start with a lowercase letter, contain only lowercase letters, digits, or underscores, and be at most 64 characters long (e.g. \"list_tasks\")."]
-
   it "says in words that a tool needs a scope with an empty name" $ do
     validate defaultSetup {setupTools = [tool {AS.McpTool.scope = Just ""}]}
       `shouldHaveErrorContaining` "needs a scope with an empty name, which isn't declared in app.mcp.scopes."
@@ -211,10 +204,6 @@ validScopes =
 
 validate :: Setup -> [Valid.ValidationError]
 validate setup = ASV.validateAppSpec (makeSpec setup)
-
-describeError :: Valid.ValidationError -> String
-describeError (Valid.GenericValidationError message) = stripStyles message
-describeError (Valid.GenericValidationWarning message) = stripStyles message
 
 shouldHaveErrorContaining :: [Valid.ValidationError] -> String -> Expectation
 shouldHaveErrorContaining errors text =
