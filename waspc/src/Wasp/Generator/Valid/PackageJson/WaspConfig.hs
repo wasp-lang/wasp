@@ -40,7 +40,7 @@ overriddenDepsValidator spec =
     incorrectDepVersionError expectedVersion actualVersion =
       V.failure $
         "Wasp requires version "
-          ++ styleLiteral expectedVersion
+          ++ styleUserProvidedValue expectedVersion
           ++ ", but found an override for version "
           ++ styleUserProvidedValue actualVersion
           ++ "."

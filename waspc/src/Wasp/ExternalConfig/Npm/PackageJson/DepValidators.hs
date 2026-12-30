@@ -56,7 +56,7 @@ makeRequiredDepValidator depType (pkgName, expectedPkgVersion) =
         "Wasp requires package "
           ++ styleUserProvidedValue pkgName
           ++ " with version "
-          ++ styleLiteral expectedPkgVersion
+          ++ styleUserProvidedValue expectedPkgVersion
           ++ "."
 
 -- | Validates that an optional dependency is either not present, or present
@@ -77,7 +77,7 @@ makeOptionalDepValidator depType (pkgName, expectedPkgVersion) =
         "Wasp requires package "
           ++ styleUserProvidedValue pkgName
           ++ " to be version "
-          ++ styleLiteral expectedPkgVersion
+          ++ styleUserProvidedValue expectedPkgVersion
           ++ " if present."
 
 makeForbiddenDepValidator :: DependencyType -> P.PackageName -> V.Validator P.PackageJson
