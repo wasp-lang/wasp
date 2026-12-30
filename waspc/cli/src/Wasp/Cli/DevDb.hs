@@ -32,7 +32,7 @@ import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Project.Db.Dev (CustomDatabaseSource (..), DevDatabase (..), findDevDatabase)
 import Wasp.Project.Db.Dev.Postgres qualified as Dev.Postgres
 import Wasp.Project.Env (dotEnvServer)
-import Wasp.Util (checkExitSuccess, indent)
+import Wasp.Util (checkExitSuccess, indent, isBlank)
 import Wasp.Util.Docker qualified as Docker
 import Wasp.Util.IO.Process (WriteOutput)
 import Wasp.Util.TextStyle (styleLiteral)
@@ -158,10 +158,13 @@ throwIfDockerIsNotAvailable = do
             singleProblemError
               "Couldn't connect to the Docker daemon"
               ( "To run PostgreSQL dev database, Wasp needs Docker to be running."
-                  <> " Make sure Docker is started (e.g. by opening Docker Desktop) and try again.\n\n"
-                  <> "Docker reported:\n"
-                  <> dockerError
+                  <> " Make sure Docker is started (e.g. by opening Docker Desktop) and try again."
+                  <> describeDockerError dockerError
               )
+
+    describeDockerError dockerError
+      | isBlank dockerError = ""
+      | otherwise = "\n\nDocker reported:\n" <> dockerError
 
 connectionFacts :: Dev.Postgres.DevDbSpec -> [(String, String)]
 connectionFacts devDbSpec =

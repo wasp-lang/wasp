@@ -32,7 +32,7 @@ import Wasp.Util.IO
     doesFileExist,
   )
 import Wasp.Util.InstallMethod (uninstallationCommand)
-import Wasp.Util.TextStyle (styleCode)
+import Wasp.Util.TextStyle (styleCode, styleLiteral, styleUserProvidedValue)
 
 -- | Removes Wasp from the system.
 uninstall :: Arguments -> Command ()
@@ -49,14 +49,14 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
       cliSendMessageC
         $ Msg.Info
         $ "We will remove the following files and directories:\n"
-          ++ indent 2 (intercalate "\n" $ toFilePaths waspPathsToRemove)
+          ++ indent 2 (intercalate "\n" $ map styleUserProvidedValue $ toFilePaths waspPathsToRemove)
       forM_ confirmationPrompter $ \prompter ->
         liftIO $ requireConfirmation prompter "Are you sure you want to continue?"
       runTaskC "Removing Wasp data" $ liftIO $ removeWaspPaths waspPathsToRemove
 
   cliSendMessageC $ Msg.Info ""
   cliSendMessageC $ Msg.Info "To uninstall the Wasp CLI, please run:"
-  cliSendMessageC $ Msg.Info $ indent 2 uninstallationCommand
+  cliSendMessageC $ Msg.Info $ indent 2 $ styleLiteral uninstallationCommand
   cliSendMessageC $ Msg.Info ""
   cliSendMessageC dockerVolumeMsg
 
@@ -77,7 +77,7 @@ dockerVolumeMsg :: Message
 dockerVolumeMsg =
   Msg.Info $
     "If you have used Wasp to run dev database for you, you might want to make sure you also"
-      <> " deleted all the docker volumes it might have created."
+      <> (" deleted all the " <> styleLiteral "docker" <> " volumes it might have created.")
       <> (" You can easily list them by doing " <> styleCode ("docker volume ls | grep " <> waspDevDbDockerVolumePrefix) <> ".")
 
 type PathsToRemove = ([Path' Abs Dir'], [Path' Abs File'])
