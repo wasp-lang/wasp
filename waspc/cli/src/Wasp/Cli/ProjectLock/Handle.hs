@@ -3,25 +3,28 @@ module Wasp.Cli.ProjectLock.Handle
     acquireProjectLock,
     releaseProjectLock,
     setWatcherStatus,
+    isDevLockHeld,
     WaspProjectLockfile,
     projectLockFileInWaspProjectDir,
   )
 where
 
-import Control.Exception (IOException, try)
+import Control.Exception (IOException, bracketOnError, finally, try)
 import Data.Aeson qualified as Aeson
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as BL
+import Data.Maybe (isJust)
 import Lukko qualified
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
 import StrongPath qualified as SP
 import System.Directory qualified as Directory
 import System.File.OsPath.Internal (openFileWithCloseOnExec)
-import System.IO (Handle, IOMode (ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize)
+import System.IO (Handle, IOMode (ReadMode, ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, withFile)
 import System.OsPath qualified as OsPath
 import System.Process (getCurrentPid)
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WatcherStatus)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
+import Wasp.Util.IO.Retry (constPause, retry)
 
 -- | This file has some information about any process currently running in the
 -- project, and is protected by a OS advisory lock to avoid multiple processes
@@ -57,29 +60,71 @@ acquireProjectLock ::
   IO (Either (Maybe ProjectLockData) ProjectLock)
 acquireProjectLock waspProjectDir initialWatcherStatus = do
   Directory.createDirectoryIfMissing True $ SP.fromAbsDir $ SP.parent lockFilePath
-  -- Open with close-on-exec so child processes (e.g. `npm install`) don't
-  -- inherit the descriptor and keep holding the lock if we are killed with SIGKILL.
-  lockFileOsPath <- OsPath.encodeFS $ SP.fromAbsFile lockFilePath
-  lockFileHandle <- openFileWithCloseOnExec lockFileOsPath ReadWriteMode
-  Lukko.hTryLock lockFileHandle Lukko.ExclusiveLock >>= \case
-    True -> do
-      let projectLock = ProjectLock lockFileHandle
-      writeProjectLockData projectLock initialWatcherStatus
-      return $ Right projectLock
-    False -> do
-      hClose lockFileHandle
-      Left <$> readProjectLockData
+  -- Why we retry:
+  -- 1. `isDevLockHeld` (used by `wasp show status`) checks whether `wasp dev`
+  --    is running by briefly taking and releasing a shared lock on this file.
+  -- 2. If a command tries to acquire an exclusive lock during that instant,
+  --    it fails even though no command is really holding the project.
+  -- 3. Retrying for up to 50ms avoids failing on that brief shared lock,
+  --    while adding at most 50ms when another command genuinely holds the lock.
+  --
+  -- We considered using a separate lock file for `wasp dev`, but decided
+  -- against it to avoid the complexity of keeping two locks in sync.
+  retry (constPause tenMilliseconds) maxLockRetries tryAcquireOnce >>= \case
+    Right projectLock -> return $ Right projectLock
+    Left () -> Left <$> readProjectLockData lockFilePath
+  where
+    lockFilePath = waspProjectDir </> projectLockFileInWaspProjectDir
+    tenMilliseconds = 10000
+    maxLockRetries = 5
+
+    tryAcquireOnce :: IO (Either () ProjectLock)
+    tryAcquireOnce = do
+      -- Open with close-on-exec so child processes (e.g. `npm install`) don't
+      -- inherit the descriptor and keep holding the lock if we are killed with SIGKILL.
+      lockFileOsPath <- OsPath.encodeFS $ SP.fromAbsFile lockFilePath
+      bracketOnError (openFileWithCloseOnExec lockFileOsPath ReadWriteMode) hClose $ \lockFileHandle ->
+        Lukko.hTryLock lockFileHandle Lukko.ExclusiveLock >>= \case
+          True -> do
+            let projectLock = ProjectLock lockFileHandle
+            writeProjectLockData projectLock initialWatcherStatus
+            return $ Right projectLock
+          False -> do
+            hClose lockFileHandle
+            return $ Left ()
+
+-- | Reports whether a `wasp dev` session currently holds the project lock.
+isDevLockHeld :: Path' Abs (Dir WaspProjectDir) -> IO Bool
+isDevLockHeld waspProjectDir = do
+  isHeld <- isProjectLockHeld lockFilePath
+  if isHeld
+    then maybe False (isJust . (.watcherStatus)) <$> readProjectLockData lockFilePath
+    else return False
   where
     lockFilePath = waspProjectDir </> projectLockFileInWaspProjectDir
 
-    -- NOTE: We treat the data as unknown if we can't read or parse the file.
-    -- That can happen if the owner is in the middle of rewriting it, or on
-    -- Windows, where the lock stops other processes from reading the file.
-    readProjectLockData :: IO (Maybe ProjectLockData)
-    readProjectLockData =
-      try (B.readFile $ SP.fromAbsFile lockFilePath) >>= \case
-        Left (_ :: IOException) -> return Nothing
-        Right contents -> return $ Aeson.decodeStrict contents
+isProjectLockHeld :: Path' Abs (File WaspProjectLockfile) -> IO Bool
+isProjectLockHeld lockFilePath =
+  try (withFile (SP.fromAbsFile lockFilePath) ReadMode isLockHeldByOthers) >>= \case
+    Left (_ :: IOException) -> return False
+    Right isHeld -> return isHeld
+  where
+    -- The OS can't tell us if the lock is held. We probe with a shared lock so
+    -- we can open the file in ReadMode and concurrent readers don't interfere
+    -- with each other.
+    isLockHeldByOthers lockFileHandle =
+      Lukko.hTryLock lockFileHandle Lukko.SharedLock >>= \case
+        True -> Lukko.hUnlock lockFileHandle >> return False
+        False -> return True
+
+-- NOTE: We treat the data as unknown if we can't read or parse the file.
+-- That can happen if the owner is in the middle of rewriting it, or on
+-- Windows, where the lock stops other processes from reading the file.
+readProjectLockData :: Path' Abs (File WaspProjectLockfile) -> IO (Maybe ProjectLockData)
+readProjectLockData lockFilePath =
+  try (B.readFile $ SP.fromAbsFile lockFilePath) >>= \case
+    Left (_ :: IOException) -> return Nothing
+    Right contents -> return $ Aeson.decodeStrict contents
 
 -- | Tells other processes about the state of the generated app right now, by
 -- rewriting our info in the lock file.
@@ -97,6 +142,5 @@ writeProjectLockData (ProjectLock lockFileHandle) watcherStatus = do
   hFlush lockFileHandle
 
 releaseProjectLock :: ProjectLock -> IO ()
-releaseProjectLock (ProjectLock lockFileHandle) = do
-  Lukko.hUnlock lockFileHandle
-  hClose lockFileHandle
+releaseProjectLock (ProjectLock lockFileHandle) =
+  Lukko.hUnlock lockFileHandle `finally` hClose lockFileHandle

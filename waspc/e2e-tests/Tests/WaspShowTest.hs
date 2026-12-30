@@ -1,10 +1,36 @@
 module Tests.WaspShowTest (waspShowTest) where
 
+import Data.Aeson qualified as Aeson
+import Data.ByteString.Lazy.Char8 qualified as BLC
 import Data.Text qualified as T
 import NeatInterpolation (trimming)
-import ShellCommands (ShellCommand, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliShowBuild, waspCliShowBuildJson, waspCliShowSpec, waspCliShowSpecJson, (~&&))
+import ShellCommands
+  ( ShellCommand,
+    ShellCommandBuilder,
+    WaspProjectContext,
+    assertCommandFails,
+    createTestWaspProject,
+    inTestWaspProjectDir,
+    replaceMainWaspTsFile,
+    waspCliShowBuild,
+    waspCliShowBuildJson,
+    waspCliShowSpec,
+    waspCliShowSpecJson,
+    waspCliShowStatus,
+    waspCliShowStatusJson,
+    (~&&),
+    (~|),
+  )
+import ShellCommands.WaspDev
+  ( TestPorts (..),
+    makeTestPorts,
+    startWaspInBackgroundInOwnProcessGroup,
+    waitUntilAppIsListening,
+    waitUntilWaspExits,
+  )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
+import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DevStatus (..), ServerStatus (..))
 import Wasp.Version (waspVersion)
 
 waspShowTest :: Test
@@ -16,7 +42,7 @@ waspShowTest =
         (return [waspCliShowFails]),
       TestCase
         "fail-outside-project"
-        (return [waspCliShowSpecFails, waspCliShowBuildFails]),
+        (return [waspCliShowSpecFails, waspCliShowBuildFails, waspCliShowStatusFails]),
       TestCase
         "succeed-inside-project"
         ( sequence
@@ -26,6 +52,36 @@ waspShowTest =
                   waspCliShowSpecJson,
                   waspCliShowBuild,
                   waspCliShowBuildJson
+                ]
+            ]
+        ),
+      TestCase
+        "fail-status-without-wasp-dev"
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ assertCommandFails waspCliShowStatus,
+                  -- A leftover dev-status.json from a crashed session must be ignored
+                  -- when nothing holds .projectlock.
+                  return writeDevStatusFile,
+                  assertCommandFails waspCliShowStatus
+                ]
+            ]
+        ),
+      TestCase
+        "show-status-while-running-and-after-crash"
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ startWaspInBackgroundInOwnProcessGroup showStatusTestPorts,
+                  return $ waitUntilAppIsListening showStatusTestPorts,
+                  waspCliShowStatus,
+                  assertShowStatusJsonMatchesRunningSession,
+                  -- Kill with SIGKILL so `dev-status.json` is left behind on disk.
+                  return "kill -KILL \"-$WASP_DEV_PID\"",
+                  return $ waitUntilWaspExits "Wasp didn't stop after SIGKILL.",
+                  return "[ -f .wasp/dev-status.json ]",
+                  assertCommandFails waspCliShowStatus
                 ]
             ]
         ),
@@ -46,6 +102,41 @@ waspShowTest =
         )
     ]
   where
+    writeDevStatusFile :: ShellCommand
+    writeDevStatusFile =
+      "mkdir -p .wasp"
+        ~&& ( "printf %s '"
+                ++ BLC.unpack
+                  ( Aeson.encode
+                      DevStatus
+                        { pid = 999999999,
+                          compilation = CompilationUpToDate [],
+                          client = ClientStatus Nothing,
+                          server = ServerStatus Nothing
+                        }
+                  )
+                ++ "' > .wasp/dev-status.json"
+            )
+
+    -- Disjoint from port ranges in `Tests.WaspDevTest` (31000..31099).
+    showStatusTestPorts :: TestPorts
+    showStatusTestPorts = makeTestPorts 31100
+
+    assertShowStatusJsonMatchesRunningSession :: ShellCommandBuilder WaspProjectContext ShellCommand
+    assertShowStatusJsonMatchesRunningSession =
+      (~| jqAssertion) <$> waspCliShowStatusJson
+      where
+        jqAssertion =
+          "jq -e --argjson lockPid \"$(jq .pid .wasp/.projectlock)\" '"
+            ++ ".pid == $lockPid"
+            ++ " and .compilation.status == \"UpToDate\""
+            ++ " and .client.url == \"http://localhost:"
+            ++ show showStatusTestPorts.clientPort
+            ++ "/\""
+            ++ " and .server.url == \"http://localhost:"
+            ++ show showStatusTestPorts.serverPort
+            ++ "\"'"
+
     concurrentSpecAnalysesIndices :: String
     concurrentSpecAnalysesIndices = "1 2 3 4 5 6 7 8"
 
@@ -95,3 +186,6 @@ waspShowTest =
 
     waspCliShowBuildFails :: ShellCommand
     waspCliShowBuildFails = "! $WASP_CLI_CMD show build"
+
+    waspCliShowStatusFails :: ShellCommand
+    waspCliShowStatusFails = "! $WASP_CLI_CMD show status"

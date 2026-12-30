@@ -48,9 +48,10 @@ import Wasp.Util.Network.URI (showUri)
 -- | Does initial compile of wasp code and then runs the generated project.
 -- It also listens for any file changes and recompiles and restarts generated project accordingly.
 dev :: Arguments -> Command ()
-dev = withArguments devArgsParser $ \args ->
+dev = withArguments devArgsParser $ \args -> do
+  InWaspProject waspProjectDir <- require
   ProjectLock.acquireWatcher $ \projectLock ->
-    DevStatus.withDevStatusReporting $ \devStatusReporter -> do
+    DevStatus.withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
       -- We check for the news only in `wasp dev`, and only periodically,
       -- to avoid being too aggressive. Specifically:
       --   - We don't run it in other `wasp` commands because we don't want to
@@ -63,7 +64,6 @@ dev = withArguments devArgsParser $ \args ->
       -- interrupt (LLMs, CIs, people...).
       console <- getConsole
       liftIO $ fetchAndListMustSeeNewsIfDue console
-      InWaspProject waspProjectDir <- require
       let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
       cliSendMessageC $ Msg.Start "Starting compilation and setup phase. Hold tight..."
@@ -76,6 +76,7 @@ dev = withArguments devArgsParser $ \args ->
         -- rest of the run config follows the latest compile.
         let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
         projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
+        liftIO $ devStatusReporter.recordEvent $ UrlsUpdated projectRunConfig.clientUrl projectRunConfig.serverUrl
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
@@ -169,6 +170,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusRepo
         Right appSpec -> do
           dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
           projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
+          liftIO $ devStatusReporter.recordEvent $ UrlsUpdated projectRunConfig.clientUrl projectRunConfig.serverUrl
           let warnings = compileWarnings ++ dbWarnings
               compileChanges =
                 ServerGenerator.Start.CompileChanges
