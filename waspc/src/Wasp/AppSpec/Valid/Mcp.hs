@@ -173,7 +173,7 @@ validateUniqueScopeNames :: [String] -> [ValidationError]
 validateUniqueScopeNames scopeNames =
   [ GenericValidationError $
       "The MCP scope " ++ styleUserProvidedValue duplicate ++ " is declared more than once in " ++ styleLiteral "app.mcp.scopes" ++ "."
-  | duplicate <- findDuplicateElems $ filter (not . isBlank) scopeNames
+  | duplicate <- findDuplicateElems scopeNames
   ]
 
 validateScopeLabels :: [Mcp.McpScope] -> [ValidationError]
@@ -181,7 +181,6 @@ validateScopeLabels scopes =
   [ GenericValidationError $
       "The MCP scope " ++ styleUserProvidedValue (Mcp.name scope) ++ " needs a label: it's what the consent screen shows."
   | scope <- scopes,
-    not (isBlank (Mcp.name scope)),
     isBlank (Mcp.label scope)
   ]
 
@@ -190,7 +189,6 @@ validateScopeImplies scopes scopeNames =
   [ GenericValidationError $
       "The MCP scope " ++ styleUserProvidedValue (Mcp.name scope) ++ " implies " ++ describeReferencedScope implied ++ ", which isn't declared in " ++ styleLiteral "app.mcp.scopes" ++ "."
   | scope <- scopes,
-    not (isBlank (Mcp.name scope)),
     implied <- fromMaybe [] (Mcp.implies scope),
     implied `notElem` scopeNames
   ]
@@ -200,7 +198,6 @@ validateNoScopeCycles scopes scopeNames =
   [ GenericValidationError $
       "The MCP scope " ++ styleUserProvidedValue name ++ " implies itself through " ++ styleLiteral "implies" ++ ". Scopes can't imply each other in a cycle."
   | name <- scopeNames,
-    not (isBlank name),
     name `Set.member` reachableScopes name
   ]
   where
@@ -282,7 +279,7 @@ validateUniqueToolNames :: [String] -> [ValidationError]
 validateUniqueToolNames toolNames =
   [ GenericValidationError $
       "More than one operation is exposed as the MCP tool " ++ styleUserProvidedValue duplicate ++ ". Tool names must be unique."
-  | duplicate <- findDuplicateElems $ filter (not . isBlank) toolNames
+  | duplicate <- findDuplicateElems toolNames
   ]
 
 validateWhoamiToolNameCollision :: Mcp -> [String] -> [ValidationError]
@@ -324,8 +321,7 @@ validateToolDescription :: AS.Operation.Operation -> McpTool -> [ValidationError
 validateToolDescription operation tool =
   [ GenericValidationError $
       "The MCP tool " ++ styleUserProvidedValue toolName ++ " needs a description written for agents: what it does, what it returns, and which tool to use next."
-  | not (isBlank toolName),
-    isBlank (McpTool.description tool)
+  | isBlank (McpTool.description tool)
   ]
   where
     toolName = AS.Operation.getMcpToolName operation tool
@@ -340,8 +336,7 @@ validateToolScope mcp operation tool =
         ++ ", which isn't declared in "
         ++ styleLiteral "app.mcp.scopes"
         ++ "."
-  | not (isBlank toolName),
-    Just scopeName <- [McpTool.scope tool],
+  | Just scopeName <- [McpTool.scope tool],
     scopeName `notElem` declaredScopeNames
   ]
   where

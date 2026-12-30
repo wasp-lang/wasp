@@ -45,7 +45,6 @@ import Wasp.ExternalConfig.Npm.PackageJson qualified as PJ
 import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, nodeModulesDirInWaspProjectDir)
 import Wasp.SemanticVersion qualified as SV
-import Wasp.Util (isBlank)
 import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
 
@@ -172,9 +171,7 @@ ensurePackageDependenciesAreInstalled packageDir = runExceptT $
     let npmInstallCreateProcess = packageCreateProcess packageDir "npm" ["install"]
     (exitCode, _out, err) <- liftIO $ P.readCreateProcessWithExitCode npmInstallCreateProcess ""
     case exitCode of
-      ExitFailure _
-        | isBlank err -> throwError "Failed to install NPM dependencies for package."
-        | otherwise -> throwError $ "Failed to install NPM dependencies for package: " ++ err
+      ExitFailure _ -> throwError $ "Failed to install NPM dependencies for package: " ++ err
       ExitSuccess -> pure ()
   where
     nodeModulesDirExists = IOUtil.doesDirectoryExist nodeModulesDir
