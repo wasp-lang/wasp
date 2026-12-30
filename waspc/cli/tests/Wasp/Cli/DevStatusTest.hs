@@ -21,15 +21,16 @@ import Wasp.Cli.DevStatus
     DevStatusEvent (..),
     DevStatusReadError (..),
     DevStatusReporter (..),
-    ServerDevStatus (..),
     ServerState (..),
+    ServerStatus (..),
     readDevStatus,
     withDevStatusReporting,
   )
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
-import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
+import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..))
+import Wasp.Generator.ServerGenerator.ServerStatus qualified as ServerGenerator
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
 import Wasp.Util.IO qualified as IOUtil
@@ -44,9 +45,9 @@ spec_DevStatus = do
       let devStatus =
             DevStatus
               { pid = 42,
-                compilation = UpToDate ["deprecated field"],
+                compilation = CompilationUpToDate ["deprecated field"],
                 client = ClientStatus $ Just clientUrl,
-                server = ServerDevStatus {url = Just serverUrl, state = Running, upToDate = True},
+                server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True},
                 database = DatabaseChecked DbUpToDate
               }
       toJSON devStatus
@@ -103,8 +104,8 @@ spec_DevStatus = do
         ( \(downReason, expectedServerJson) -> it (show downReason) $ do
             let devStatus =
                   (makeTestDevStatus 42)
-                    { compilation = UpToDate [],
-                      server = ServerDevStatus {url = Nothing, state = Down downReason, upToDate = False}
+                    { compilation = CompilationUpToDate [],
+                      server = ServerStatus {url = Nothing, state = Down downReason, upToDate = False}
                     }
             toJSON devStatus.server `shouldBe` expectedServerJson
             Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
@@ -120,9 +121,9 @@ spec_DevStatus = do
       let devStatus =
             DevStatus
               { pid = 42,
-                compilation = UpToDate [],
+                compilation = CompilationUpToDate [],
                 client = ClientStatus $ Just clientUrl,
-                server = ServerDevStatus {url = Just serverUrl, state = Running, upToDate = True},
+                server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True},
                 database = DatabaseChecked $ DbNeedsMigration SchemaChanged
               }
       inspect devStatus
@@ -142,8 +143,8 @@ spec_DevStatus = do
                    ]
 
     it "marks an out-of-date running server, down reasons, and database states" $ do
-      let staleServer = (makeTestDevStatus 42) {server = ServerDevStatus {url = Just serverUrl, state = Running, upToDate = False}}
-          downServer = (makeTestDevStatus 42) {server = ServerDevStatus {url = Nothing, state = Down (ServerProcessExited (ExitFailure 1)), upToDate = False}}
+      let staleServer = (makeTestDevStatus 42) {server = ServerStatus {url = Just serverUrl, state = Running, upToDate = False}}
+          downServer = (makeTestDevStatus 42) {server = ServerStatus {url = Nothing, state = Down (ServerProcessExited (ExitFailure 1)), upToDate = False}}
           upToDateDb = (makeTestDevStatus 42) {database = DatabaseChecked DbUpToDate}
           failedDbCheck = (makeTestDevStatus 42) {database = DatabaseChecked DbMigrationCheckFailed}
       inspect staleServer
@@ -166,8 +167,8 @@ spec_DevStatus = do
                         ]
 
     it "emits compilation warnings for UpToDate and omits empty sections" $ do
-      let withWarnings = (makeTestDevStatus 42) {compilation = UpToDate ["warn 1"]}
-          withoutWarnings = (makeTestDevStatus 42) {compilation = UpToDate []}
+      let withWarnings = (makeTestDevStatus 42) {compilation = CompilationUpToDate ["warn 1"]}
+          withoutWarnings = (makeTestDevStatus 42) {compilation = CompilationUpToDate []}
       inspect withWarnings
         `shouldContain` [InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date"), ("Details", "1 warning")]]
       inspect withWarnings
@@ -189,7 +190,7 @@ spec_DevStatus = do
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        writeStatusFile waspProjectDir (makeTestDevStatus 999) {compilation = UpToDate []}
+        writeStatusFile waspProjectDir (makeTestDevStatus 999) {compilation = CompilationUpToDate []}
         withDevStatusReporting projectLock waspProjectDir $ \_ ->
           readStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
@@ -201,15 +202,15 @@ spec_DevStatus = do
     it "derives server upToDate and updates database status across compile and server events" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReporting projectLock waspProjectDir $ \reporter -> do
-          reporter.recordEvent $ DevUrlsUpdated clientUrl serverUrl
+          reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
           reporter.recordEvent $ DbMigrationChecked DbUpToDate
           reporter.recordEvent $ InitialCompileSucceeded []
-          reporter.recordEvent $ ServerStatusChanged $ ServerRunning t1
+          reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t1
           let runningUpToDate =
                 initialDevStatus
-                  { compilation = UpToDate [],
+                  { compilation = CompilationUpToDate [],
                     client = ClientStatus $ Just clientUrl,
-                    server = ServerDevStatus {url = Just serverUrl, state = Running, upToDate = True},
+                    server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True},
                     database = DatabaseChecked DbUpToDate
                   }
           readStatusFile waspProjectDir `shouldReturn` Just runningUpToDate
@@ -223,7 +224,7 @@ spec_DevStatus = do
                   }
           readStatusFile waspProjectDir `shouldReturn` Just afterRecompile
 
-          reporter.recordEvent $ ServerStatusChanged $ ServerRunning t2
+          reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t2
           readStatusFile waspProjectDir
             `shouldReturn` Just afterRecompile {server = runningUpToDate.server}
 
@@ -241,11 +242,11 @@ spec_DevStatus = do
 
           reporter.recordEvent $ DbMigrationChecked $ DbNeedsMigration SchemaChanged
           reporter.recordEvent $ InitialCompileSucceeded ["warn 1"]
-          reporter.recordEvent $ ServerStatusChanged $ ServerRunning t1
+          reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t1
           let expectedUpToDate =
                 initialDevStatus
-                  { compilation = UpToDate ["warn 1"],
-                    server = ServerDevStatus {url = Nothing, state = Running, upToDate = True},
+                  { compilation = CompilationUpToDate ["warn 1"],
+                    server = ServerStatus {url = Nothing, state = Running, upToDate = True},
                     database = DatabaseChecked $ DbNeedsMigration SchemaChanged
                   }
           reporter.claimDevStatus `shouldReturn` Just expectedUpToDate
@@ -271,7 +272,7 @@ spec_DevStatus = do
         { pid,
           compilation = Compiling,
           client = ClientStatus Nothing,
-          server = ServerDevStatus {url = Nothing, state = Updating, upToDate = False},
+          server = ServerStatus {url = Nothing, state = Updating, upToDate = False},
           database = DatabasePending
         }
 
