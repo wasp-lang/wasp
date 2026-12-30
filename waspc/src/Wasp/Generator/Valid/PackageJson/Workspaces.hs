@@ -8,7 +8,7 @@ import Data.List (intercalate)
 import Data.Set qualified as S
 import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Generator.NpmWorkspaces qualified as NW
-import Wasp.Util.TextStyle (styleCode)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 import Wasp.Validator qualified as V
 
 type WorkspaceName = String
@@ -39,7 +39,7 @@ workspacesValidator =
     noWorkspacesDefinedError =
       V.failure $
         "Wasp requires "
-          ++ styleCode "workspaces"
+          ++ styleLiteral "workspaces"
           ++ " to have the value: "
           ++ styleCode ("[" ++ intercalate ", " (show <$> requiredWorkspaces) ++ "]")
           ++ "."
