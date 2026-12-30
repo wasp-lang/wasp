@@ -20,7 +20,7 @@ import Data.ByteString.Lazy.UTF8 qualified as BS
 import Data.Map.Strict (Map)
 import GHC.Generics (Generic)
 import StrongPath (Abs, File, Path', basename, fromRelFile)
-import Wasp.Util (indent, isBlank)
+import Wasp.Util (indent)
 import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.Json (parseJsonWithComments)
 import Wasp.Util.TextStyle (styleLiteral)
@@ -76,9 +76,7 @@ parseTsConfigFile :: (TsConfigFile f) => Path' Abs (File f) -> IO (Either String
 parseTsConfigFile tsConfigFile = do
   tsConfigContent <- IOUtil.readFileBytes tsConfigFile
   parseResult <- parseJsonWithComments . BS.toString $ tsConfigContent
-  return $ left describeParseError parseResult
+  return $ left ((errorMessagePrefix ++) . indent 2) parseResult
   where
-    describeParseError parseError
-      | isBlank parseError = "Failed to parse " ++ styleLiteral baseTsConfigFilePath ++ "."
-      | otherwise = "Failed to parse " ++ styleLiteral baseTsConfigFilePath ++ ":\n" ++ indent 2 parseError
+    errorMessagePrefix = "Failed to parse " ++ styleLiteral baseTsConfigFilePath ++ ":\n"
     baseTsConfigFilePath = fromRelFile (basename tsConfigFile)
