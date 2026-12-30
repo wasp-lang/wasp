@@ -44,7 +44,7 @@ You build your app by:
 
 The `@wasp/spec` package must match the version of your Wasp CLI, so the CLI comes with its own copy of it. The `wasp install` command puts that copy in your project and installs your app's dependencies.
 
-`wasp new` does this for you when it creates a project. You need to run `wasp install` yourself after you clone a project, upgrade Wasp, run `wasp clean`, or remove the `node_modules` folder. If you forget, Wasp will tell you to run it before you can start the app.
+`wasp new` does this for you when it creates a project. You need to run <InlineWaspCommand command="wasp install" /> yourself after you clone a project, upgrade Wasp, run <InlineWaspCommand command="wasp clean" />, or remove the `node_modules` folder. If you forget, Wasp will tell you to run it before you can start the app.
 
 ## Referencing your app's code
 
@@ -160,8 +160,8 @@ All spec files should have the `.wasp.ts` extension, so they are included in the
 
 Wasp sets the `NODE_ENV` environment variable based on which command you use to run Wasp:
 
-- `"development"` during `wasp dev` (and some other commands that compile the project, like `wasp db migrate-dev`).
-- `"production"` during `wasp build`.
+- `"development"` during <InlineWaspCommand command="wasp dev" /> (and some other commands that compile the project, like <InlineWaspCommand command="wasp db migrate-dev" />).
+- `"production"` during <InlineWaspCommand command="wasp build" />.
 
 Because the Wasp Spec is just TypeScript, you can read this variable to switch config values per environment:
 

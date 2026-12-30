@@ -20,7 +20,7 @@ Wasp doesn't provide helpers for testing server code yet. You can follow the pro
 
 Install Vitest and the libraries for testing React components:
 
-```bash
+```shell auto-cli
 npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom
 ```
 
@@ -106,15 +106,15 @@ Add a script for running your tests to your `package.json`:
 ```
 
 Your tests import code from the Wasp SDK, which Wasp generates when it compiles your app.
-Keep `wasp dev` running in one terminal, and run your tests in another:
+Keep <InlineWaspCommand command="wasp dev" /> running in one terminal, and run your tests in another:
 
-```sh
+```shell auto-cli
 npm test
 ```
 
-Vitest watches your files and reruns the affected tests when you change them. In CI, it runs the tests once instead. There, generate the SDK with `wasp compile` before running the tests:
+Vitest watches your files and reruns the affected tests when you change them. In CI, it runs the tests once instead. There, generate the SDK with <InlineWaspCommand command="wasp compile" /> before running the tests:
 
-```sh
+```shell auto-cli
 wasp compile
 npm test
 ```
@@ -123,7 +123,7 @@ npm test
 
 Vitest has a [UI](https://vitest.dev/guide/ui) that shows your test results in the browser. Install it and start Vitest with it:
 
-```sh
+```shell auto-cli
 npm install -D @vitest/ui
 npm test -- --ui
 ```

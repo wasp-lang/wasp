@@ -55,16 +55,16 @@ Please check Vercel's [pricing page](https://vercel.com/pricing#:~:text=Vercel%2
 
 To get started, follow these steps:
 
-1. Make sure your Wasp app is built by running `wasp build` in the project dir.
+1. Make sure your Wasp app is built by running <InlineWaspCommand command="wasp build" /> in the project dir.
 1. Create a [Vercel](https://vercel.com/signup) account.
-1. Log in with the Vercel CLI by running `npx vercel login`. A browser tab will open to authenticate you.
-1. Go to your Wasp project root and run `npx vercel link`. Follow the prompts to link your project to a new Vercel project for your Wasp app's server (e.g. `my-wasp-app-server`), and use the default settings otherwise.
+1. Log in with the Vercel CLI by running <InlinePackageManagerCommand command="npx vercel login" />. A browser tab will open to authenticate you.
+1. Go to your Wasp project root and run <InlinePackageManagerCommand command="npx vercel link" />. Follow the prompts to link your project to a new Vercel project for your Wasp app's server (e.g. `my-wasp-app-server`), and use the default settings otherwise.
 
 ### Setting up the database
 
 We'll use [Supabase](https://supabase.com/) from the Vercel Marketplace. From your project root (which should now be linked to the server project), run:
 
-```shell
+```shell auto-cli
 npx vercel integration add supabase
 ```
 
@@ -72,7 +72,7 @@ The first time, the CLI will ask you to accept the Marketplace terms in your bro
 
 Wasp expects the connection string in the `DATABASE_URL` environment variable, so we need to copy it over. Use the value of `POSTGRES_PRISMA_URL`: this is Supabase's transaction-mode pooler, which is the one [recommended for serverless](https://supabase.com/docs/guides/database/connecting-to-postgres#pooler-transaction-mode). You can use the CLI to copy the value from one environment variable to the other:
 
-```shell
+```shell auto-cli
 npx vercel env run -- printenv POSTGRES_PRISMA_URL
 # Copy the line that starts with "postgres://"
 
@@ -118,10 +118,10 @@ The Supabase database is linked to your Vercel account. If you remove the integr
    ```
 
    <small>
-     `/migrations` is excluded because `wasp build` already copies your migrations into `.wasp/out/db/`, which is where the build command runs them from. `/public` is excluded so Vercel doesn't serve your client's static files from the server's domain.
+     `/migrations` is excluded because <InlineWaspCommand command="wasp build" /> already copies your migrations into `.wasp/out/db/`, which is where the build command runs them from. `/public` is excluded so Vercel doesn't serve your client's static files from the server's domain.
    </small>
 
-1. Add the remaining [required server env variables](../../../advanced/env-vars.md#server-general-configuration) to the production environment, one at a time, with `npx vercel env add <NAME> production`:
+1. Add the remaining [required server env variables](../../../advanced/env-vars.md#server-general-configuration) to the production environment, one at a time, with <InlinePackageManagerCommand command="npx vercel env add <NAME> production" />:
    - `PORT` set to `3000`.
    - `WASP_WEB_CLIENT_URL` set to the client's domain (e.g. `https://my-wasp-app-client.vercel.app`). The `https://` prefix is required!
    - `WASP_SERVER_URL` set to the server's domain (e.g. `https://my-wasp-app-server.vercel.app`). The `https://` prefix is required!
@@ -131,7 +131,7 @@ The Supabase database is linked to your Vercel account. If you remove the integr
 
 1. Deploy the server from your project root:
 
-   ```shell
+   ```shell auto-cli
    npx vercel deploy --prod
    ```
 
@@ -156,13 +156,13 @@ The client is deployed as a static site from the `.wasp/out/web-app/build` direc
 
 1. Next, create the Vercel project for the client:
 
-   ```shell
+   ```shell auto-cli
    npx vercel project add my-wasp-app-client
    ```
 
 1. Finally, deploy the build directory to the client project:
 
-   ```shell
+   ```shell auto-cli
    cd .wasp/out/web-app/build
    npx vercel deploy --prod --yes --project my-wasp-app-client
    ```
@@ -173,10 +173,10 @@ That is it! Your app should be live at `https://my-wasp-app-client.vercel.app`.
 
 When you make updates and need to redeploy:
 
-1. Run `wasp build` to rebuild your app.
+1. Run <InlineWaspCommand command="wasp build" /> to rebuild your app.
 1. Deploy the server from the project root:
 
-   ```shell
+   ```shell auto-cli
    npx vercel deploy --prod
    ```
 
@@ -188,7 +188,7 @@ When you make updates and need to redeploy:
 
    And then deploy the client with:
 
-   ```shell
+   ```shell auto-cli
    cd .wasp/out/web-app/build
    npx vercel deploy --prod --yes --project my-wasp-app-client
    ```

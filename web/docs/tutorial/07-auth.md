@@ -80,7 +80,7 @@ Don't forget to update the database schema by running:
 
 <TutorialAction id="migration-add-user" action="MIGRATE_DB" />
 
-```sh
+```shell auto-cli
 wasp db migrate-dev
 ```
 
@@ -233,7 +233,7 @@ Since we just added users, you don't have an account yet. Go to the signup page 
 
 Let's check out what the database looks like. Start the Prisma Studio:
 
-```shell
+```shell auto-cli
 wasp db studio
 ```
 
@@ -277,7 +277,7 @@ model Task {
 As always, you must migrate the database after changing the Entities:
 
 <TutorialAction id="migration-connect-task-user" action="MIGRATE_DB" />
-```sh
+```shell auto-cli
 wasp db migrate-dev
 ```
 
@@ -370,7 +370,7 @@ With these changes, each user should have a list of tasks that only they can see
 
 Try playing around, adding a few users and some tasks for each of them. Then open the Prisma Studio:
 
-```sh
+```shell auto-cli
 wasp db studio
 ```
 

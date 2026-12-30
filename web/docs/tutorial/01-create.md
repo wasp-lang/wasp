@@ -32,7 +32,7 @@ To set up a new Wasp project, run the following command in your terminal:
 
 <TutorialAction id="create-wasp-app" action="INIT_APP" starterTemplateName="minimal">
 
-```sh
+```shell auto-cli
 wasp new TodoApp -t minimal
 ```
 </TutorialAction>
@@ -44,12 +44,12 @@ We are using the `minimal` template because we're going to implement the app fro
 
 Enter the newly created directory and start the development server:
 
-```sh
+```shell auto-cli
 cd TodoApp
 wasp dev
 ```
 
-`wasp dev` will take a bit of time to start the server the first time you run it in a new project.
+<InlineWaspCommand command="wasp dev" /> will take a bit of time to start the server the first time you run it in a new project.
 
 You will see log messages from the client, server, and database setting themselves up. When everything is ready, open the client URL that Wasp printed on startup in your browser. It's `http://localhost:3000` unless that port is taken. You will see a simple placeholder page:
 

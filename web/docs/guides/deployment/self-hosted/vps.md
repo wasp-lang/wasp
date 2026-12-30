@@ -127,7 +127,7 @@ npm i -g @wasp/cli
 
 Confirm the Wasp CLI works by running:
 
-```bash
+```shell auto-cli
 wasp version
 ```
 
@@ -135,7 +135,7 @@ wasp version
 
 In your project directory, install dependencies and build the app:
 
-```bash
+```shell auto-cli
 wasp install
 wasp build
 ```
@@ -177,7 +177,7 @@ Set up DNS A records pointing to your server IP:
 
 ### Step 12: Start the Server
 
-After you built the app with `wasp build`, build the server app Docker image:
+After you built the app with <InlineWaspCommand command="wasp build" />, build the server app Docker image:
 
 ```bash
 # Navigate to the out directory
@@ -265,7 +265,7 @@ Your app should now be accessible at `https://myapp.com`!
 
 Create a deployment script:
 
-```bash title="redeploy.sh"
+```shell title="redeploy.sh" auto-cli
 #!/bin/bash
 
 set -e

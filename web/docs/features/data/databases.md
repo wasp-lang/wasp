@@ -60,7 +60,7 @@ datasource db {
   Read more about how Wasp uses the Prisma schema file in the [Prisma schema file](./prisma-file.md) section.
 </small>
 
-Wasp can start a PostgreSQL development database for commands such as `wasp dev` or `wasp db migrate-dev`.
+Wasp can start a PostgreSQL development database for commands such as <InlineWaspCommand command="wasp dev" /> or <InlineWaspCommand command="wasp db migrate-dev" />.
 
 We cover all supported ways of connecting to a database in [the next section](#connecting-to-a-database).
 
@@ -81,20 +81,20 @@ If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 
 Run migrations, then start the app. Wasp starts the development database automatically:
 
-```bash
+```shell auto-cli
 wasp db migrate-dev
 wasp dev
 ```
 
 Wasp runs the development database in [Docker](https://www.docker.com/get-started/). Each command starts it if needed, waits until it is ready, and shows its logs. When the command finishes, Wasp stops and removes the container. Database files are stored in a Docker volume and reused on the next run.
 
-If the database is already running, Wasp uses it without stopping it afterward. This applies to `wasp dev`, `wasp db migrate-dev`, `wasp db reset`, `wasp db seed`, and `wasp db studio`.
+If the database is already running, Wasp uses it without stopping it afterward. This applies to <InlineWaspCommand command="wasp dev" />, <InlineWaspCommand command="wasp db migrate-dev" />, <InlineWaspCommand command="wasp db reset" />, <InlineWaspCommand command="wasp db seed" />, and <InlineWaspCommand command="wasp db studio" />.
 
-To keep the database running across commands, run `wasp db start` in a separate terminal. This command fails if the development database is already running. It prints connection credentials for tools such as `psql` or [pgAdmin](https://www.pgadmin.org/).
+To keep the database running across commands, run <InlineWaspCommand command="wasp db start" /> in a separate terminal. This command fails if the development database is already running. It prints connection credentials for tools such as `psql` or [pgAdmin](https://www.pgadmin.org/).
 
 When starting a new database, Wasp uses port `5432` by default, or the next free port if `5432` is taken. With `--db-port <port>`, it fails if the requested port is unavailable:
 
-```bash
+```shell auto-cli
 wasp dev --db-port 8080
 ```
 
@@ -120,7 +120,7 @@ Pass these options each time you start the database. Wasp ignores them for SQLit
 
 Here are some examples of customising the development database:
 
-```bash
+```shell auto-cli
 # Use default PostgreSQL image:
 wasp db start
 # Same as:
@@ -161,7 +161,7 @@ DATABASE_URL=<my-db-url> wasp ...
 This trick is useful for running a certain `wasp` command on a specific database.
 For example, you could do:
 
-```bash
+```shell auto-cli
 DATABASE_URL=<production-db-url> wasp db seed myProductionSeed
 ```
 
@@ -183,17 +183,17 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
    // ...
    ```
 
-2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](../../advanced/cli#project-commands). `wasp clean` also deletes `node_modules/`, so reinstall the dependencies with `wasp install`:
+2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [<InlineWaspCommand command="wasp clean" />](../../advanced/cli#project-commands). <InlineWaspCommand command="wasp clean" /> also deletes `node_modules/`, so reinstall the dependencies with <InlineWaspCommand command="wasp install" />:
 
-   ```bash
+   ```shell auto-cli
    rm -r migrations/
    wasp clean
    wasp install
    ```
 
-3. Run `wasp db migrate-dev` to create and apply a new initial migration. Wasp starts the development database if needed. If you set `DATABASE_URL`, make sure that database is running first.
+3. Run <InlineWaspCommand command="wasp db migrate-dev" /> to create and apply a new initial migration. Wasp starts the development database if needed. If you set `DATABASE_URL`, make sure that database is running first.
 
-4. Run `wasp dev` to start your app.
+4. Run <InlineWaspCommand command="wasp dev" /> to start your app.
 
 ## Seeding the Database
 
@@ -336,18 +336,18 @@ Here's an example of a seed function that imports an Action:
 
 ### Running seed functions
 
-Run the command `wasp db seed` and Wasp will ask you which seed function you'd like to run (if you've defined more than one).
+Run the command <InlineWaspCommand command="wasp db seed" /> and Wasp will ask you which seed function you'd like to run (if you've defined more than one).
 
-Alternatively, run the command `wasp db seed <seed-name>` to choose a specific seed function right away, for example:
+Alternatively, run the command <InlineWaspCommand command="wasp db seed <seed-name>" /> to choose a specific seed function right away, for example:
 
-```
+```shell auto-cli
 wasp db seed devSeedSimple
 ```
 
 Check the [API Reference](#cli-commands-for-seeding-the-database) for more details on these commands.
 
 :::tip
-You'll often want to call `wasp db seed` right after you run `wasp db reset`, as it makes sense to fill the database with initial data after clearing it.
+You'll often want to call <InlineWaspCommand command="wasp db seed" /> right after you run <InlineWaspCommand command="wasp db reset" />, as it makes sense to fill the database with initial data after clearing it.
 :::
 
 ## Customising the Prisma Client
@@ -452,11 +452,11 @@ export default app({
 
 Use one of the following commands to run the seed functions:
 
-- `wasp db seed`
+- <InlineWaspCommand command="wasp db seed" />
 
   If you've only defined a single seed function, this command runs it. If you've defined multiple seed functions, it asks you to choose one interactively.
 
-- `wasp db seed <seed-name>`
+- <InlineWaspCommand command="wasp db seed <seed-name>" />
 
   This command runs the seed function with the specified name. Wasp derives this name from the imported function name you list in `db.seeds`.
   For example, to run the seed function `devSeedSimple` which was defined like this:
@@ -479,6 +479,6 @@ Use one of the following commands to run the seed functions:
 
   Use the following command:
 
-  ```
+  ```shell auto-cli
   wasp db seed devSeedSimple
   ```
