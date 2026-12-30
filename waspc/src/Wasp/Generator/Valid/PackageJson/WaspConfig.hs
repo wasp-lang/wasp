@@ -5,6 +5,7 @@ import Data.Map qualified as M
 import Wasp.AppSpec qualified as AS
 import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Generator.Valid.PackageJson.Common (DependencySpecification, getAllWaspDependencies)
+import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
 import Wasp.Validator qualified as V
 
 waspConfigValidator :: AS.AppSpec -> V.Validator P.PackageJson
@@ -37,9 +38,9 @@ overriddenDepsValidator spec =
     incorrectDepVersionError expectedVersion actualVersion =
       V.failure $
         "Wasp requires version "
-          ++ expectedVersion
+          ++ styleLiteral expectedVersion
           ++ ", but found an override for version "
-          ++ actualVersion
+          ++ styleUserProvidedValue actualVersion
           ++ "."
 
     unrecognizedDepError =
