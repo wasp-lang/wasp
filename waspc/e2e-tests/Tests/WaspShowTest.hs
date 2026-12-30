@@ -63,7 +63,7 @@ waspShowTest =
                 [ assertCommandFails waspCliShowStatus,
                   -- A leftover dev-status.json from a crashed session must be ignored
                   -- when nothing holds .projectlock.
-                  return writeStaleDevStatusFile,
+                  return writeDevStatusFile,
                   assertCommandFails waspCliShowStatus
                 ]
             ]
@@ -102,8 +102,8 @@ waspShowTest =
         )
     ]
   where
-    writeStaleDevStatusFile :: ShellCommand
-    writeStaleDevStatusFile =
+    writeDevStatusFile :: ShellCommand
+    writeDevStatusFile =
       "mkdir -p .wasp"
         ~&& ( "printf %s '"
                 ++ BLC.unpack
