@@ -46,7 +46,7 @@ import Wasp.Psl.Util qualified as Psl.Util
 import Wasp.Psl.Valid (getValidDbSystemFromPrismaSchema)
 import Wasp.SemanticVersion qualified as SV
 import Wasp.SemanticVersion.VersionBound qualified as SVB
-import Wasp.Util (findDuplicateElems, indent, isCapitalized)
+import Wasp.Util (findDuplicateElems, indent, isBlank, isCapitalized)
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
 import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
 import Wasp.Util.WebRouterPath (doesConcretePathMatchRoutePattern, pathHasDynamicSegments)
@@ -339,6 +339,9 @@ validateDeclarationNames spec =
           potential future spec runtimes.
       -}
       let invalidIdentifierDeclNames = filter (not . isValidWaspIdentifier) $ map getDeclName spec.decls
+          describeDeclName name
+            | isBlank name = "the declaration with an empty name"
+            | otherwise = styleUserProvidedValue name
           waspIdentifierNameRules =
             [ "must start with a letter or an underscore",
               "must contain only letters, numbers, or underscores",
@@ -349,7 +352,7 @@ validateDeclarationNames spec =
             _ ->
               [ GenericValidationError
                   $ intercalate "\n"
-                  $ ("Please rename: " ++ intercalate ", " (map styleUserProvidedValue invalidIdentifierDeclNames) ++ ". Each declaration name:")
+                  $ ("Please rename: " ++ intercalate ", " (map describeDeclName invalidIdentifierDeclNames) ++ ". Each declaration name:")
                     : map (indent 2 . ("- " ++)) waspIdentifierNameRules
               ]
 
