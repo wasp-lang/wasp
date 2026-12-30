@@ -320,6 +320,7 @@ To run tests:
 - To run `waspc` unit tests only, you can do `mise run test:waspc:unit`.
 - To run individual unit test, you can do `mise run test:waspc:unit "Some test description to match"`.
 - To run `waspc` e2e tests only, you can do `mise run test:waspc:e2e`.
+- To run individual e2e tests, you can do `mise run test:waspc:e2e "/wasp-dev/"`.
 - To run Wasp CLI tests only, you can do `mise run test:cli`.
 - To run examples e2e tests, you can do `mise run test:examples`.
   - You can specify subset of examples to test: `mise run test:examples kitchen-sink tutorials/TodoAppTs`
