@@ -1,7 +1,9 @@
 module Wasp.Cli.Util.EnvVarArgumentTest where
 
+import Data.Bifunctor (first)
 import Test.Hspec
 import Wasp.Cli.Util.EnvVarArgument (envVarFromString)
+import Wasp.Util.TextStyle (stripStyles)
 
 spec_envVarFromString :: Spec
 spec_envVarFromString = do
@@ -47,23 +49,23 @@ spec_envVarFromString = do
 
     describe "invalid environment variable formats" $ do
       it "rejects empty string" $ do
-        envVarFromString "" `shouldBe` Left "Environment variable must be in the format NAME=VALUE: "
+        first stripStyles (envVarFromString "") `shouldBe` Left "Environment variable must be in the format NAME=VALUE: \"\""
 
       it "rejects string with no equals sign" $ do
-        envVarFromString "INVALID"
-          `shouldBe` Left "Environment variable must be in the format NAME=VALUE: INVALID"
+        first stripStyles (envVarFromString "INVALID")
+          `shouldBe` Left "Environment variable must be in the format NAME=VALUE: \"INVALID\""
 
       it "rejects string starting with equals sign" $ do
-        envVarFromString "=value"
-          `shouldBe` Left "Environment variable must be in the format NAME=VALUE: =value"
+        first stripStyles (envVarFromString "=value")
+          `shouldBe` Left "Environment variable must be in the format NAME=VALUE: \"=value\""
 
       it "rejects string with only equals sign" $ do
-        envVarFromString "="
-          `shouldBe` Left "Environment variable must be in the format NAME=VALUE: ="
+        first stripStyles (envVarFromString "=")
+          `shouldBe` Left "Environment variable must be in the format NAME=VALUE: \"=\""
 
       it "rejects whitespace-only string" $ do
-        envVarFromString "   "
-          `shouldBe` Left "Environment variable must be in the format NAME=VALUE:    "
+        first stripStyles (envVarFromString "   ")
+          `shouldBe` Left "Environment variable must be in the format NAME=VALUE: \"   \""
 
     describe "edge cases" $ do
       it "parses single character name and value" $ do
