@@ -18,7 +18,7 @@ import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.Psl.Db qualified as Psl.Db
 import Wasp.Psl.Util (findPrismaConfigBlockKeyValuePair)
 import Wasp.Util (isBlank)
-import Wasp.Util.TextStyle (styleCode, styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleCode, styleLiteral, styleValue)
 import Wasp.Valid (ValidationError (..))
 import Wasp.Valid qualified as Valid
 
@@ -63,7 +63,7 @@ validateGenerators = validate . map Psl.WithCtx.getNode . Psl.Schema.getGenerato
     validate [] = [GenericValidationError $ "Prisma schema should have at least one " ++ styleLiteral "generator" ++ " defined."]
     validate generators' =
       if not isTherePrismaClientJsGenerator
-        then [GenericValidationError $ "Prisma schema should have at least one " ++ styleLiteral "generator" ++ " with the " ++ styleLiteral "provider" ++ " set to " ++ styleUserProvidedValue "prisma-client-js" ++ "."]
+        then [GenericValidationError $ "Prisma schema should have at least one " ++ styleLiteral "generator" ++ " with the " ++ styleLiteral "provider" ++ " set to " ++ styleValue "prisma-client-js" ++ "."]
         else []
       where
         isTherePrismaClientJsGenerator =
@@ -99,9 +99,9 @@ validateDbProvider = validate . getDbSystemFromPrismaSchema
                 "The database provider in the "
                   ++ styleLiteral "schema.prisma"
                   ++ " file can't be empty. Wasp supports "
-                  ++ styleUserProvidedValue Psl.Db.dbProviderPostgresqlStringLiteral
+                  ++ styleValue Psl.Db.dbProviderPostgresqlStringLiteral
                   ++ " and "
-                  ++ styleUserProvidedValue Psl.Db.dbProviderSqliteStringLiteral
+                  ++ styleValue Psl.Db.dbProviderSqliteStringLiteral
                   ++ "."
             ]
     validate

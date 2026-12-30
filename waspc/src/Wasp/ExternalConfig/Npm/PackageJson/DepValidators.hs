@@ -9,7 +9,7 @@ where
 
 import Data.Map qualified as M
 import Wasp.ExternalConfig.Npm.PackageJson qualified as P
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 import Wasp.Validator qualified as V
 
 data DependencyType = Runtime | Development deriving (Show)
@@ -46,7 +46,7 @@ makeRequiredDepValidator depType (pkgName, expectedPkgVersion) =
     wrongDepTypeError =
       V.failure $
         "Wasp requires package "
-          ++ styleUserProvidedValue pkgName
+          ++ styleValue pkgName
           ++ " to be in "
           ++ styleLiteral (fst $ fieldForDepType depType)
           ++ "."
@@ -54,9 +54,9 @@ makeRequiredDepValidator depType (pkgName, expectedPkgVersion) =
     incorrectPackageVersionError =
       V.failure $
         "Wasp requires package "
-          ++ styleUserProvidedValue pkgName
+          ++ styleValue pkgName
           ++ " with version "
-          ++ styleUserProvidedValue expectedPkgVersion
+          ++ styleValue expectedPkgVersion
           ++ "."
 
 -- | Validates that an optional dependency is either not present, or present
@@ -75,9 +75,9 @@ makeOptionalDepValidator depType (pkgName, expectedPkgVersion) =
     incorrectVersionError =
       V.failure $
         "Wasp requires package "
-          ++ styleUserProvidedValue pkgName
+          ++ styleValue pkgName
           ++ " to be version "
-          ++ styleUserProvidedValue expectedPkgVersion
+          ++ styleValue expectedPkgVersion
           ++ " if present."
 
 makeForbiddenDepValidator :: DependencyType -> P.PackageName -> V.Validator P.PackageJson
@@ -91,7 +91,7 @@ makeForbiddenDepValidator depType pkgName =
     forbiddenError =
       V.failure $
         "Wasp doesn't allow a package named "
-          ++ styleUserProvidedValue pkgName
+          ++ styleValue pkgName
           ++ " to be present in "
           ++ styleLiteral (fst $ fieldForDepType depType)
           ++ "."

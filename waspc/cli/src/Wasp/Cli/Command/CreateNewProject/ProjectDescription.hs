@@ -36,7 +36,7 @@ import Wasp.Cli.Util.Parser (requirePrompter)
 import Wasp.Node.PackageManager (PackageManager)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (indent, isBlank, kebabToCamelCase, whenM)
-import Wasp.Util.TextStyle (styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleValue)
 
 data NewProjectDescription = NewProjectDescription
   { projectName :: NewProjectName,
@@ -96,7 +96,7 @@ obtainNewProjectDescription NewProjectArgs {projectName = projectNameArg, templa
 
 askForName :: Prompter -> Command String
 askForName prompter =
-  liftIO $ prompter.askForRequiredInput ("Enter the project name (e.g. " ++ styleUserProvidedValue "my-project" ++ ")")
+  liftIO $ prompter.askForRequiredInput ("Enter the project name (e.g. " ++ styleValue "my-project" ++ ")")
 
 askForTemplate :: Prompter -> [StarterTemplate] -> Command StarterTemplate
 askForTemplate prompter starterTemplates =
@@ -132,11 +132,11 @@ findTemplateOrThrow availableTemplates templateName = case findTemplateByString 
     invalidTemplateNameError =
       whatIsWrongWithTemplateName
         <> " Available starter templates are: "
-        <> intercalate ", " (map (styleUserProvidedValue . show) availableTemplates)
+        <> intercalate ", " (map (styleValue . show) availableTemplates)
         <> "."
     whatIsWrongWithTemplateName
       | isBlank templateName = "The template name can't be empty."
-      | otherwise = "The template " <> styleUserProvidedValue templateName <> " doesn't exist."
+      | otherwise = "The template " <> styleValue templateName <> " doesn't exist."
 
 obtainAvailableTemplateOutputDirPath :: String -> Command (Path' Abs (Dir TemplateOutputDir))
 obtainAvailableTemplateOutputDirPath projectName = do
@@ -156,7 +156,7 @@ obtainAvailableTemplateOutputDirPath projectName = do
         whenM (doesDirExist $ toPathAbsDir absTemplateOutputDir)
         $ throwProjectCreationError
         $ "Directory "
-          ++ styleUserProvidedValue projectDirName
+          ++ styleValue projectDirName
           ++ " already exists. Choose a different name or delete the directory first."
 
 mkNewProjectDescription :: String -> NewProjectAppName -> Path' Abs (Dir TemplateOutputDir) -> StarterTemplate -> PackageManager -> NewProjectDescription
