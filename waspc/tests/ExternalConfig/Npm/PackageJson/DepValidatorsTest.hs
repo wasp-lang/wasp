@@ -32,7 +32,7 @@ spec_PackageJson = do
     itEach "fails when optional dependency has wrong version" $ \depType pkgJson -> do
       makeOptionalDepValidator depType ("optional-pkg", "1.0.0")
         <-- (pkgJson `withDep` (depType, ("optional-pkg", "2.0.0")))
-        ~> ["Wasp requires package " <> styleUserProvidedValue "optional-pkg" <> " to be version " <> styleUserProvidedValue "1.0.0" <> " if present."]
+        ~> ["Wasp requires package " <> styleUserProvidedValue "optional-pkg" <> " to be version " <> styleLiteral "1.0.0" <> " if present."]
 
     itEach "sets the correct field path in errors" $ \depType pkgJson -> do
       let fieldName = depTypeToFieldName depType
@@ -55,7 +55,7 @@ spec_PackageJson = do
                 `withDep` (depType, ("other-pkg", "2.0.0"))
                 `withOverriddenDep` ("optional-pkg", "2.0.0")
             )
-        ~> ["Wasp requires package " <> styleUserProvidedValue "other-pkg" <> " to be version " <> styleUserProvidedValue "1.0.0" <> " if present."]
+        ~> ["Wasp requires package " <> styleUserProvidedValue "other-pkg" <> " to be version " <> styleLiteral "1.0.0" <> " if present."]
 
     it "override works across different dependency types" $ do
       let pkgJson =
@@ -79,12 +79,12 @@ spec_PackageJson = do
     itEach "fails when required dependency is missing" $ \depType pkgJson -> do
       makeRequiredDepValidator depType ("required-pkg", "1.0.0")
         <-- pkgJson
-        ~> ["Wasp requires package " <> styleUserProvidedValue "required-pkg" <> " with version " <> styleUserProvidedValue "1.0.0" <> "."]
+        ~> ["Wasp requires package " <> styleUserProvidedValue "required-pkg" <> " with version " <> styleLiteral "1.0.0" <> "."]
 
     itEach "fails when required dependency has wrong version" $ \depType pkgJson -> do
       makeRequiredDepValidator depType ("required-pkg", "1.0.0")
         <-- (pkgJson `withDep` (depType, ("required-pkg", "2.0.0")))
-        ~> ["Wasp requires package " <> styleUserProvidedValue "required-pkg" <> " with version " <> styleUserProvidedValue "1.0.0" <> "."]
+        ~> ["Wasp requires package " <> styleUserProvidedValue "required-pkg" <> " with version " <> styleLiteral "1.0.0" <> "."]
 
     itEach "fails when required dependency is in the opposite list" $ \depType pkgJson -> do
       let oppositeDepType = depTypeToOpposite depType
@@ -110,7 +110,7 @@ spec_PackageJson = do
     itEach "still fails when package is missing even with override" $ \depType pkgJson -> do
       makeRequiredDepValidator depType ("required-pkg", "1.0.0")
         <-- (pkgJson `withOverriddenDep` ("required-pkg", "2.0.0"))
-        ~> ["Wasp requires package " <> styleUserProvidedValue "required-pkg" <> " with version " <> styleUserProvidedValue "1.0.0" <> "."]
+        ~> ["Wasp requires package " <> styleUserProvidedValue "required-pkg" <> " with version " <> styleLiteral "1.0.0" <> "."]
 
     itEach "still fails when package is in opposite list even with override" $ \depType pkgJson -> do
       let oppositeDepType = depTypeToOpposite depType
