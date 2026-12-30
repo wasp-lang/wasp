@@ -46,7 +46,7 @@ telemetry = do
       for_ maybeProjectCache $ \projectCache -> do
         let maybeTimeOfLastSendAttempt = TlmProject.getTimeOfLastTelemetryDataSendAttempt projectCache
         for_ maybeTimeOfLastSendAttempt $ \timeOfLastSendAttempt -> do
-          cliSendMessageC $ Msg.Info $ "Last time we attempted to send telemetry data for this project: " ++ show timeOfLastSendAttempt
+          cliSendMessageC $ Msg.Info $ "Last time we attempted to send telemetry data for this project: " ++ styleLiteral (show timeOfLastSendAttempt)
 
   cliSendMessageC $ Msg.Info $ "Our telemetry is anonymized and very limited in its scope: check " ++ styleLiteral "https://wasp.sh/docs/telemetry" ++ " for more details."
   where
