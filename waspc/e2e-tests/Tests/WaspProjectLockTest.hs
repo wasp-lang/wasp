@@ -16,7 +16,7 @@ import ShellCommands
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DevStatus (..), ServerState (..), ServerStatus (..))
+import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DatabaseStatus (..), DevStatus (..), ServerState (..), ServerStatus (..))
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..))
 
 waspProjectLockTest :: Test
@@ -103,7 +103,8 @@ waspProjectLockTest =
                         { pid = 999999999,
                           compilation = CompilationUpToDate [],
                           client = ClientStatus Nothing,
-                          server = ServerStatus {url = Nothing, state = Updating, upToDate = False}
+                          server = ServerStatus {url = Nothing, state = Updating, upToDate = False},
+                          database = DatabasePending
                         },
                   return addBlockingNpmPreinstallHook,
                   startWaspInstallInBackground,

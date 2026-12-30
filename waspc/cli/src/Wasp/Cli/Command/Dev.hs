@@ -22,7 +22,7 @@ import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-import Wasp.Cli.DevStatus (CompilationStatus (..), DevStatus (..), DevStatusEvent (..), DevStatusReporter (..))
+import Wasp.Cli.DevStatus (CompilationStatus (..), DatabaseStatus (..), DevStatus (..), DevStatusEvent (..), DevStatusReporter (..))
 import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
@@ -35,7 +35,7 @@ import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.ServerGenerator.Start qualified as ServerGenerator.Start
 import Wasp.Generator.WebAppGenerator.RunConfig qualified as WebAppGenerator
 import Wasp.Message qualified as Msg
-import Wasp.Project (checkDbMigrationStatus, compileResultWarningsAndErrors, dbMigrationWarnings)
+import Wasp.Project (CompileWarning, checkDbMigrationStatus, compileResultWarningsAndErrors, dbMigrationWarnings)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.Env qualified as Env
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
@@ -79,8 +79,7 @@ dev = withArguments devArgsParser $ \args -> do
 
         throwIfDbConnectionNotEstablished projectRunConfig
         dbMigrationStatus <- liftIO $ checkDbMigrationStatus console.writeRawOutput appSpec outDir
-        let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
-        liftIO $ devStatusReporter.recordEvent $ InitialCompileSucceeded warnings
+        liftIO $ devStatusReporter.recordEvent $ DbMigrationChecked dbMigrationStatus
 
         cliSendMessageC $ Msg.Start "Listening for file changes..."
         cliSendMessageC $ Msg.Start "Starting up generated project..."
@@ -94,7 +93,7 @@ dev = withArguments devArgsParser $ \args -> do
           serverInbox <- ServerGenerator.Start.newServerInbox
           let watchWaspProjectSource =
                 watch waspProjectDir $
-                  keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter makeProjectRunConfig serverInbox
+                  keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter compileWarnings makeProjectRunConfig serverInbox
           let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (devStatusReporter.recordEvent . ServerStatusChanged) (onJobsQuietDown console devStatusReporter)
           -- In parallel:
           -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
@@ -131,21 +130,27 @@ dev = withArguments devArgsParser $ \args -> do
 
         extractDiagnostics devStatus = case devStatus.compilation of
           Compiling -> ([], [])
-          CompilationUpToDate warnings -> (warnings, [])
-          CompilationFailed warnings errors -> (warnings, errors)
+          CompilationUpToDate compileWarnings ->
+            (compileWarnings ++ dbWarnings devStatus.database, [])
+          CompilationFailed compileWarnings compileErrors ->
+            (compileWarnings, compileErrors)
+
+        dbWarnings DatabasePending = []
+        dbWarnings (DatabaseChecked dbStatus) = dbMigrationWarnings dbStatus
 
 keepAppInSyncWithProject ::
   Console ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   DevStatusReporter ->
+  [CompileWarning] ->
   (AppSpec -> IO ProjectRunConfig) ->
   ServerGenerator.Start.ServerInbox ->
   WatcherEvent ->
   IO ()
-keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter makeProjectRunConfig serverInbox = \case
+keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter initialCompileWarnings makeProjectRunConfig serverInbox = \case
   WatchStarted ->
-    return ()
+    devStatusReporter.recordEvent $ InitialCompileSucceeded initialCompileWarnings
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   ChangesStarted ->
@@ -175,7 +180,7 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter makePro
                   }
           liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
           notifyRecompileOutcome
-            (RecompileSucceeded compileStartTime warnings)
+            (RecompileSucceeded compileStartTime compileWarnings dbMigrationStatus)
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
         Left _ -> do
           liftIO $ reportErrorsThenWarnings console.reporter (compileWarnings, errors)

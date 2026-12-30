@@ -30,7 +30,7 @@ import ShellCommands.WaspDev
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DevStatus (..), ServerState (..), ServerStatus (..))
+import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DatabaseStatus (..), DevStatus (..), ServerState (..), ServerStatus (..))
 import Wasp.Version (waspVersion)
 
 waspShowTest :: Test
@@ -112,7 +112,8 @@ waspShowTest =
                         { pid = 999999999,
                           compilation = CompilationUpToDate [],
                           client = ClientStatus Nothing,
-                          server = ServerStatus {url = Nothing, state = Updating, upToDate = False}
+                          server = ServerStatus {url = Nothing, state = Updating, upToDate = False},
+                          database = DatabasePending
                         }
                   )
                 ++ "' > .wasp/dev-status.json"
@@ -132,6 +133,7 @@ waspShowTest =
             ++ " and .compilation.status == \"UpToDate\""
             ++ " and .server.status == \"Running\""
             ++ " and .server.upToDate == true"
+            ++ " and .database.status == \"UpToDate\""
             ++ " and .client.url == \"http://localhost:"
             ++ show showStatusTestPorts.clientPort
             ++ "/\""

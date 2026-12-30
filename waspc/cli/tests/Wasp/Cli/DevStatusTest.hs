@@ -16,6 +16,7 @@ import Test.Hspec
 import Wasp.Cli.DevStatus
   ( ClientStatus (..),
     CompilationStatus (..),
+    DatabaseStatus (..),
     DevStatus (..),
     DevStatusEvent (..),
     DevStatusReadError (..),
@@ -27,6 +28,7 @@ import Wasp.Cli.DevStatus
   )
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..))
 import Wasp.Generator.ServerGenerator.ServerStatus qualified as ServerGenerator
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
@@ -56,34 +58,38 @@ spec_DevStatus = do
         withDevStatusReporting projectLock waspProjectDir $ \_ ->
           readStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
-    it "derives server upToDate across compile and server events" $
+    it "derives server upToDate and updates database status across compile and server events" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReporting projectLock waspProjectDir $ \reporter -> do
           reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
+          reporter.recordEvent $ DbMigrationChecked DbUpToDate
           reporter.recordEvent $ InitialCompileSucceeded []
           reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t1
           let runningUpToDate =
                 initialDevStatus
                   { compilation = CompilationUpToDate [],
                     client = ClientStatus $ Just clientUrl,
-                    server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
+                    server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True},
+                    database = DatabaseChecked DbUpToDate
                   }
           readStatusFile waspProjectDir `shouldReturn` Just runningUpToDate
 
-          reporter.recordEvent $ RecompileSucceeded t2 []
-          readStatusFile waspProjectDir
-            `shouldReturn` Just runningUpToDate {server = runningUpToDate.server {upToDate = False}}
+          let dbNeedsMigration = DbNeedsMigration SchemaChanged
+          reporter.recordEvent $ RecompileSucceeded t2 [] dbNeedsMigration
+          let afterRecompile =
+                runningUpToDate
+                  { server = runningUpToDate.server {upToDate = False},
+                    database = DatabaseChecked dbNeedsMigration
+                  }
+          readStatusFile waspProjectDir `shouldReturn` Just afterRecompile
 
           reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t2
-          readStatusFile waspProjectDir `shouldReturn` Just runningUpToDate
+          readStatusFile waspProjectDir
+            `shouldReturn` Just afterRecompile {server = runningUpToDate.server}
 
           reporter.recordEvent CompileStarted
           readStatusFile waspProjectDir
-            `shouldReturn` Just
-              runningUpToDate
-                { compilation = Compiling,
-                  server = runningUpToDate.server {upToDate = False}
-                }
+            `shouldReturn` Just afterRecompile {compilation = Compiling}
 
     it "claims each compile outcome once and preserves claim state across non-outcome events" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
@@ -93,20 +99,26 @@ spec_DevStatus = do
           reporter.recordEvent CompileStarted
           reporter.claimDevStatus `shouldReturn` Nothing
 
+          reporter.recordEvent $ DbMigrationChecked $ DbNeedsMigration SchemaChanged
           reporter.recordEvent $ InitialCompileSucceeded ["warn 1"]
-          reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
+          reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t1
           let expectedUpToDate =
                 initialDevStatus
                   { compilation = CompilationUpToDate ["warn 1"],
-                    client = ClientStatus $ Just clientUrl,
-                    server = ServerStatus {url = Just serverUrl, state = Updating, upToDate = False}
+                    server = ServerStatus {url = Nothing, state = Running, upToDate = True},
+                    database = DatabaseChecked $ DbNeedsMigration SchemaChanged
                   }
           reporter.claimDevStatus `shouldReturn` Just expectedUpToDate
           reporter.claimDevStatus `shouldReturn` Nothing
 
           reporter.recordEvent $ CompileFailed ["warn 1"] ["err 1"]
           reporter.recordEvent CompileStarted
-          reporter.claimDevStatus `shouldReturn` Just expectedUpToDate {compilation = Compiling}
+          reporter.claimDevStatus
+            `shouldReturn` Just
+              expectedUpToDate
+                { compilation = Compiling,
+                  server = expectedUpToDate.server {upToDate = False}
+                }
           reporter.claimDevStatus `shouldReturn` Nothing
 
   describe "readDevStatus" $ do
@@ -116,26 +128,29 @@ spec_DevStatus = do
         readDevStatus waspProjectDir `shouldReturn` Left DevSessionNotRunning
 
   describe "Inspectable" $ do
-    it "renders components in natural order" $ do
+    it "renders all four components in natural order" $ do
       let devStatus =
             DevStatus
               { pid = 42,
                 compilation = CompilationUpToDate [],
                 client = ClientStatus $ Just clientUrl,
-                server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
+                server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True},
+                database = DatabaseChecked $ DbNeedsMigration SchemaChanged
               }
       inspect devStatus
         `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date")],
                      InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-"), ("Details", "http://localhost:3000")],
-                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001")]
+                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001")],
+                     InspectionEntry "Dev status" [("Component", "Database"), ("Status", "Needs migration"), ("Details", "Schema changed (run `wasp db migrate-dev`)")]
                    ]
 
-    it "omits Details when no component has details" $ do
+    it "renders Pending database and omits Details at startup" $ do
       let devStatus = makeTestDevStatus 42
       inspect devStatus
         `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Compiling")],
                      InspectionEntry "Dev status" [("Component", "Client"), ("Status", "-")],
-                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Updating")]
+                     InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Updating")],
+                     InspectionEntry "Dev status" [("Component", "Database"), ("Status", "Pending")]
                    ]
 
     it "renders out-of-date and down server details" $ do
@@ -145,6 +160,14 @@ spec_DevStatus = do
         `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001 (out of date)")]]
       inspect downServer
         `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Down"), ("Details", "Process exited with code 1")]]
+
+    it "renders up-to-date and check-failed database states" $ do
+      let upToDateDb = (makeTestDevStatus 42) {database = DatabaseChecked DbUpToDate}
+          failedDbCheck = (makeTestDevStatus 42) {database = DatabaseChecked DbMigrationCheckFailed}
+      inspect upToDateDb
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Database"), ("Status", "Up to date")]]
+      inspect failedDbCheck
+        `shouldContain` [InspectionEntry "Dev status" [("Component", "Database"), ("Status", "Check failed"), ("Details", "Unable to verify database (run `wasp db migrate-dev`)")]]
 
     it "summarizes diagnostics in Dev status and emits separate error and warning tables" $ do
       let devStatus = (makeTestDevStatus 42) {compilation = CompilationFailed ["warn 1", "warn 2"] ["err 1"]}
@@ -167,31 +190,34 @@ spec_DevStatus = do
         `shouldBe` []
 
   describe "JSON encoding" $ do
-    it "encodes and roundtrips a running server and component URLs" $ do
+    it "encodes and roundtrips a running server and up-to-date database" $ do
       let devStatus =
             DevStatus
               { pid = 42,
                 compilation = CompilationUpToDate ["deprecated field"],
                 client = ClientStatus $ Just clientUrl,
-                server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
+                server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True},
+                database = DatabaseChecked DbUpToDate
               }
       toJSON devStatus
         `shouldBe` object
           [ "pid" .= (42 :: Int),
             "compilation" .= object ["status" .= ("UpToDate" :: String), "warnings" .= (["deprecated field"] :: [String])],
             "client" .= object ["url" .= ("http://localhost:3000" :: String)],
-            "server" .= object ["url" .= ("http://localhost:3001" :: String), "status" .= ("Running" :: String), "upToDate" .= True]
+            "server" .= object ["url" .= ("http://localhost:3001" :: String), "status" .= ("Running" :: String), "upToDate" .= True],
+            "database" .= object ["status" .= ("UpToDate" :: String)]
           ]
       Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
 
-    it "encodes and roundtrips unresolved URLs as null at startup" $ do
+    it "encodes and roundtrips Pending database and null URLs at startup" $ do
       let devStatus = makeTestDevStatus 42
       toJSON devStatus
         `shouldBe` object
           [ "pid" .= (42 :: Int),
             "compilation" .= object ["status" .= ("Compiling" :: String)],
             "client" .= object ["url" .= Null],
-            "server" .= object ["url" .= Null, "status" .= ("Updating" :: String), "upToDate" .= False]
+            "server" .= object ["url" .= Null, "status" .= ("Updating" :: String), "upToDate" .= False],
+            "database" .= object ["status" .= ("Pending" :: String)]
           ]
       Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
 
@@ -207,27 +233,30 @@ spec_DevStatus = do
                   "errors" .= (["Unknown entity 'Tak'"] :: [String])
                 ],
             "client" .= object ["url" .= Null],
-            "server" .= object ["url" .= Null, "status" .= ("Updating" :: String), "upToDate" .= False]
+            "server" .= object ["url" .= Null, "status" .= ("Updating" :: String), "upToDate" .= False],
+            "database" .= object ["status" .= ("Pending" :: String)]
           ]
       Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
+
+    it "encodes and roundtrips database NeedsMigration and CheckFailed" $ do
+      let needsMigration = (makeTestDevStatus 42) {database = DatabaseChecked $ DbNeedsMigration SchemaChanged}
+          checkFailed = (makeTestDevStatus 42) {database = DatabaseChecked DbMigrationCheckFailed}
+      toJSON needsMigration.database
+        `shouldBe` object ["status" .= ("NeedsMigration" :: String), "reason" .= ("SchemaChanged" :: String)]
+      Aeson.decode (Aeson.encode needsMigration) `shouldBe` Just needsMigration
+      toJSON checkFailed.database
+        `shouldBe` object ["status" .= ("CheckFailed" :: String)]
+      Aeson.decode (Aeson.encode checkFailed) `shouldBe` Just checkFailed
 
     describe "encodes and roundtrips a down server for each reason" $
       mapM_
         ( \(downReason, expectedServerJson) -> it (show downReason) $ do
             let devStatus =
-                  DevStatus
-                    { pid = 42,
-                      compilation = CompilationUpToDate [],
-                      client = ClientStatus Nothing,
+                  (makeTestDevStatus 42)
+                    { compilation = CompilationUpToDate [],
                       server = ServerStatus {url = Nothing, state = Down downReason, upToDate = False}
                     }
-            toJSON devStatus
-              `shouldBe` object
-                [ "pid" .= (42 :: Int),
-                  "compilation" .= object ["status" .= ("UpToDate" :: String), "warnings" .= ([] :: [String])],
-                  "client" .= object ["url" .= Null],
-                  "server" .= expectedServerJson
-                ]
+            toJSON devStatus.server `shouldBe` expectedServerJson
             Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
         )
         [ (ServerCompilationFailed, object ["url" .= Null, "status" .= ("Down" :: String), "reason" .= ("CompilationFailed" :: String), "upToDate" .= False]),
@@ -246,7 +275,8 @@ spec_DevStatus = do
         { pid,
           compilation = Compiling,
           client = ClientStatus Nothing,
-          server = ServerStatus {url = Nothing, state = Updating, upToDate = False}
+          server = ServerStatus {url = Nothing, state = Updating, upToDate = False},
+          database = DatabasePending
         }
 
     devStatusFilePath waspProjectDir =

@@ -8,6 +8,7 @@ module Wasp.Cli.DevStatus
     ClientStatus (..),
     ServerStatus (..),
     ServerState (..),
+    DatabaseStatus (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
     DevStatusReadError (..),
@@ -37,6 +38,7 @@ import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Cli.ProjectLock.Handle qualified as ProjectLock.Handle
 import Wasp.Cli.Util.Claimable (Claimable (..), claim, latest)
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerDownReason (..))
 import Wasp.Generator.ServerGenerator.ServerStatus qualified as ServerGenerator
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
@@ -49,7 +51,8 @@ data DevStatus = DevStatus
   { pid :: WaspProcessId,
     compilation :: CompilationStatus,
     client :: ClientStatus,
-    server :: ServerStatus
+    server :: ServerStatus,
+    database :: DatabaseStatus
   }
   deriving stock (Show, Eq, Generic)
   deriving anyclass (FromJSON, ToJSON)
@@ -147,11 +150,35 @@ instance FromJSON ServerStatus where
             return $ ServerProcessExited $ if code == 0 then ExitSuccess else ExitFailure code
           other -> fail $ "Unknown server down reason: " ++ other
 
+data DatabaseStatus
+  = DatabasePending
+  | DatabaseChecked DbMigrationStatus
+  deriving (Show, Eq)
+
+instance ToJSON DatabaseStatus where
+  toJSON = \case
+    DatabasePending -> object ["status" .= ("Pending" :: String)]
+    DatabaseChecked DbUpToDate -> object ["status" .= ("UpToDate" :: String)]
+    DatabaseChecked (DbNeedsMigration reason) ->
+      object ["status" .= ("NeedsMigration" :: String), "reason" .= reason]
+    DatabaseChecked DbMigrationCheckFailed -> object ["status" .= ("CheckFailed" :: String)]
+
+instance FromJSON DatabaseStatus where
+  parseJSON = withObject "DatabaseStatus" $ \o -> do
+    status :: String <- o .: "status"
+    case status of
+      "Pending" -> return DatabasePending
+      "UpToDate" -> return $ DatabaseChecked DbUpToDate
+      "NeedsMigration" -> DatabaseChecked . DbNeedsMigration <$> o .: "reason"
+      "CheckFailed" -> return $ DatabaseChecked DbMigrationCheckFailed
+      other -> fail $ "Unknown database status: " ++ other
+
 instance Inspectable DevStatus where
   inspect devStatus =
     [ compilationRow devStatus.compilation,
       componentRow "Client" "-" (showUri <$> devStatus.client.url),
-      serverRow devStatus.server
+      serverRow devStatus.server,
+      databaseRow devStatus.database
     ]
       ++ diagnosticTables devStatus.compilation
     where
@@ -192,6 +219,21 @@ instance Inspectable DevStatus where
       showServerDownReason (ServerProcessExited ExitSuccess) = "Process exited"
       showServerDownReason (ServerProcessExited (ExitFailure code)) = "Process exited with code " ++ show code
 
+      databaseRow :: DatabaseStatus -> InspectionEntry
+      databaseRow DatabasePending = componentRow "Database" "Pending" Nothing
+      databaseRow (DatabaseChecked DbUpToDate) = componentRow "Database" "Up to date" Nothing
+      databaseRow (DatabaseChecked (DbNeedsMigration reason)) =
+        componentRow "Database" "Needs migration" $ Just $ showDbMigrationReason reason
+      databaseRow (DatabaseChecked DbMigrationCheckFailed) =
+        componentRow "Database" "Check failed" $ Just "Unable to verify database (run `wasp db migrate-dev`)"
+
+      showDbMigrationReason reason = reasonText reason ++ " (run `wasp db migrate-dev`)"
+        where
+          reasonText SchemaChanged = "Schema changed"
+          reasonText UnappliedMigrations = "Unapplied migrations"
+          reasonText SchemaDiffersFromDb = "Schema does not match database"
+          reasonText DbDoesNotExist = "Database has not been created yet"
+
       diagnosticTables :: CompilationStatus -> [InspectionEntry]
       diagnosticTables Compiling = []
       diagnosticTables (CompilationUpToDate warnings) =
@@ -212,9 +254,10 @@ instance Inspectable DevStatus where
 
 data DevStatusEvent
   = UrlsUpdated {clientUrl :: URI, serverUrl :: URI}
+  | DbMigrationChecked DbMigrationStatus
   | CompileStarted
   | InitialCompileSucceeded [CompileWarning]
-  | RecompileSucceeded CompileStartTime [CompileWarning]
+  | RecompileSucceeded CompileStartTime [CompileWarning] DbMigrationStatus
   | CompileFailed [CompileWarning] [CompileError]
   | ServerStatusChanged ServerGenerator.ServerStatus
   deriving (Show, Eq)
@@ -299,7 +342,9 @@ makeInitialDevSessionState pid =
             compilation = Compiling,
             -- URLs are 'Nothing' until the initial compile finishes.
             client = ClientStatus Nothing,
-            server = ServerStatus {url = Nothing, state = Updating, upToDate = False}
+            server = ServerStatus {url = Nothing, state = Updating, upToDate = False},
+            -- 'DatabasePending' until the initial database migration check finishes.
+            database = DatabasePending
           },
       latestCompileVersion = Nothing,
       serverCompileStartTime = Nothing
@@ -318,6 +363,11 @@ applyEvent event = fmap refreshServerUpToDate . apply event
                     server = setServerUrl serverUrl sessionState.devStatus.server
                   }
             }
+      DbMigrationChecked dbStatus ->
+        keepClaimState $ \sessionState ->
+          sessionState
+            { devStatus = sessionState.devStatus {database = DatabaseChecked dbStatus}
+            }
       CompileStarted ->
         keepClaimState $ \sessionState ->
           sessionState
@@ -330,10 +380,14 @@ applyEvent event = fmap refreshServerUpToDate . apply event
             { devStatus = sessionState.devStatus {compilation = CompilationUpToDate warnings},
               latestCompileVersion = Just InitialCompile
             }
-      RecompileSucceeded compileStartTime warnings ->
+      RecompileSucceeded compileStartTime warnings dbStatus ->
         markUnclaimed $ \sessionState ->
           sessionState
-            { devStatus = sessionState.devStatus {compilation = CompilationUpToDate warnings},
+            { devStatus =
+                sessionState.devStatus
+                  { compilation = CompilationUpToDate warnings,
+                    database = DatabaseChecked dbStatus
+                  },
               latestCompileVersion = Just $ RecompiledAt compileStartTime
             }
       CompileFailed warnings errors ->
