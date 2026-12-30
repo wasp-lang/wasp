@@ -14,7 +14,7 @@ import Wasp.Node.PackageManager.Detection.ProjectFiles (detectPackageManagerFrom
 import Wasp.Node.PackageManager.Detection.UserAgent (detectPackageManagerFromUserAgent)
 import Wasp.Node.PackageManager.PackageManager (PackageManager (..), defaultPackageManager, supportedPackageManagers)
 import Wasp.Project.Common (WaspProjectDir)
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 -- | A package manager that was detected, but that Wasp can't use.
 newtype UnsupportedPackageManager = UnsupportedPackageManager Detection
@@ -66,4 +66,4 @@ getUnsupportedPackageManagerErrorMessage (UnsupportedPackageManager detection) =
       InstallMetadata file -> describeFile file
       UserAgent -> "the command that started it"
 
-    describeFile = styleUserProvidedValue . fromAbsFile
+    describeFile = styleValue . fromAbsFile

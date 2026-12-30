@@ -4,7 +4,7 @@ import NeatInterpolation (trimming)
 import Test.Hspec
 import Util.Prisma qualified as Util
 import Wasp.Psl.Valid qualified as PslV
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 import Wasp.Valid qualified as Valid
 
 spec_PrismaSchemaValid :: Spec
@@ -61,7 +61,7 @@ spec_PrismaSchemaValid = do
                   }
                 |]
          in PslV.validatePrismaSchema prismaSchema
-              `shouldBe` [Valid.GenericValidationError $ "Prisma schema should have at least one " ++ styleLiteral "generator" ++ " with the " ++ styleLiteral "provider" ++ " set to " ++ styleUserProvidedValue "prisma-client-js" ++ "."]
+              `shouldBe` [Valid.GenericValidationError $ "Prisma schema should have at least one " ++ styleLiteral "generator" ++ " with the " ++ styleLiteral "provider" ++ " set to " ++ styleValue "prisma-client-js" ++ "."]
       -- No error, missing db system and unsupported db system error cases
       describe "db system validation" $ do
         it "should not return any error when db system is supported" $
@@ -109,7 +109,7 @@ spec_PrismaSchemaValid = do
                     }
                   |]
            in PslV.validatePrismaSchema prismaSchema
-                `shouldBe` [Valid.GenericValidationError $ "The database provider in the " ++ styleLiteral "schema.prisma" ++ " file can't be empty. Wasp supports " ++ styleUserProvidedValue "postgresql" ++ " and " ++ styleUserProvidedValue "sqlite" ++ "."]
+                `shouldBe` [Valid.GenericValidationError $ "The database provider in the " ++ styleLiteral "schema.prisma" ++ " file can't be empty. Wasp supports " ++ styleValue "postgresql" ++ " and " ++ styleValue "sqlite" ++ "."]
 
         it "should return an error when db system is unsupported" $
           let prismaSchema =

@@ -2,7 +2,7 @@ module ValidatorTest (spec_Validator) where
 
 import Data.Map qualified as Map
 import Test.Hspec
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 import Wasp.Validator qualified as V
 import Prelude hiding (fail)
 
@@ -109,12 +109,12 @@ spec_Validator = do
                          fileName = Just "config.json"
                        },
                      V.ValidationError
-                       { message = "Expected " ++ styleUserProvidedValue "postgres" ++ " but got " ++ styleUserProvidedValue "mysql" ++ ".",
+                       { message = "Expected " ++ styleValue "postgres" ++ " but got " ++ styleValue "mysql" ++ ".",
                          fieldPath = ["database"],
                          fileName = Just "config.json"
                        },
                      V.ValidationError
-                       { message = "Missing value, expected " ++ styleUserProvidedValue "localhost" ++ ".",
+                       { message = "Missing value, expected " ++ styleValue "localhost" ++ ".",
                          fieldPath = ["host"],
                          fileName = Just "config.json"
                        }
