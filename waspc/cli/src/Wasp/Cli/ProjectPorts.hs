@@ -10,7 +10,7 @@ import Network.Socket (PortNumber)
 import Wasp.Cli.Command (Command, CommandError (CommandError))
 import Wasp.Cli.Port (resolvePort)
 import Wasp.Cli.ProjectRunConfig (defaultDevClientPort)
-import Wasp.Util.TextStyle (styleCode)
+import Wasp.Util.TextStyle (styleLiteral)
 
 findProjectPorts :: (Maybe PortNumber, Maybe PortNumber) -> Command (PortNumber, PortNumber)
 findProjectPorts (requestedClientPort, requestedServerPort) = do
@@ -22,7 +22,7 @@ findProjectPorts (requestedClientPort, requestedServerPort) = do
       requestedClientPort
       defaultDevClientPort
       (catMaybes [requestedServerPort])
-      ("Choose a different port with " ++ styleCode "--client-port" ++ ", or free up this one.")
+      ("Choose a different port with " ++ styleLiteral "--client-port" ++ ", or free up this one.")
       noFreePortRemediation
 
   resolvedServerPort <-
@@ -34,11 +34,11 @@ findProjectPorts (requestedClientPort, requestedServerPort) = do
       -- port.
       (resolvedClientPort + 1)
       []
-      ("Choose a different port with " ++ styleCode "--server-port" ++ ", or free up this one.")
+      ("Choose a different port with " ++ styleLiteral "--server-port" ++ ", or free up this one.")
       noFreePortRemediation
 
   return (resolvedClientPort, resolvedServerPort)
   where
-    noFreePortRemediation = "Free up some ports, or choose them yourself with " ++ styleCode "--client-port" ++ " and " ++ styleCode "--server-port" ++ "."
+    noFreePortRemediation = "Free up some ports, or choose them yourself with " ++ styleLiteral "--client-port" ++ " and " ++ styleLiteral "--server-port" ++ "."
 
     throwResolvingError = throwError . CommandError "Failed to find ports"

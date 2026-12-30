@@ -9,7 +9,7 @@ where
 
 import Data.Map qualified as M
 import Wasp.ExternalConfig.Npm.PackageJson qualified as P
-import Wasp.Util.TextStyle (styleCode, styleLiteral)
+import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
 import Wasp.Validator qualified as V
 
 data DependencyType = Runtime | Development deriving (Show)
@@ -46,17 +46,17 @@ makeRequiredDepValidator depType (pkgName, expectedPkgVersion) =
     wrongDepTypeError =
       V.failure $
         "Wasp requires package "
-          ++ styleLiteral pkgName
+          ++ styleUserProvidedValue pkgName
           ++ " to be in "
-          ++ styleCode (fst $ fieldForDepType depType)
+          ++ styleLiteral (fst $ fieldForDepType depType)
           ++ "."
 
     incorrectPackageVersionError =
       V.failure $
         "Wasp requires package "
-          ++ styleLiteral pkgName
+          ++ styleUserProvidedValue pkgName
           ++ " with version "
-          ++ styleLiteral expectedPkgVersion
+          ++ styleUserProvidedValue expectedPkgVersion
           ++ "."
 
 -- | Validates that an optional dependency is either not present, or present
@@ -75,9 +75,9 @@ makeOptionalDepValidator depType (pkgName, expectedPkgVersion) =
     incorrectVersionError =
       V.failure $
         "Wasp requires package "
-          ++ styleLiteral pkgName
+          ++ styleUserProvidedValue pkgName
           ++ " to be version "
-          ++ styleLiteral expectedPkgVersion
+          ++ styleUserProvidedValue expectedPkgVersion
           ++ " if present."
 
 makeForbiddenDepValidator :: DependencyType -> P.PackageName -> V.Validator P.PackageJson
@@ -91,9 +91,9 @@ makeForbiddenDepValidator depType pkgName =
     forbiddenError =
       V.failure $
         "Wasp doesn't allow a package named "
-          ++ styleLiteral pkgName
+          ++ styleUserProvidedValue pkgName
           ++ " to be present in "
-          ++ styleCode (fst $ fieldForDepType depType)
+          ++ styleLiteral (fst $ fieldForDepType depType)
           ++ "."
 
 withOverride :: P.PackageName -> (Bool -> V.Validator P.PackageJson) -> V.Validator P.PackageJson
