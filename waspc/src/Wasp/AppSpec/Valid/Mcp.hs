@@ -153,11 +153,13 @@ validateScopes mcp =
 
 validateScopeNameFormat :: [String] -> [ValidationError]
 validateScopeNameFormat scopeNames =
-  [ GenericValidationError $
-      "The MCP scope name " ++ styleUserProvidedValue name ++ " (" ++ styleLiteral "app.mcp.scopes" ++ ") must be non-empty printable ASCII without spaces, quotes, or backslashes."
+  [ GenericValidationError $ describeInvalidScopeName name
   | name <- scopeNames,
     not (isValidScopeToken name)
   ]
+  where
+    describeInvalidScopeName "" = "An MCP scope name (" ++ styleLiteral "app.mcp.scopes" ++ ") can't be empty."
+    describeInvalidScopeName name = "The MCP scope name " ++ styleUserProvidedValue name ++ " (" ++ styleLiteral "app.mcp.scopes" ++ ") must be printable ASCII without spaces, quotes, or backslashes."
 
 -- Per OAuth RFC 6749 section 3.3, scope tokens are printable ASCII excluding spaces, quotes, and backslashes.
 isValidScopeToken :: String -> Bool
@@ -184,7 +186,7 @@ validateScopeLabels scopes =
 validateScopeImplies :: [Mcp.McpScope] -> [String] -> [ValidationError]
 validateScopeImplies scopes scopeNames =
   [ GenericValidationError $
-      "The MCP scope " ++ styleUserProvidedValue (Mcp.name scope) ++ " implies " ++ styleUserProvidedValue implied ++ ", which isn't declared in " ++ styleLiteral "app.mcp.scopes" ++ "."
+      "The MCP scope " ++ styleUserProvidedValue (Mcp.name scope) ++ " implies " ++ describeReferencedScope implied ++ ", which isn't declared in " ++ styleLiteral "app.mcp.scopes" ++ "."
   | scope <- scopes,
     implied <- fromMaybe [] (Mcp.implies scope),
     implied `notElem` scopeNames
@@ -215,7 +217,7 @@ validateInitialScopes mcp = case Mcp.initialScopes mcp of
     ]
   Just initial ->
     [ GenericValidationError $
-        styleLiteral "app.mcp.initialScopes" ++ " has " ++ styleUserProvidedValue name ++ ", which isn't declared in " ++ styleLiteral "app.mcp.scopes" ++ "."
+        styleLiteral "app.mcp.initialScopes" ++ " has " ++ describeReferencedScope name ++ ", which isn't declared in " ++ styleLiteral "app.mcp.scopes" ++ "."
     | name <- initial,
       name `notElem` declaredScopeNames
     ]
@@ -242,7 +244,14 @@ validateToolNames mcp tools =
 
 validateToolNameFormat :: [(AS.Operation.Operation, McpTool)] -> [ValidationError]
 validateToolNameFormat tools =
-  [ GenericValidationError $
+  [ GenericValidationError $ describeInvalidToolName operation toolName
+  | (operation, tool) <- tools,
+    let toolName = AS.Operation.getMcpToolName operation tool,
+    not (isValidMcpToolName toolName)
+  ]
+  where
+    describeInvalidToolName operation "" = "The MCP tool name (" ++ describeOperation operation ++ ") can't be empty."
+    describeInvalidToolName operation toolName =
       "The MCP tool name "
         ++ styleUserProvidedValue toolName
         ++ " ("
@@ -250,10 +259,6 @@ validateToolNameFormat tools =
         ++ ") must start with a lowercase letter, contain only lowercase letters, digits, or underscores, and be at most 64 characters long (e.g. "
         ++ styleUserProvidedValue "list_tasks"
         ++ ")."
-  | (operation, tool) <- tools,
-    let toolName = AS.Operation.getMcpToolName operation tool,
-    not (isValidMcpToolName toolName)
-  ]
 
 isValidMcpToolName :: String -> Bool
 isValidMcpToolName [] = False
@@ -321,8 +326,8 @@ validateToolScope mcp operation tool =
   [ GenericValidationError $
       "The MCP tool "
         ++ styleUserProvidedValue toolName
-        ++ " needs the scope "
-        ++ styleUserProvidedValue scopeName
+        ++ " needs "
+        ++ describeReferencedScope scopeName
         ++ ", which isn't declared in "
         ++ styleLiteral "app.mcp.scopes"
         ++ "."
@@ -358,3 +363,9 @@ describeOperation :: AS.Operation.Operation -> String
 describeOperation operation =
   (if AS.Operation.isQuery operation then "The query " else "The action ")
     ++ styleUserProvidedValue (AS.Operation.getName operation)
+
+-- | Names a scope that something refers to. An empty name is said in words,
+-- because empty quotes are easy to miss.
+describeReferencedScope :: String -> String
+describeReferencedScope "" = "a scope with an empty name"
+describeReferencedScope scopeName = "the scope " ++ styleUserProvidedValue scopeName
