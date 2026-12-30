@@ -10,7 +10,7 @@ module Wasp.Cli.Command.CreateNewProject.ProjectDescription
 where
 
 import Control.Monad.IO.Class (liftIO)
-import Data.Char (isAlpha, isAlphaNum, isSpace)
+import Data.Char (isAlpha, isAlphaNum)
 import Data.List (intercalate)
 import Data.List.NonEmpty (fromList)
 import Path.IO (doesDirExist)
@@ -35,7 +35,7 @@ import Wasp.Cli.FileSystem (getAbsPathToDirInCwd)
 import Wasp.Cli.Util.Parser (requirePrompter)
 import Wasp.Node.PackageManager (PackageManager)
 import Wasp.Project.Common (WaspProjectDir)
-import Wasp.Util (indent, kebabToCamelCase, whenM)
+import Wasp.Util (indent, isBlank, kebabToCamelCase, whenM)
 import Wasp.Util.TextStyle (styleUserProvidedValue)
 
 data NewProjectDescription = NewProjectDescription
@@ -136,7 +136,7 @@ findTemplateOrThrow availableTemplates templateName = case findTemplateByString 
         <> "."
 
     whatIsWrongWithTemplateName
-      | all isSpace templateName = "The template name can't be empty."
+      | isBlank templateName = "The template name can't be empty."
       | otherwise = "The template " <> styleUserProvidedValue templateName <> " doesn't exist."
 
 obtainAvailableTemplateOutputDirPath :: String -> Command (Path' Abs (Dir TemplateOutputDir))
