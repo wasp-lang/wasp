@@ -24,16 +24,19 @@ httpUrlParser optionName helpText =
 -- | Parses an absolute http(s) URL with a host, and without a query or a
 -- fragment.
 parseHttpUrl :: String -> Either String URI
-parseHttpUrl input | isBlank input = Left $ "the URL can't be empty, it " ++ httpSchemeRule
-parseHttpUrl input = case parseAbsoluteURI input of
-  Nothing -> Left $ styleUserProvidedValue input ++ " is not a valid absolute URL"
-  Just uri
-    | uriScheme uri `notElem` ["http:", "https:"] -> Left $ styleUserProvidedValue input ++ " " ++ httpSchemeRule
-    | not (hasHost uri) -> Left $ styleUserProvidedValue input ++ " must contain a host"
-    | not (hasValidPort uri) -> Left $ styleUserProvidedValue input ++ " has an invalid port, it must be " ++ validPortRange
-    | not (null $ uriQuery uri) || not (null $ uriFragment uri) -> Left $ styleUserProvidedValue input ++ " must not contain a query or a fragment"
-    | otherwise -> Right uri
+parseHttpUrl input
+  | isBlank input = Left $ "the URL can't be empty, it " ++ schemeRule
+  | otherwise = case parseAbsoluteURI input of
+      Nothing -> Left $ styleUserProvidedValue input ++ " is not a valid absolute URL"
+      Just uri
+        | uriScheme uri `notElem` ["http:", "https:"] -> Left $ styleUserProvidedValue input ++ " " ++ schemeRule
+        | not (hasHost uri) -> Left $ styleUserProvidedValue input ++ " must contain a host"
+        | not (hasValidPort uri) -> Left $ styleUserProvidedValue input ++ " has an invalid port, it must be " ++ validPortRange
+        | not (null $ uriQuery uri) || not (null $ uriFragment uri) -> Left $ styleUserProvidedValue input ++ " must not contain a query or a fragment"
+        | otherwise -> Right uri
   where
+    schemeRule = "must start with " ++ styleUserProvidedValue "http://" ++ " or " ++ styleUserProvidedValue "https://"
+
     hasHost uri = isJust $ uriAuthority uri >>= nonEmpty . uriRegName
     nonEmpty "" = Nothing
     nonEmpty s = Just s
@@ -43,6 +46,3 @@ parseHttpUrl input = case parseAbsoluteURI input of
     hasValidPort uri = case uriPort <$> uriAuthority uri of
       Just (':' : digits) -> isRight $ parsePort digits
       _ -> True
-
-httpSchemeRule :: String
-httpSchemeRule = "must start with " ++ styleUserProvidedValue "http://" ++ " or " ++ styleUserProvidedValue "https://"
