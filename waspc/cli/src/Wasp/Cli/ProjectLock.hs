@@ -22,6 +22,7 @@ import Wasp.Cli.ProjectLock.Handle
     projectLockFileInWaspProjectDir,
     releaseProjectLock,
   )
+import Wasp.Util.TextStyle (styleLiteral)
 
 -- | Runs the given action while holding an exclusive lock, so no other Wasp
 -- process can run at the same time. Throws a 'CommandError' if another process
@@ -68,5 +69,5 @@ makeLockedProjectError maybeProjectLockData =
 -- the lock holder, such as the command being run or the time it acquired the
 -- lock.
 describeLockHolder :: Maybe WaspProcessId -> String
-describeLockHolder (Just pid) = "A Wasp command (PID " ++ show pid ++ ")"
+describeLockHolder (Just pid) = "A Wasp command (PID " ++ styleLiteral (show pid) ++ ")"
 describeLockHolder Nothing = "A Wasp command"
