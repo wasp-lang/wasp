@@ -300,7 +300,7 @@ validateDeclarationNames spec =
             _ ->
               [ GenericValidationError $
                   "Operation names must start with a lowercase letter. Please rename operations: "
-                    ++ intercalate ", " capitalizedOperationNames
+                    ++ intercalate ", " (map styleUserProvidedValue capitalizedOperationNames)
                     ++ "."
               ]
 
@@ -311,7 +311,7 @@ validateDeclarationNames spec =
             _ ->
               [ GenericValidationError $
                   "Job names must start with a lowercase letter. Please rename jobs: "
-                    ++ intercalate ", " capitalizedJobNames
+                    ++ intercalate ", " (map styleUserProvidedValue capitalizedJobNames)
                     ++ "."
               ]
 
@@ -322,7 +322,7 @@ validateDeclarationNames spec =
             _ ->
               [ GenericValidationError $
                   "Entity names must start with an uppercase letter. Please rename entities: "
-                    ++ intercalate ", " nonCapitalizedEntityNames
+                    ++ intercalate ", " (map styleUserProvidedValue nonCapitalizedEntityNames)
                     ++ "."
               ]
 
@@ -349,7 +349,7 @@ validateDeclarationNames spec =
             _ ->
               [ GenericValidationError
                   $ intercalate "\n"
-                  $ ("Please rename: " ++ intercalate ", " invalidIdentifierDeclNames ++ ". Each declaration name:")
+                  $ ("Please rename: " ++ intercalate ", " (map styleUserProvidedValue invalidIdentifierDeclNames) ++ ". Each declaration name:")
                     : map (indent 2 . ("- " ++)) waspIdentifierNameRules
               ]
 
