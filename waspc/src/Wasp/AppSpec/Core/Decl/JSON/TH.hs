@@ -12,6 +12,7 @@ import Data.Functor ((<&>))
 import Language.Haskell.TH
 import Wasp.AppSpec.Core.Decl (Decl, makeDecl)
 import Wasp.AppSpec.Core.IsDecl (IsDecl (declTypeName))
+import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
 
 generateFromJsonInstanceForDecl :: Q [Dec]
 generateFromJsonInstanceForDecl = do
@@ -19,9 +20,9 @@ generateFromJsonInstanceForDecl = do
   caseMatches <- mapM getCaseMatchForDeclType declTypes
 
   -- Generates:
-  --   _ -> fail $ "Unknown declType " <> declType
+  --   _ -> fail $ "Unknown " <> styleLiteral "declType" <> " " <> styleUserProvidedValue declType
   defaultCaseMatch <-
-    [e|fail $ "Unknown declType " <> declType|]
+    [e|fail $ "Unknown " <> styleLiteral "declType" <> " " <> styleUserProvidedValue declType|]
       <&> \body -> [Match WildP (NormalB body) []]
 
   [d|

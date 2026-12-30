@@ -58,10 +58,10 @@ validateGenerators :: Psl.Schema.Schema -> [ValidationError]
 validateGenerators = validate . map Psl.WithCtx.getNode . Psl.Schema.getGenerators
   where
     validate :: [Psl.ConfigBlock.ConfigBlock] -> [ValidationError]
-    validate [] = [GenericValidationError "Prisma schema should have at least one generator defined."]
+    validate [] = [GenericValidationError $ "Prisma schema should have at least one " ++ styleLiteral "generator" ++ " defined."]
     validate generators' =
       if not isTherePrismaClientJsGenerator
-        then [GenericValidationError $ "Prisma schema should have at least one generator with the provider set to " ++ styleUserProvidedValue "prisma-client-js" ++ "."]
+        then [GenericValidationError $ "Prisma schema should have at least one " ++ styleLiteral "generator" ++ " with the " ++ styleLiteral "provider" ++ " set to " ++ styleUserProvidedValue "prisma-client-js" ++ "."]
         else []
       where
         isTherePrismaClientJsGenerator =
@@ -78,7 +78,7 @@ validateDatasources = validate . map Psl.WithCtx.getNode . Psl.Schema.getDatasou
     -- https://www.prisma.io/docs/orm/reference/prisma-schema-reference#remarks
     validate :: [Psl.ConfigBlock.ConfigBlock] -> [ValidationError]
     validate [_anyDataSource] = []
-    validate _ = [GenericValidationError "Prisma schema must have exactly one datasource defined."]
+    validate _ = [GenericValidationError $ "Prisma schema must have exactly one " ++ styleLiteral "datasource" ++ " defined."]
 
 validateDbProvider :: Psl.Schema.Schema -> [ValidationError]
 validateDbProvider = validate . getDbSystemFromPrismaSchema

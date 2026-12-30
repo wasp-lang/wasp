@@ -104,14 +104,14 @@ validateWaspVersion specWaspVersionStr = eitherUnitToErrorList $ do
     parseErrorToValidationError _err =
       GenericValidationError $
         unlines
-          [ "Invalid Wasp version requirement: " ++ specWaspVersionStr,
-            "Make sure to use a npm-compatible version range.",
+          [ "Invalid Wasp version requirement: " ++ styleUserProvidedValue specWaspVersionStr,
+            "Make sure to use a " ++ styleLiteral "npm" ++ "-compatible version range.",
             "For example: "
-              ++ show (SV.backwardsCompatibleWith WV.waspVersion)
+              ++ styleUserProvidedValue (show $ SV.backwardsCompatibleWith WV.waspVersion)
               ++ ", "
-              ++ show (SV.approximatelyEquivalentTo WV.waspVersion)
+              ++ styleUserProvidedValue (show $ SV.approximatelyEquivalentTo WV.waspVersion)
               ++ " or "
-              ++ show (SV.eq WV.waspVersion)
+              ++ styleUserProvidedValue (show $ SV.eq WV.waspVersion)
           ]
 
     incompatibleVersionError :: SV.Version -> SV.Range -> ValidationError
@@ -123,7 +123,7 @@ validateWaspVersion specWaspVersionStr = eitherUnitToErrorList $ do
             "This app requires Wasp " ++ styleLiteral (show expectedVersionRange) ++ ".",
             "To install a specific version of Wasp, do:",
             indent 2 $ styleLiteral $ getInstallationCommand $ Just "x.y.z",
-            "where x.y.z is your desired version.",
+            "where " ++ styleLiteral "x.y.z" ++ " is your desired version.",
             legacyVersionsNote,
             "Check " ++ styleLiteral "https://github.com/wasp-lang/wasp/releases" ++ " for the list of valid versions."
           ]
@@ -174,7 +174,7 @@ validateOnlyEmailOrUsernameAndPasswordAuthIsUsed spec =
 validateDbIsPostgresIfPgBossUsed :: AppSpec -> [ValidationError]
 validateDbIsPostgresIfPgBossUsed spec =
   [ GenericValidationError
-      ("The database provider in the " ++ styleLiteral "schema.prisma" ++ " file must be " ++ styleUserProvidedValue Psl.Db.dbProviderPostgresqlStringLiteral ++ " since there are jobs with executor set to PgBoss.")
+      ("The database provider in the " ++ styleLiteral "schema.prisma" ++ " file must be " ++ styleUserProvidedValue Psl.Db.dbProviderPostgresqlStringLiteral ++ " since there are jobs with " ++ styleLiteral "executor" ++ " set to " ++ styleUserProvidedValue "PgBoss" ++ ".")
   | isPgBossJobExecutorUsed spec && not (isPostgresUsed spec)
   ]
 
@@ -183,7 +183,7 @@ validateEmailSenderIsDefinedIfEmailAuthIsUsed spec = case app.auth of
   Nothing -> []
   Just auth ->
     if Auth.isEmailAuthEnabled auth && isNothing app.emailSender
-      then [GenericValidationError "app.emailSender must be specified when using email auth. You can use the Dummy email sender for development purposes."]
+      then [GenericValidationError $ styleLiteral "app.emailSender" ++ " must be specified when using email auth. You can use the " ++ styleUserProvidedValue "Dummy" ++ " email sender for development purposes."]
       else []
   where
     app = getApp spec
@@ -191,7 +191,7 @@ validateEmailSenderIsDefinedIfEmailAuthIsUsed spec = case app.auth of
 validateDummyEmailSenderIsNotUsedInProduction :: AppSpec -> [ValidationError]
 validateDummyEmailSenderIsNotUsedInProduction spec =
   if AS.isProduction spec && isDummyEmailSenderUsed
-    then [GenericValidationError "app.emailSender must not be set to Dummy when building for production."]
+    then [GenericValidationError $ styleLiteral "app.emailSender" ++ " must not be set to " ++ styleUserProvidedValue "Dummy" ++ " when building for production."]
     else []
   where
     isDummyEmailSenderUsed = maybe False AS.EmailSender.isDummyEmailSender app.emailSender
@@ -275,7 +275,7 @@ validateUniqueDeclarationNames spec =
       (firstDuplicateDeclName : _) ->
         [ GenericValidationError $
             "There are duplicate "
-              ++ declTypeName
+              ++ styleLiteral declTypeName
               ++ " declarations with name "
               ++ styleUserProvidedValue firstDuplicateDeclName
               ++ "."
@@ -425,9 +425,13 @@ validatePrerenderRoutes spec =
     validatePrerenderRoute route =
       concatMap (validatePrerenderPath route) (prerenderPaths route)
         ++ [ GenericValidationError $
-               "Route '"
-                 ++ route.name
-                 ++ "' has prerendering enabled but its page has authRequired set to true."
+               "Route "
+                 ++ styleUserProvidedValue route.name
+                 ++ " has prerendering enabled but its page has "
+                 ++ styleLiteral "authRequired"
+                 ++ " set to "
+                 ++ styleLiteral "true"
+                 ++ "."
                  ++ " Prerendered routes cannot require authentication."
            | pageRequiresAuth (getPage route)
            ]
@@ -435,20 +439,20 @@ validatePrerenderRoutes spec =
     validatePrerenderPath route path
       | pathHasDynamicSegments path =
           [ GenericValidationError $
-              "Route '"
-                ++ route.name
-                ++ "' lists prerender path ("
-                ++ path
+              "Route "
+                ++ styleUserProvidedValue route.name
+                ++ " lists prerender path ("
+                ++ styleUserProvidedValue path
                 ++ ") which contains dynamic segments. Prerender paths must be fully static."
           ]
       | not (doesConcretePathMatchRoutePattern route.path path) =
           [ GenericValidationError $
-              "Route '"
-                ++ route.name
-                ++ "' lists prerender path ("
-                ++ path
+              "Route "
+                ++ styleUserProvidedValue route.name
+                ++ " lists prerender path ("
+                ++ styleUserProvidedValue path
                 ++ ") which does not match the route's path pattern ("
-                ++ route.path
+                ++ styleUserProvidedValue route.path
                 ++ ")."
           ]
       | otherwise = []

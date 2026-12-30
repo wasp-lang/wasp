@@ -6,9 +6,10 @@ import Data.List (intercalate)
 import Data.List.NonEmpty (NonEmpty)
 import Data.List.NonEmpty qualified as NE
 import Data.Maybe (catMaybes)
+import Data.Typeable (Typeable, cast)
 import Validation qualified as V
 import Wasp.Util (indent)
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
 
 type Validator input = input -> Validation
 
@@ -78,37 +79,49 @@ failure message =
       }
 
 -- | Validates that the value is equal to the expected value.
-eq :: (Eq a, Show a) => a -> Validator a
+eq :: (Eq a, Show a, Typeable a) => a -> Validator a
 eq expected actual
   | actual == expected = success
   | otherwise =
-      failure $ "Expected " ++ styleLiteral (show expected) ++ " but got " ++ styleLiteral (show actual) ++ "."
+      failure $ "Expected " ++ describeValue expected ++ " but got " ++ describeValue actual ++ "."
 
 -- | Validates that the value is one of the allowed values.
-oneOf :: (Eq a, Show a) => [a] -> Validator a
+oneOf :: (Eq a, Show a, Typeable a) => [a] -> Validator a
 oneOf allowed actual
   | actual `elem` allowed = success
   | otherwise =
-      failure $ "Expected one of " ++ styleLiteral (show allowed) ++ " but got " ++ styleLiteral (show actual) ++ "."
+      failure $ "Expected one of " ++ describeValues allowed ++ " but got " ++ describeValue actual ++ "."
 
 -- | Validates that the value exists and is equal to the expected value.
-eqJust :: (Eq a, Show a) => a -> Validator (Maybe a)
+eqJust :: (Eq a, Show a, Typeable a) => a -> Validator (Maybe a)
 eqJust expected =
-  requiredWith ("Missing value, expected " ++ styleLiteral (show expected) ++ ".") (eq expected)
+  requiredWith ("Missing value, expected " ++ describeValue expected ++ ".") (eq expected)
 
 -- | Validates that the value exists and is one of the allowed values.
-oneOfJust :: (Eq a, Show a) => [a] -> Validator (Maybe a)
+oneOfJust :: (Eq a, Show a, Typeable a) => [a] -> Validator (Maybe a)
 oneOfJust allowed =
-  requiredWith ("Missing value, expected one of " ++ styleLiteral (show allowed) ++ ".") (oneOf allowed)
+  requiredWith ("Missing value, expected one of " ++ describeValues allowed ++ ".") (oneOf allowed)
 
 -- | Validates that the list contains all of the expected elements. Additional
 -- elements are allowed. Combine with 'required' or 'ifJust' to validate an
 -- optional field.
-containsAll :: (Eq a, Show a) => [a] -> Validator [a]
+containsAll :: (Eq a, Show a, Typeable a) => [a] -> Validator [a]
 containsAll expected actual
   | Prelude.all (`elem` actual) expected = success
   | otherwise =
-      failure $ "Expected to contain all of " ++ styleLiteral (show expected) ++ " but got " ++ styleLiteral (show actual) ++ "."
+      failure $ "Expected to contain all of " ++ describeValues expected ++ " but got " ++ describeValues actual ++ "."
+
+-- | Shows a value of a config file the way the user writes it in that file: a
+-- text in quotes, a list in brackets, a boolean in lowercase.
+describeValue :: (Show a, Typeable a) => a -> String
+describeValue value
+  | Just text <- cast value = styleUserProvidedValue text
+  | Just texts <- cast value = describeValues (texts :: [String])
+  | Just boolean <- cast value = styleLiteral $ if boolean then "true" else "false"
+  | otherwise = styleLiteral $ show value
+
+describeValues :: (Show a, Typeable a) => [a] -> String
+describeValues values = "[" ++ intercalate ", " (map describeValue values) ++ "]"
 
 -- | Runs the inner validator only if the value is Just. If the value is
 -- Nothing, no validation is needed and the validation succeeds.

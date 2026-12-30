@@ -23,6 +23,7 @@ import StrongPath (Abs, File, Path', basename, fromRelFile)
 import Wasp.Util (indent)
 import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.Json (parseJsonWithComments)
+import Wasp.Util.TextStyle (styleLiteral)
 
 data TsConfig = TsConfig
   { compilerOptions :: !(Maybe CompilerOptions),
@@ -77,5 +78,5 @@ parseTsConfigFile tsConfigFile = do
   parseResult <- parseJsonWithComments . BS.toString $ tsConfigContent
   return $ left ((errorMessagePrefix ++) . indent 2) parseResult
   where
-    errorMessagePrefix = "Failed to parse '" ++ baseTsConfigFilePath ++ "':\n"
+    errorMessagePrefix = "Failed to parse " ++ styleLiteral baseTsConfigFilePath ++ ":\n"
     baseTsConfigFilePath = fromRelFile (basename tsConfigFile)

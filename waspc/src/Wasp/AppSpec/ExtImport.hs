@@ -60,7 +60,7 @@ instance FromJSON ExtImport where
       parseExtImportName kindStr nameStr = case kindStr of
         "default" -> pure $ ExtImportModule nameStr
         "named" -> pure $ ExtImportField nameStr
-        _ -> fail $ "Failed to parse import kind: " <> kindStr
+        _ -> fail $ "Failed to parse import kind: " <> styleUserProvidedValue kindStr
 
 type ExtImportPath = Path Posix (Rel Project.UserSrcDir) File'
 

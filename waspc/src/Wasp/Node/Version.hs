@@ -117,7 +117,7 @@ readCommandOutput commandName commandArgs = do
 
     wrapCommandExitCodeErrorMessage exitCode commandErr =
       unlines
-        [ "Running " ++ styleCode fullCommand ++ " failed (exit code " ++ show exitCode ++ "):",
+        [ "Running " ++ styleCode fullCommand ++ " failed (exit code " ++ styleLiteral (show exitCode) ++ "):",
           indent 2 commandErr
         ]
 
