@@ -18,5 +18,5 @@ spec_parsePort = do
       first stripStyles (parsePort "80a") `shouldBe` Left "\"80a\" is not a valid port"
 
     it "says in words that the input is empty" $ do
-      parsePort "" `shouldBe` Left "the port can't be empty"
-      parsePort "  " `shouldBe` Left "the port can't be empty"
+      first stripStyles (parsePort "") `shouldBe` Left "the port can't be empty, it must be between 1 and 65535"
+      first stripStyles (parsePort "  ") `shouldBe` Left "the port can't be empty, it must be between 1 and 65535"
