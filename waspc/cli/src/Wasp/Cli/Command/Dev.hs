@@ -27,8 +27,6 @@ import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
 import Wasp.Cli.ProjectLock qualified as ProjectLock
-import Wasp.Cli.ProjectLock.Data qualified as ProjectLock
-import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import Wasp.Cli.ProjectPorts (findProjectPorts)
 import Wasp.Cli.ProjectRunConfig (makeDevProjectRunConfig, showRunConfigUrls)
 import Wasp.Cli.Util.Parser (withArguments)
@@ -50,7 +48,7 @@ import Wasp.Util.Network.URI (showUri)
 dev :: Arguments -> Command ()
 dev = withArguments devArgsParser $ \args -> do
   InWaspProject waspProjectDir <- require
-  ProjectLock.acquireWatcher $ \projectLock ->
+  ProjectLock.acquireExclusiveWithLock $ \projectLock ->
     DevStatus.withDevStatusReporting projectLock waspProjectDir $ \devStatusReporter -> do
       -- We check for the news only in `wasp dev`, and only periodically,
       -- to avoid being too aggressive. Specifically:
@@ -96,7 +94,7 @@ dev = withArguments devArgsParser $ \args -> do
           serverInbox <- ServerGenerator.Start.newServerInbox
           let watchWaspProjectSource =
                 watch waspProjectDir $
-                  keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusReporter makeProjectRunConfig serverInbox
+                  keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter makeProjectRunConfig serverInbox
           let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console devStatusReporter)
           -- In parallel:
           -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
@@ -140,19 +138,17 @@ keepAppInSyncWithProject ::
   Console ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
-  ProjectLock ->
   DevStatusReporter ->
   (AppSpec -> IO ProjectRunConfig) ->
   ServerGenerator.Start.ServerInbox ->
   WatcherEvent ->
   IO ()
-keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusReporter makeProjectRunConfig serverInbox = \case
+keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter makeProjectRunConfig serverInbox = \case
   WatchStarted ->
-    setWatcherStatus projectLock ProjectLock.UpToDate
+    return ()
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
-  ChangesStarted -> do
-    setWatcherStatus projectLock ProjectLock.Compiling
+  ChangesStarted ->
     devStatusReporter.recordEvent CompileStarted
   ChangesSettled compileStartTime changedProjectFiles ->
     void . runExceptT
@@ -162,8 +158,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusRepo
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
       compileResult <- liftIO $ compileIO console waspProjectDir outDir
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-          notifyRecompileOutcome watcherStatus devStatusEvent compileOutcome = liftIO $ do
-            setWatcherStatus projectLock watcherStatus
+          notifyRecompileOutcome devStatusEvent compileOutcome = liftIO $ do
             devStatusReporter.recordEvent devStatusEvent
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
       case compileResult.compileOutcome of
@@ -180,14 +175,12 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusRepo
                   }
           liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
           notifyRecompileOutcome
-            ProjectLock.UpToDate
             (CompileSucceeded warnings)
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
         Left _ -> do
           liftIO $ reportErrorsThenWarnings console.reporter (compileWarnings, errors)
           liftIO $ console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
           notifyRecompileOutcome
-            ProjectLock.CompilationFailed
             (CompileFailed compileWarnings errors)
             ServerGenerator.Start.FailedCompile
           -- Ends the task without its success text.

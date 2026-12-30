@@ -693,9 +693,11 @@ test-suite wasp-cli-tests
     aeson,
     async,
     base,
+    bytestring,
     cli-lib,
     directory,
     hspec,
+    lukko,
     network,
     network-uri,
     process,
@@ -714,6 +716,7 @@ test-suite wasp-cli-tests
     Wasp.Cli.Command.Show.TableTest
     Wasp.Cli.DevStatusTest
     Wasp.Cli.PortTest
+    Wasp.Cli.ProjectLock.HandleTest
     Wasp.Cli.ShellTest
     Wasp.Cli.Util.ClaimableTest
     Wasp.Cli.Util.EnvVarArgumentTest

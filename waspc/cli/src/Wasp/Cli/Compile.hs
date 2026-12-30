@@ -5,13 +5,16 @@ module Wasp.Cli.Compile
 where
 
 import Control.Monad.Except (throwError)
+import Control.Monad.IO.Class (liftIO)
 import Data.Functor ((<&>))
 import Wasp.AppSpec qualified as AS
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Compile (analyzeWithOptions, compileWithOptions)
 import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.DevStatus (CompilationStatus (..), DevStatus (..))
+import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.ProjectLock qualified as ProjectLock
-import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId, WatcherStatus (..))
+import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId)
 import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Message qualified as Msg
 import Wasp.Util (secondsToMicroSeconds)
@@ -72,14 +75,19 @@ data EnsureCompileResult
 
 attemptEnsureCompile :: CompileOptions -> Command EnsureCompileResult
 attemptEnsureCompile options =
-  ProjectLock.acquire Nothing $ \case
+  ProjectLock.acquire $ \case
     Right _ -> GeneratedAppUpToDate . snd <$> compileWithOptions options
-    Left (Just ProjectLockData {pid, watcherStatus = Just UpToDate}) -> do
-      cliSendMessageC $ makeCompilationSkippedInfo pid
-      GeneratedAppUpToDate <$> analyzeWithOptions options.waspProjectDir options
-    Left (Just ProjectLockData {pid, watcherStatus = Just CompilationFailed}) ->
-      throwError $ makeCompilationFailedError pid
-    Left maybeProjectLockData -> return $ ProjectBusy $ (.pid) <$> maybeProjectLockData
+    Left maybeLockHolder ->
+      liftIO (DevStatus.readDevStatus options.waspProjectDir) >>= \case
+        Right DevStatus {pid, compilation = CompilationUpToDate _} -> do
+          cliSendMessageC $ makeCompilationSkippedInfo pid
+          GeneratedAppUpToDate <$> analyzeWithOptions options.waspProjectDir options
+        Right DevStatus {pid, compilation = CompilationFailed _ _} ->
+          throwError $ makeCompilationFailedError pid
+        Right DevStatus {pid, compilation = Compiling} ->
+          return $ ProjectBusy $ Just pid
+        Left _ ->
+          return $ ProjectBusy $ (.pid) <$> maybeLockHolder
   where
     makeCompilationSkippedInfo pid =
       Msg.Info $

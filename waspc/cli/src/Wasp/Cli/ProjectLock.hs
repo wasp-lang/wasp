@@ -1,6 +1,6 @@
 module Wasp.Cli.ProjectLock
   ( acquireExclusive,
-    acquireWatcher,
+    acquireExclusiveWithLock,
     acquire,
     WaspProcessId,
     describeLockHolder,
@@ -9,53 +9,39 @@ module Wasp.Cli.ProjectLock
   )
 where
 
-import Control.Monad.Catch (bracket)
 import Control.Monad.Error.Class (throwError)
-import Control.Monad.IO.Class (liftIO)
 import Wasp.Cli.Command (Command, CommandError (CommandError), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId, WatcherStatus (..))
+import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
     WaspProjectLockfile,
-    acquireProjectLock,
     projectLockFileInWaspProjectDir,
-    releaseProjectLock,
+    tryWithProjectLock,
   )
 
 -- | Runs the given action while holding an exclusive lock, so no other Wasp
 -- process can run at the same time. Throws a 'CommandError' if another process
 -- already holds the lock.
 acquireExclusive :: Command a -> Command a
-acquireExclusive action =
-  acquire Nothing $ \case
-    Left maybeProjectLockData -> throwError $ makeLockedProjectError maybeProjectLockData
-    Right _ -> action
+acquireExclusive = acquireExclusiveWithLock . const
 
--- | Meant for commands that watch the project for changes and recompile on them
--- (e.g. `wasp dev`). They are expected to start by compiling the project, so
--- they start as 'Compiling', and they get the 'ProjectLock' so they can keep
--- other processes posted from then on, via
--- 'Wasp.Cli.ProjectLock.Handle.setWatcherStatus'.
-acquireWatcher :: (ProjectLock -> Command a) -> Command a
-acquireWatcher action =
-  acquire (Just Compiling) $ \case
+-- | Like 'acquireExclusive', but passes the 'ProjectLock' to the action so
+-- callers can prove they hold the lock.
+acquireExclusiveWithLock :: (ProjectLock -> Command a) -> Command a
+acquireExclusiveWithLock action =
+  acquire $ \case
     Left maybeProjectLockData -> throwError $ makeLockedProjectError maybeProjectLockData
     Right projectLock -> action projectLock
 
--- | Runs the given action with the result of 'acquireProjectLock'. If we got
+-- | Runs the given action with the result of 'tryWithProjectLock'. If we got
 -- the lock, it's released once the action finishes.
 acquire ::
-  Maybe WatcherStatus ->
   (Either (Maybe ProjectLockData) ProjectLock -> Command b) ->
   Command b
-acquire initialWatcherStatus action = do
+acquire action = do
   InWaspProject waspProjectDir <- require
-
-  bracket
-    (liftIO $ acquireProjectLock waspProjectDir initialWatcherStatus)
-    (liftIO . mapM_ releaseProjectLock)
-    action
+  tryWithProjectLock waspProjectDir action
 
 makeLockedProjectError :: Maybe ProjectLockData -> CommandError
 makeLockedProjectError maybeProjectLockData =

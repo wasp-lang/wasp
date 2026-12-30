@@ -146,30 +146,30 @@ data DevStatusReporter = DevStatusReporter
     claimDevStatus :: IO (Maybe DevStatus)
   }
 
--- | Writes the initial dev status file and removes it once the action finishes.
---
--- Requires holding the 'ProjectLock' so no other Wasp command can write to the
--- status file concurrently.
+-- | Writes the initial dev status file, marks the held 'ProjectLock' as a live
+-- `wasp dev` session for the duration of the action, and clears the dev lock
+-- before removing the status file on exit.
 withDevStatusReporting ::
   (MonadIO m, MonadMask m) =>
   ProjectLock ->
   Path' Abs (Dir WaspProjectDir) ->
   (DevStatusReporter -> m a) ->
   m a
-withDevStatusReporting _projectLock waspProjectDir action = do
+withDevStatusReporting projectLock waspProjectDir action = do
   processId <- liftIO getCurrentPid
   let initialDevStatus = makeInitialDevStatus $ fromIntegral processId
       withStatusFile =
         bracket_
           (liftIO $ writeDevStatusFile waspProjectDir initialDevStatus)
           (liftIO $ removeDevStatusFile waspProjectDir)
-  withStatusFile $ do
-    devStatusMVar <- liftIO $ newMVar $ Claimed initialDevStatus
-    action
-      DevStatusReporter
-        { recordEvent = recordEvent devStatusMVar,
-          claimDevStatus = claimDevStatus devStatusMVar
-        }
+  withStatusFile $
+    ProjectLock.Handle.withDevLock projectLock $ do
+      devStatusMVar <- liftIO $ newMVar $ Claimed initialDevStatus
+      action
+        DevStatusReporter
+          { recordEvent = recordEvent devStatusMVar,
+            claimDevStatus = claimDevStatus devStatusMVar
+          }
   where
     recordEvent devStatusMVar event =
       -- Holding the 'MVar' while writing the file keeps concurrent updates from
