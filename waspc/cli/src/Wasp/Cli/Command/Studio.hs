@@ -41,7 +41,7 @@ import Wasp.Cli.Util.PortArgument (portParser)
 import Wasp.Message qualified as Msg
 import Wasp.Project.Common (dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir)
 import Wasp.Project.Studio qualified
-import Wasp.Util.TextStyle (styleCode, styleLiteral)
+import Wasp.Util.TextStyle (styleLiteral)
 
 newtype StudioArgs = StudioArgs
   { port :: Maybe PortNumber
@@ -158,8 +158,8 @@ studio = withArguments studioArgsParser $ \args -> do
       args.port
       defaultStudioPort
       []
-      ("Choose a different port with " ++ styleCode "--port" ++ ", or free up this one.")
-      ("Free at least one of those ports by exiting the program listening on it, or choose the port yourself with " ++ styleCode "--port" ++ ".")
+      ("Choose a different port with " ++ styleLiteral "--port" ++ ", or free up this one.")
+      ("Free at least one of those ports by exiting the program listening on it, or choose the port yourself with " ++ styleLiteral "--port" ++ ".")
 
   cliSendMessageC . Msg.Info $
     intercalate

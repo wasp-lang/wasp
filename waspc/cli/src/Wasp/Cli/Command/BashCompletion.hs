@@ -80,7 +80,7 @@ printBashCompletionInstruction =
         "   - Bash: " ++ styleLiteral "~/.bashrc",
         "   - Zsh: " ++ styleLiteral "~/.zshrc",
         "",
-        "   Note for Zsh users: the " ++ styleCode "complete" ++ " builtin is provided by Bash, so you need",
+        "   Note for Zsh users: the " ++ styleLiteral "complete" ++ " builtin is provided by Bash, so you need",
         "   to enable Bash completion compatibility first by adding this line above it:",
         styleLiteral "     autoload -Uz +X bashcompinit && bashcompinit",
         "   Frameworks like Oh My Zsh enable this by default, so you can skip this step.",

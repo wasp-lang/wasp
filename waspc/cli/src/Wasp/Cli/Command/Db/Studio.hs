@@ -24,7 +24,7 @@ import Wasp.Generator.Setup (SetupGoal (PrismaCliReady))
 import Wasp.Job qualified as Job
 import Wasp.Message qualified as Msg
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
-import Wasp.Util.TextStyle (styleCode)
+import Wasp.Util.TextStyle (styleLiteral)
 
 newtype StudioArgs = StudioArgs
   { port :: Maybe PortNumber
@@ -48,8 +48,8 @@ studio (args, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ \_ap
       args.port
       defaultPrismaStudioPort
       []
-      ("Choose a different port with " ++ styleCode "--port" ++ ", or free up this one.")
-      ("Free at least one of those ports by exiting the program listening on it, or choose the port yourself with " ++ styleCode "--port" ++ ".")
+      ("Choose a different port with " ++ styleLiteral "--port" ++ ", or free up this one.")
+      ("Free at least one of those ports by exiting the program listening on it, or choose the port yourself with " ++ styleLiteral "--port" ++ ".")
 
   cliSendMessageC $ Msg.Info "Starting Prisma Studio..."
 
