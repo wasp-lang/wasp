@@ -9,6 +9,7 @@ import Control.Monad (forever, void)
 import Control.Monad.IO.Class (liftIO)
 import Data.Void (Void, absurd)
 import StrongPath (Abs, Dir, Path')
+import System.Exit (ExitCode (..))
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.ServerGenerator.Start (ServerInbox, startServer)
 import Wasp.Generator.WebAppGenerator.Start (startWebApp)
@@ -17,6 +18,7 @@ import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 import Wasp.Util (secondsToMicroSeconds)
 import Wasp.Util.IO.Process (WriteOutput)
+import Wasp.Util.TextStyle (styleLiteral)
 
 -- | This is a blocking action, that will start the processes that run web app and server.
 --   It will run until the web app exits. The server is kept up to date with the events sent to the given inbox.
@@ -35,7 +37,10 @@ start writeOutput projectRunConfig waspProjectDir outDir serverInbox onJobsQuiet
         (J.prefixWith J.Server $ startServer projectRunConfig outDir serverInbox)
         (J.prefixWith J.WebApp $ startWebApp projectRunConfig waspProjectDir)
 
-  return $ Left $ "Web app failed with exit code " ++ show webAppExitCode ++ "."
+  return $ Left $ "Web app failed with exit code " ++ styleLiteral (showExitCode webAppExitCode) ++ "."
+  where
+    showExitCode ExitSuccess = "0"
+    showExitCode (ExitFailure code) = show code
 
 -- | Calls 'onJobsQuietDown' every time the job goes quiet: it emits some
 -- output, and then nothing for 5 seconds. Stops listening once the job

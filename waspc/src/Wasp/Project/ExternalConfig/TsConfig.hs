@@ -31,7 +31,7 @@ parseAndValidateTsConfigFile validator waspDir tsConfigPathInProject =
       errors -> liftEither $ Left errors
   where
     absTsConfigPathOrError = maybeToEither fileNotFoundMessage <$> findFileInWaspProjectDir waspDir tsConfigPathInProject
-    fileNotFoundMessage = "Couldn't find " ++ styleLiteral tsConfigFileName ++ " in the " ++ styleUserProvidedValue (toFilePath waspDir) ++ " directory"
+    fileNotFoundMessage = "Couldn't find " ++ styleLiteral tsConfigFileName ++ " in the " ++ styleUserProvidedValue (toFilePath waspDir) ++ " directory."
     tsConfigFileName = fromRelFile tsConfigPathInProject
 
 validateTsConfig :: V.Validator T.TsConfig -> String -> T.TsConfig -> [CompileError]

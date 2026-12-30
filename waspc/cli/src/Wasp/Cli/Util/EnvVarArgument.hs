@@ -55,4 +55,4 @@ envVarFromString var =
     (name, '=' : value) -> Right (name, value)
     _ -> failure
   where
-    failure = Left $ "Environment variable must be in the format " ++ styleLiteral "NAME=VALUE" ++ ": " ++ styleUserProvidedValue var
+    failure = Left $ "the environment variable must be in the format " ++ styleLiteral "NAME=VALUE" ++ ": " ++ styleUserProvidedValue var

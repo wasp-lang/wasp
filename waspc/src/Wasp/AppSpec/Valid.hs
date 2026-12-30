@@ -405,7 +405,7 @@ validateUserNodeVersionRange spec =
               "Your app's Node version range ("
                 <> styleLiteral (show userRange)
                 <> ") allows breaking changes."
-                <> "To ensure consistency between development and production environments,"
+                <> " To ensure consistency between development and production environments,"
                 <> " we recommend you narrow down your Node version range to not allow breaking changes."
           ]
         else []

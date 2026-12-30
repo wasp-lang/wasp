@@ -33,7 +33,7 @@ instance IsDecl Entity where
   declName = getName
 
 instance FromJSON Entity where
-  parseJSON = const $ fail $ "Entity declarations in wasp are deprecated, entities are now defined via " ++ styleLiteral "prisma.schema" ++ " file."
+  parseJSON = const $ fail $ "Entity declarations in wasp are deprecated, entities are now defined via " ++ styleLiteral "schema.prisma" ++ " file."
 
 instance ToJSON Entity where
   toJSON entity =

@@ -72,7 +72,7 @@ instance FromJSON McpInsufficientScope where
   parseJSON = withText "McpInsufficientScope" $ \case
     "stepUp" -> pure StepUp
     "hide" -> pure Hide
-    other -> fail $ "Unknown " ++ styleLiteral "insufficientScope" ++ ": " ++ styleUserProvidedValue (T.unpack other)
+    other -> fail $ "Unknown " ++ styleLiteral "insufficientScope" ++ ": " ++ styleUserProvidedValue (T.unpack other) ++ ". Wasp supports " ++ styleUserProvidedValue "stepUp" ++ " and " ++ styleUserProvidedValue "hide" ++ "."
 
 instance ToJSON McpInsufficientScope where
   toJSON StepUp = Aeson.String "stepUp"

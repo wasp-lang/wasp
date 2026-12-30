@@ -53,15 +53,15 @@ spec_envVarFromString = do
 
       it "rejects string with no equals sign" $ do
         first stripStyles (envVarFromString "INVALID")
-          `shouldBe` Left "Environment variable must be in the format NAME=VALUE: \"INVALID\""
+          `shouldBe` Left "the environment variable must be in the format NAME=VALUE: \"INVALID\""
 
       it "rejects string starting with equals sign" $ do
         first stripStyles (envVarFromString "=value")
-          `shouldBe` Left "Environment variable must be in the format NAME=VALUE: \"=value\""
+          `shouldBe` Left "the environment variable must be in the format NAME=VALUE: \"=value\""
 
       it "rejects string with only equals sign" $ do
         first stripStyles (envVarFromString "=")
-          `shouldBe` Left "Environment variable must be in the format NAME=VALUE: \"=\""
+          `shouldBe` Left "the environment variable must be in the format NAME=VALUE: \"=\""
 
       it "rejects whitespace-only string" $ do
         envVarFromString "   "

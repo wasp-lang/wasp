@@ -128,11 +128,11 @@ tryGettingInstalledPackageVersion ::
 tryGettingInstalledPackageVersion projectDir package = runExceptT $ do
   unlessM (liftIO $ IOUtil.doesFileExist packageJsonPath)
     $ throwError
-    $ "Couldn't find " ++ styleUserProvidedValue (fromAbsFile packageJsonPath)
+    $ "Couldn't find " ++ styleUserProvidedValue (fromAbsFile packageJsonPath) ++ "."
   packageJson <- ExceptT $ liftIO $ PJ.parsePackageJsonFile packageJsonPath
   ExceptT $ return $ case packageJson.version of
     Just versionString -> first show $ SV.parseVersion versionString
-    Nothing -> Left $ styleUserProvidedValue (fromAbsFile packageJsonPath) ++ " has no " ++ styleLiteral "version" ++ " field"
+    Nothing -> Left $ styleUserProvidedValue (fromAbsFile packageJsonPath) ++ " has no " ++ styleLiteral "version" ++ " field."
   where
     packageJsonPath :: Path' Abs (File InstalledPackageJsonFile)
     packageJsonPath =
