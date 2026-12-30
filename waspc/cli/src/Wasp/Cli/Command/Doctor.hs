@@ -70,11 +70,11 @@ renderCheckResult title result =
 checkWasp :: Check String
 checkWasp = return $ styleLiteral (show waspVersion) ++ gitInfo
   where
-    gitInfo = maybe "" (\description -> " (git " ++ description ++ ")") gitRevDescription
+    gitInfo = maybe "" (\description -> " (git " ++ styleLiteral description ++ ")") gitRevDescription
 
 checkSystem :: Check String
 checkSystem =
-  unwords . filter (not . null) . catMaybes
+  styleLiteral . unwords . filter (not . null) . catMaybes
     <$> sequence
       [ return $ Just System.Info.os,
         liftIO $ eitherToMaybe <$> getOsVersion,
