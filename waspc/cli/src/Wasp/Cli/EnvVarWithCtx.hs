@@ -20,7 +20,7 @@ import Wasp.Cli.Command (Command, singleProblemError)
 import Wasp.Cli.Util.EnvVarArgument (EnvVarArgument (..))
 import Wasp.Cli.Util.PathArgument (getFilePath)
 import Wasp.Env (EnvVar, EnvVarName, addEnvVarsUnique, parseDotEnvFile)
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 type EnvVarWithCtx = (EnvVarCtx, EnvVar)
 
@@ -34,7 +34,7 @@ readEnvVarArgument (EnvVarArgumentLiteral envVar) =
   return [(EnvVarCtx {sourceDescription = "CLI arguments"}, envVar)]
 readEnvVarArgument (EnvVarArgumentFile filePathArg) =
   getFilePath filePathArg
-    >>= readDotEnvFile (styleUserProvidedValue $ show filePathArg)
+    >>= readDotEnvFile (styleValue $ show filePathArg)
 
 readDotEnvFile :: String -> Path' Abs (File ()) -> IO [EnvVarWithCtx]
 readDotEnvFile fileDescription filePath =

@@ -160,7 +160,7 @@ throwUnknownCommandError unknownArgs helpCommand = throwError $ singleProblemErr
   where
     errorTitle
       | isBlank unknownCommand = "The command can't be empty"
-      | otherwise = "Unknown command " ++ TextStyle.styleUserProvidedValue unknownCommand
+      | otherwise = "Unknown command " ++ TextStyle.styleValue unknownCommand
     unknownCommand = unwords unknownArgs
     errorMessage = "Run " ++ TextStyle.styleCode helpCommand ++ " to see the available commands."
 
@@ -177,7 +177,7 @@ printUsage =
         cmd   "    new [<name>] [args]   Creates a new Wasp project. Run it without arguments for interactive mode.",
               "      OPTIONS:",
               "        -t|--template <template-name>",
-              "           Available starter templates are: " <> intercalate ", " (map (TextStyle.styleUserProvidedValue . show) availableStarterTemplates) <> ".",
+              "           Available starter templates are: " <> intercalate ", " (map (TextStyle.styleValue . show) availableStarterTemplates) <> ".",
               "",
         cmd   "    help                  Prints this help message.",
         cmd   "    version               Prints current version of CLI.",
