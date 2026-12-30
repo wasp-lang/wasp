@@ -45,18 +45,12 @@ renderMessage = \case
   Msg.Info text -> text
   Msg.Task taskMessage -> renderTaskMessage taskMessage
   Msg.Failure headline details maybeToolOutput ->
-    renderLabeledMessage errorLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleError) maybeToolOutput
+    renderProblem errorLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleError) maybeToolOutput
   Msg.Warning headline details maybeToolOutput ->
-    renderLabeledMessage warningLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleWarning) maybeToolOutput
+    renderProblem warningLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleWarning) maybeToolOutput
   where
-    errorLabel = renderProblemLabel styleErrorSymbol styleErrorLabel "ERROR"
-    warningLabel = renderProblemLabel styleWarningSymbol styleWarningLabel "WARNING"
-
-    styleErrorSymbol = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Red]
-    styleWarningSymbol = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Yellow]
-
-    styleErrorLabel = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, TextStyle.Red]
-    styleWarningLabel = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, TextStyle.Yellow]
+    errorLabel = renderProblemLabel TextStyle.Red "ERROR"
+    warningLabel = renderProblemLabel TextStyle.Yellow "WARNING"
 
     followedBy "" text = text
     followedBy text "" = text
@@ -70,10 +64,11 @@ renderTaskMessage = \case
   -- An interrupted task leaves no line.
   Msg.TaskInterrupted -> ""
 
-renderLabeledMessage :: String -> String -> String -> String
-renderLabeledMessage label headline details =
-  intercalate "\n" $ (label ++ " " ++ TextStyle.styleTitle headline) : [indent 2 trimmedDetails | not (null trimmedDetails)]
+renderProblem :: String -> String -> String -> String
+renderProblem label headline details = intercalate "\n" (headlineLine : detailsLines)
   where
+    headlineLine = label ++ " " ++ TextStyle.styleTitle headline
+    detailsLines = [indent 2 trimmedDetails | not (null trimmedDetails)]
     -- Details that come from a tool or an exception often end with a line
     -- break, which would show up as an empty line after the message.
     trimmedDetails = dropWhileEnd isSpace details
@@ -90,9 +85,9 @@ renderToolOutput styleGutter failedToolOutput =
     renderOutputLine "" = styleGutter "│"
     renderOutputLine outputLine = styleGutter "│" ++ " " ++ outputLine
 
--- | The spaces around the name widen the background that @styleLabel@ gives it.
-renderProblemLabel :: (String -> String) -> (String -> String) -> String -> String
-renderProblemLabel styleSymbol styleLabel labelName = styleSymbol problemLabelSymbol ++ " " ++ styleLabel (" " ++ labelName ++ " ")
-
-problemLabelSymbol :: String
-problemLabelSymbol = "!"
+renderProblemLabel :: TextStyle.Style -> String -> String
+renderProblemLabel color name = symbol ++ " " ++ badge
+  where
+    symbol = TextStyle.applyStyles [TextStyle.Bold, color] "!"
+    -- The spaces around the name widen the background that the reverse style gives it.
+    badge = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, color] (" " ++ name ++ " ")
