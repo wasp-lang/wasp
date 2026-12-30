@@ -38,5 +38,9 @@ spec_parseHttpUrl = do
       parseHttpUrl "https://example.com?x=1" `shouldSatisfy` isLeft
       parseHttpUrl "https://example.com#top" `shouldSatisfy` isLeft
 
-    it "shows the input in quotes, so that an empty one can be seen" $ do
-      first stripStyles (parseHttpUrl "") `shouldBe` Left "\"\" is not a valid absolute URL"
+    it "shows the input in quotes" $ do
+      first stripStyles (parseHttpUrl "localhost") `shouldBe` Left "\"localhost\" is not a valid absolute URL"
+
+    it "says in words that the input is empty" $ do
+      parseHttpUrl "" `shouldBe` Left "the URL can't be empty"
+      parseHttpUrl "  " `shouldBe` Left "the URL can't be empty"
