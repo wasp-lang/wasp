@@ -51,7 +51,7 @@ makeWorkspaceIncludedValidator expectedWorkspace =
   where
     missingWorkspaceError =
       V.failure $
-        "Wasp requires workspace"
+        "Wasp requires workspace "
           ++ styleUserProvidedValue expectedWorkspace
           ++ " to be included."
 

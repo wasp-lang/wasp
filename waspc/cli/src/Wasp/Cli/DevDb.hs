@@ -172,10 +172,10 @@ additionalInfoLines devDbSpec =
 devDbInfoLines :: Dev.Postgres.DevDbSpec -> [String]
 devDbInfoLines devDbSpec =
   [ " ℹ Connection URL, in case you might want to connect with external tools:",
-    "     " <> Dev.Postgres.getDevConnectionUrl devDbSpec,
+    "     " <> styleLiteral (Dev.Postgres.getDevConnectionUrl devDbSpec),
     " ℹ Database data is persisted in a Docker volume with the following name"
       <> " (useful to know if you will want to delete it at some point):",
-    "     " <> devDbSpec.dockerVolumeName
+    "     " <> styleLiteral devDbSpec.dockerVolumeName
   ]
 
 throwCustomDatabaseInUseError :: CustomDatabaseSource -> Command a
