@@ -16,6 +16,7 @@ import Wasp.Psl.Ast.ConfigBlock qualified as Psl.ConfigBlock
 import Wasp.Psl.Ast.Schema as Psl.Schema
 import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.Psl.Util (findPrismaConfigBlockKeyValuePair)
+import Wasp.Util (isBlank)
 import Wasp.Util.TextStyle (styleCode, styleLiteral, styleUserProvidedValue)
 import Wasp.Valid (ValidationError (..))
 import Wasp.Valid qualified as Valid
@@ -89,6 +90,13 @@ validateDbProvider = validate . getDbSystemFromPrismaSchema
       [ GenericValidationError $
           "You need to specify the " ++ styleLiteral "provider" ++ " field in the " ++ styleLiteral "datasource" ++ " block in your Prisma schema."
       ]
+    validate
+      (Left (UnsupportedDbSystem unsupportedDbSystem))
+        -- The value comes with the quotes it has in the schema.
+        | isBlank (filter (/= '"') unsupportedDbSystem) =
+            [ GenericValidationError $
+                "The database provider in the " ++ styleLiteral "schema.prisma" ++ " file can't be empty."
+            ]
     validate
       (Left (UnsupportedDbSystem unsupportedDbSystem)) =
         [ GenericValidationError $

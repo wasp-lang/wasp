@@ -32,3 +32,7 @@ spec_NodeInternal =
       case parseVersionFromCommandOutput output of
         Right _ -> expectationFailure "Expected parse failure but got a version."
         Left err -> err `shouldContain` "Wasp failed to parse version from string"
+
+    it "says in words that there was no output to read" $ do
+      parseVersionFromCommandOutput "" `shouldBe` Left "Wasp failed to parse a version, because the command printed nothing.\n"
+      parseVersionFromCommandOutput " \n" `shouldBe` Left "Wasp failed to parse a version, because the command printed nothing.\n"
