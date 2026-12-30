@@ -2,7 +2,8 @@ module Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest where
 
 import Data.Either (isLeft)
 import Test.Hspec
-import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectAppName (..), parseWaspProjectNameIntoAppName)
+import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectAppName (..), describeUnknownTemplateName, parseWaspProjectNameIntoAppName)
+import Wasp.Util.TextStyle (stripStyles)
 
 spec_parseWaspProjectNameIntoAppName :: Spec
 spec_parseWaspProjectNameIntoAppName = do
@@ -25,6 +26,19 @@ spec_parseWaspProjectNameIntoAppName = do
 
     it "rejects a Wasp keyword" $ do
       parseWaspProjectNameIntoAppName "import" `shouldSatisfy` isLeft
+
+spec_describeUnknownTemplateName :: Spec
+spec_describeUnknownTemplateName = do
+  describe "describeUnknownTemplateName" $ do
+    it "shows the name that was given and the names that exist, in quotes" $ do
+      stripStyles (describeUnknownTemplateName ["basic", "saas"] "nope")
+        `shouldBe` "The template \"nope\" doesn't exist. Available starter templates are: \"basic\", \"saas\"."
+
+    it "says in words that the name is empty" $ do
+      stripStyles (describeUnknownTemplateName ["basic"] "")
+        `shouldBe` "The template name can't be empty. Available starter templates are: \"basic\"."
+      stripStyles (describeUnknownTemplateName ["basic"] "  ")
+        `shouldBe` "The template name can't be empty. Available starter templates are: \"basic\"."
 
 shouldParseToAppName :: Either String NewProjectAppName -> String -> Expectation
 shouldParseToAppName result expectedAppName = case result of
