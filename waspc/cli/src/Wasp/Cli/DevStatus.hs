@@ -20,7 +20,7 @@ newtype DevStatus = DevStatus
 
 data CompilationStatus
   = Compiling
-  | UpToDate [CompileWarning]
+  | CompilationUpToDate [CompileWarning]
   | CompilationFailed [CompileWarning] [CompileError]
   deriving (Show, Eq)
 
@@ -40,10 +40,15 @@ withDevStatusReporting action = do
   devStatusMVar <- liftIO $ newMVar $ Claimed makeInitialDevStatus
   action
     DevStatusReporter
-      { recordEvent = \event ->
-          modifyMVar_ devStatusMVar $ return . applyEvent event,
-        claimDevStatus = modifyMVar devStatusMVar (return . claim)
+      { recordEvent = recordEvent devStatusMVar,
+        claimDevStatus = claimDevStatus devStatusMVar
       }
+  where
+    recordEvent devStatusMVar event =
+      modifyMVar_ devStatusMVar $ return . applyEvent event
+
+    claimDevStatus devStatusMVar =
+      modifyMVar devStatusMVar (return . claim)
 
 makeInitialDevStatus :: DevStatus
 makeInitialDevStatus =
@@ -56,7 +61,7 @@ applyEvent = \case
   CompileStarted ->
     keepClaimState $ \devStatus -> devStatus {compilation = Compiling}
   CompileSucceeded warnings ->
-    markUnclaimed $ \devStatus -> devStatus {compilation = UpToDate warnings}
+    markUnclaimed $ \devStatus -> devStatus {compilation = CompilationUpToDate warnings}
   CompileFailed warnings errors ->
     markUnclaimed $ \devStatus -> devStatus {compilation = CompilationFailed warnings errors}
   where
