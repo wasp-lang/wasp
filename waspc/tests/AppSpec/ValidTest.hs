@@ -81,14 +81,14 @@ spec_AppSpecValid = do
           ASV.validateAppSpec (basicAppSpecWithVersionRange invalidWaspVersion)
             `shouldBe` [ Valid.GenericValidationError $
                            unlines
-                             [ "Invalid Wasp version requirement: " ++ invalidWaspVersion,
-                               "Make sure to use a npm-compatible version range.",
+                             [ "Invalid Wasp version requirement: " ++ styleUserProvidedValue invalidWaspVersion,
+                               "Make sure to use a " ++ styleLiteral "npm" ++ "-compatible version range.",
                                "For example: "
-                                 ++ show (SV.backwardsCompatibleWith WV.waspVersion)
+                                 ++ styleUserProvidedValue (show $ SV.backwardsCompatibleWith WV.waspVersion)
                                  ++ ", "
-                                 ++ show (SV.approximatelyEquivalentTo WV.waspVersion)
+                                 ++ styleUserProvidedValue (show $ SV.approximatelyEquivalentTo WV.waspVersion)
                                  ++ " or "
-                                 ++ show (SV.eq WV.waspVersion)
+                                 ++ styleUserProvidedValue (show $ SV.eq WV.waspVersion)
                              ]
                        ]
 
@@ -103,8 +103,8 @@ spec_AppSpecValid = do
                                "This app requires Wasp " ++ styleLiteral ("^" ++ show incompatibleWaspVersion) ++ ".",
                                "To install a specific version of Wasp, do:",
                                "  " ++ styleLiteral "npm i -g @wasp/cli@x.y.z",
-                               "where x.y.z is your desired version.",
-                               "Wasp versions before 0.27 are published under " ++ styleLiteral "@wasp.sh/wasp-cli" ++ " instead.",
+                               "where " ++ styleLiteral "x.y.z" ++ " is your desired version.",
+                               "Wasp versions before " ++ styleLiteral "0.27" ++ " are published under " ++ styleLiteral "@wasp.sh/wasp-cli" ++ " instead.",
                                "Check " ++ styleLiteral "https://github.com/wasp-lang/wasp/releases" ++ " for the list of valid versions."
                              ]
                        ]
@@ -400,14 +400,14 @@ spec_AppSpecValid = do
                 }
 
         it "returns an error if no email sender is set but email auth is used" $ do
-          ASV.validateAppSpec (makeSpec Nothing False) `shouldBe` [Valid.GenericValidationError "app.emailSender must be specified when using email auth. You can use the Dummy email sender for development purposes."]
+          ASV.validateAppSpec (makeSpec Nothing False) `shouldBe` [Valid.GenericValidationError $ styleLiteral "app.emailSender" ++ " must be specified when using email auth. You can use the " ++ styleUserProvidedValue "Dummy" ++ " email sender for development purposes."]
         it "returns no error if email sender is defined while using email auth" $ do
           ASV.validateAppSpec (makeSpec (Just mailgunEmailSender) False) `shouldBe` []
         it "returns no error if the Dummy email sender is used in development" $ do
           ASV.validateAppSpec (makeSpec (Just dummyEmailSender) False) `shouldBe` []
         it "returns an error if the Dummy email sender is used when building the app" $ do
           ASV.validateAppSpec (makeSpec (Just dummyEmailSender) True)
-            `shouldBe` [Valid.GenericValidationError "app.emailSender must not be set to Dummy when building for production."]
+            `shouldBe` [Valid.GenericValidationError $ styleLiteral "app.emailSender" ++ " must not be set to " ++ styleUserProvidedValue "Dummy" ++ " when building for production."]
 
     describe "duplicate declarations validation" $ do
       -- Page
@@ -442,14 +442,14 @@ spec_AppSpecValid = do
             ASV.validateAppSpec (basicAppSpec {AS.decls = decls ++ [basicRouteDecl]})
               `shouldBe` [Valid.GenericValidationError expectedErrorMessage]
 
-      testDuplicateDecls [basicAppDecl, pageDecl, pageDecl] "page" ("There are duplicate page declarations with name " ++ styleUserProvidedValue "testPage" ++ ".")
-      testDuplicateDecls [basicAppDecl, routeDecl, routeDecl] "route" ("There are duplicate route declarations with name " ++ styleUserProvidedValue "testRoute" ++ ".")
-      testDuplicateDecls [basicAppDecl, actionDecl, actionDecl] "action" ("There are duplicate action declarations with name " ++ styleUserProvidedValue "testAction" ++ ".")
-      testDuplicateDecls [basicAppDecl, queryDecl, queryDecl] "query" ("There are duplicate query declarations with name " ++ styleUserProvidedValue "testQuery" ++ ".")
-      testDuplicateDecls [basicAppDecl, apiDecl1, apiDecl2] "api" ("There are duplicate api declarations with name " ++ styleUserProvidedValue "testApi" ++ ".")
-      testDuplicateDecls [basicAppDecl, apiNamespaceDecl1, apiNamespaceDecl2] "apiNamespace" ("There are duplicate apiNamespace declarations with name " ++ styleUserProvidedValue "testApiNamespace" ++ ".")
-      testDuplicateDecls [basicAppDecl, entityDecl, entityDecl] "entity" ("There are duplicate entity declarations with name " ++ styleUserProvidedValue "TestEntity" ++ ".")
-      testDuplicateDecls [basicAppDecl, jobDecl, jobDecl] "job" ("There are duplicate job declarations with name " ++ styleUserProvidedValue "testJob" ++ ".")
+      testDuplicateDecls [basicAppDecl, pageDecl, pageDecl] "page" ("There are duplicate " ++ styleLiteral "page" ++ " declarations with name " ++ styleUserProvidedValue "testPage" ++ ".")
+      testDuplicateDecls [basicAppDecl, routeDecl, routeDecl] "route" ("There are duplicate " ++ styleLiteral "route" ++ " declarations with name " ++ styleUserProvidedValue "testRoute" ++ ".")
+      testDuplicateDecls [basicAppDecl, actionDecl, actionDecl] "action" ("There are duplicate " ++ styleLiteral "action" ++ " declarations with name " ++ styleUserProvidedValue "testAction" ++ ".")
+      testDuplicateDecls [basicAppDecl, queryDecl, queryDecl] "query" ("There are duplicate " ++ styleLiteral "query" ++ " declarations with name " ++ styleUserProvidedValue "testQuery" ++ ".")
+      testDuplicateDecls [basicAppDecl, apiDecl1, apiDecl2] "api" ("There are duplicate " ++ styleLiteral "api" ++ " declarations with name " ++ styleUserProvidedValue "testApi" ++ ".")
+      testDuplicateDecls [basicAppDecl, apiNamespaceDecl1, apiNamespaceDecl2] "apiNamespace" ("There are duplicate " ++ styleLiteral "apiNamespace" ++ " declarations with name " ++ styleUserProvidedValue "testApiNamespace" ++ ".")
+      testDuplicateDecls [basicAppDecl, entityDecl, entityDecl] "entity" ("There are duplicate " ++ styleLiteral "entity" ++ " declarations with name " ++ styleUserProvidedValue "TestEntity" ++ ".")
+      testDuplicateDecls [basicAppDecl, jobDecl, jobDecl] "job" ("There are duplicate " ++ styleLiteral "job" ++ " declarations with name " ++ styleUserProvidedValue "testJob" ++ ".")
 
     describe "operation entities uniqueness validation" $ do
       let makeActionDeclWithEntities name entityNames =
@@ -625,6 +625,11 @@ spec_AppSpecValid = do
                            ++ "  - must contain only letters, numbers, or underscores\n"
                            ++ "  - must not be a Wasp keyword"
                      ]
+
+      it "reports only the empty name, when a declaration has one" $ do
+        let unnamedQueryDecl = makeBasicQueryDecl ""
+        ASV.validateAppSpec (basicAppSpec {AS.decls = [basicAppDecl, unnamedQueryDecl, unnamedQueryDecl, basicRouteDecl]})
+          `shouldSatisfy` all (("the declaration with an empty name" `isInfixOf`) . show)
 
       describe "returns no error for valid identifiers" $ do
         testValidDeclName makeBasicPageDecl "Import"
