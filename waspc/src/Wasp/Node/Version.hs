@@ -18,7 +18,7 @@ import System.IO.Error (catchIOError, isDoesNotExistError)
 import System.Process (readProcessWithExitCode)
 import Wasp.Node.Internal (parseVersionFromCommandOutput)
 import Wasp.SemanticVersion qualified as SV
-import Wasp.Util (indent, trim)
+import Wasp.Util (indent, isBlank, trim)
 import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 -- | Wasp supports any node version equal or greater to this version.
@@ -115,10 +115,12 @@ readCommandOutput commandName commandArgs = do
           "Make sure you have " ++ styleLiteral commandName ++ " installed and in your " ++ styleLiteral "PATH" ++ "."
         ]
 
-    wrapCommandExitCodeErrorMessage exitCode commandErr =
-      unlines
-        [ "Running " ++ styleCode fullCommand ++ " failed (exit code " ++ show exitCode ++ "):",
-          indent 2 commandErr
-        ]
+    wrapCommandExitCodeErrorMessage exitCode commandErr
+      | isBlank commandErr = "Running " ++ styleCode fullCommand ++ " failed (exit code " ++ styleLiteral (show exitCode) ++ ").\n"
+      | otherwise =
+          unlines
+            [ "Running " ++ styleCode fullCommand ++ " failed (exit code " ++ styleLiteral (show exitCode) ++ "):",
+              indent 2 commandErr
+            ]
 
     fullCommand = unwords $ commandName : commandArgs

@@ -110,7 +110,7 @@ openSaasStarterTemplate =
                     styleLiteral $ "    wasp dev",
                     styleText $ "",
                     styleText $
-                      "Check the README for additional guidance and the link to docs!"
+                      "Check the " <> styleLiteral "README" <> " for additional guidance and the link to docs!"
                   ]
             }
         )
