@@ -42,6 +42,7 @@ import Wasp.Project.Common
 import Wasp.Psl.Ast.Model qualified as Psl.Schema.Model
 import Wasp.Psl.Ast.Schema qualified as Psl.Schema
 import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
+import Wasp.Util (isBlank)
 import Wasp.Util.Aeson (encodeToString)
 import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.TextStyle (styleLiteral)
@@ -63,8 +64,9 @@ analyzeWaspTsFile compileOptions prismaSchemaAst waspFilePath = do
   where
     waspTsConfigFile = fromJust tsConfigPaths.waspTsConfig
 
-    formatSpecAnalysisError specErrorMessage =
-      "Error while analyzing spec (" ++ styleLiteral "*.wasp.ts" ++ ") files:\n\n" ++ specErrorMessage
+    formatSpecAnalysisError specErrorMessage
+      | isBlank specErrorMessage = "Error while analyzing spec (" ++ styleLiteral "*.wasp.ts" ++ ") files."
+      | otherwise = "Error while analyzing spec (" ++ styleLiteral "*.wasp.ts" ++ ") files:\n\n" ++ specErrorMessage
 
 data SpecResultFile
 

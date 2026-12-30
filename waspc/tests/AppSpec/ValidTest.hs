@@ -626,6 +626,11 @@ spec_AppSpecValid = do
                            ++ "  - must not be a Wasp keyword"
                      ]
 
+      it "reports only the empty name, when a declaration has one" $ do
+        let unnamedQueryDecl = makeBasicQueryDecl ""
+        ASV.validateAppSpec (basicAppSpec {AS.decls = [basicAppDecl, unnamedQueryDecl, unnamedQueryDecl, basicRouteDecl]})
+          `shouldSatisfy` all (("the declaration with an empty name" `isInfixOf`) . show)
+
       describe "returns no error for valid identifiers" $ do
         testValidDeclName makeBasicPageDecl "Import"
         testValidDeclName makeBasicJobDecl "_1stJob"
