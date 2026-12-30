@@ -49,7 +49,7 @@ spec_envVarFromString = do
 
     describe "invalid environment variable formats" $ do
       it "rejects empty string" $ do
-        envVarFromString "" `shouldBe` Left "the environment variable can't be empty"
+        first stripStyles (envVarFromString "") `shouldBe` Left "the environment variable can't be empty, it must be in the format NAME=VALUE"
 
       it "rejects string with no equals sign" $ do
         first stripStyles (envVarFromString "INVALID")
@@ -64,8 +64,8 @@ spec_envVarFromString = do
           `shouldBe` Left "Environment variable must be in the format NAME=VALUE: \"=\""
 
       it "rejects whitespace-only string" $ do
-        envVarFromString "   "
-          `shouldBe` Left "the environment variable can\'t be empty"
+        first stripStyles (envVarFromString "   ")
+          `shouldBe` Left "the environment variable can\'t be empty, it must be in the format NAME=VALUE"
 
     describe "edge cases" $ do
       it "parses single character name and value" $ do
