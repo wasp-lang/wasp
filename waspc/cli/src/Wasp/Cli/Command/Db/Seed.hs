@@ -30,7 +30,7 @@ import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal (PrismaCliReady, SdkReady, UserCodeTypeChecked))
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 import Wasp.Util (isBlank)
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 -- | Seed functions import the SDK.--
 -- Seeding type-checks the user's code with `tsc --build`, which doesn't notice
@@ -45,7 +45,7 @@ seed (SeedArgs {seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCom
   nameOfSeedToRun <- obtainNameOfExistingSeedToRun maybeUserProvidedSeedName appSpec
 
   console <- getConsole
-  runTaskC ("Running the " <> styleUserProvidedValue nameOfSeedToRun <> " seed") . handOverTerminalC $
+  runTaskC ("Running the " <> styleValue nameOfSeedToRun <> " seed") . handOverTerminalC $
     liftIO (dbSeed console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir nameOfSeedToRun)
       >>= either (E.throwError . singleProblemError "Failed to seed the database") return
 
@@ -86,11 +86,11 @@ obtainNameOfExistingSeedToRun maybeUserProvidedSeedName spec = do
         else
           (E.throwError . singleProblemError "Invalid seed name") $
             whatIsWrongWithSeedName
-              <> ("\nValid seed names are: " <> intercalate ", " (map styleUserProvidedValue $ NE.toList seedNames) <> ".")
+              <> ("\nValid seed names are: " <> intercalate ", " (map styleValue $ NE.toList seedNames) <> ".")
       where
         whatIsWrongWithSeedName
           | isBlank userProvidedSeedName = "The seed name can't be empty."
-          | otherwise = "There is no seed with the name " <> styleUserProvidedValue userProvidedSeedName <> "."
+          | otherwise = "There is no seed with the name " <> styleValue userProvidedSeedName <> "."
 
     getSeedsFromAppSpecOrThrowIfNone :: Command (NE.NonEmpty AS.ExtImport.ExtImport)
     getSeedsFromAppSpecOrThrowIfNone = case getDbSeeds spec of

@@ -25,7 +25,7 @@ import Wasp.AppSpec.Entity (Entity)
 import Wasp.AppSpec.ExtImport (ExtImport, showExtImportFromProjectDir)
 import Wasp.AppSpec.JSON (JSON (..))
 import Wasp.Inspectable (Inspectable (..), InspectionEntry (InspectionEntry))
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 data Job = Job
   { name :: String,
@@ -61,7 +61,7 @@ instance FromJSON JobExecutor where
     "PgBoss" -> pure PgBoss
     _ -> fail $ "Failed to parse job executor: " <> describeJsonValue executorStr
     where
-      describeJsonValue (Aeson.String text) = styleUserProvidedValue (T.unpack text) <> "."
+      describeJsonValue (Aeson.String text) = styleValue (T.unpack text) <> "."
       describeJsonValue jsonValue = styleLiteral (show jsonValue) <> "."
 
 -- NOTE: Hand-written for the same single-data-constructor reason as FromJSON above.

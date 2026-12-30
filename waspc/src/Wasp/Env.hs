@@ -23,7 +23,7 @@ import Data.Set qualified as Set
 import Data.Text qualified as T
 import StrongPath (Abs, File, Path', fromAbsFile)
 import UnliftIO.Exception (catch, throwIO)
-import Wasp.Util.TextStyle (styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleValue)
 
 type EnvVar = (EnvVarName, EnvVarValue)
 
@@ -38,7 +38,7 @@ parseDotEnvFile envFile =
   Dotenv.parseFile (fromAbsFile envFile)
     -- Parse errors are returned from Dotenv.parseFile as ErrorCall, which Wasp compiler would
     -- report as a bug in compiler, so we instead convert these to IOExceptions.
-    `catch` \(ErrorCall msg) -> throwIO $ userError $ "Failed to parse the " <> styleUserProvidedValue (fromAbsFile envFile) <> " file: " <> msg
+    `catch` \(ErrorCall msg) -> throwIO $ userError $ "Failed to parse the " <> styleValue (fromAbsFile envFile) <> " file: " <> msg
 
 -- | Formats environment variables for .env file content.
 envVarsToDotEnvContent :: [EnvVar] -> T.Text
