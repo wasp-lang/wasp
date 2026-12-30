@@ -4,7 +4,6 @@ module Wasp.Cli.Command.CreateNewProject.ProjectDescription
     NewProjectName (..),
     NewProjectAppName (..),
     parseWaspProjectNameIntoAppName,
-    describeUnknownTemplateName,
     obtainAvailableTemplateOutputDirPath,
     getAbsWaspProjectDir,
   )
@@ -128,15 +127,13 @@ isValidProjectName (c : cs) = isStartChar c && all isNameChar cs
 findTemplateOrThrow :: [StarterTemplate] -> String -> Command StarterTemplate
 findTemplateOrThrow availableTemplates templateName = case findTemplateByString availableTemplates templateName of
   Just template -> return template
-  Nothing -> throwProjectCreationError $ describeUnknownTemplateName (map show availableTemplates) templateName
-
-describeUnknownTemplateName :: [String] -> String -> String
-describeUnknownTemplateName availableTemplateNames templateName =
-  whatIsWrongWithTemplateName
-    <> " Available starter templates are: "
-    <> intercalate ", " (map styleUserProvidedValue availableTemplateNames)
-    <> "."
+  Nothing -> throwProjectCreationError invalidTemplateNameError
   where
+    invalidTemplateNameError =
+      whatIsWrongWithTemplateName
+        <> " Available starter templates are: "
+        <> intercalate ", " (map (styleUserProvidedValue . show) availableTemplates)
+        <> "."
     whatIsWrongWithTemplateName
       | isBlank templateName = "The template name can't be empty."
       | otherwise = "The template " <> styleUserProvidedValue templateName <> " doesn't exist."
