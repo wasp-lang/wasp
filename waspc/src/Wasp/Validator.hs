@@ -9,7 +9,7 @@ import Data.Maybe (catMaybes)
 import Data.Typeable (Typeable, cast)
 import Validation qualified as V
 import Wasp.Util (indent)
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (stripStyles, styleLiteral, styleUserProvidedValue)
 
 type Validator input = input -> Validation
 
@@ -121,7 +121,9 @@ describeValue value
   | otherwise = styleLiteral $ show value
 
 describeValues :: (Show a, Typeable a) => [a] -> String
-describeValues values = "[" ++ intercalate ", " (map describeValue values) ++ "]"
+-- The whole list gets one style, so that its brackets and commas read as part
+-- of the value.
+describeValues values = styleLiteral $ "[" ++ intercalate ", " (map (stripStyles . describeValue) values) ++ "]"
 
 -- | Runs the inner validator only if the value is Just. If the value is
 -- Nothing, no validation is needed and the validation succeeds.

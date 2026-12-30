@@ -74,7 +74,7 @@ spec_Validator = do
         ~> []
       V.containsAll (["a", "b"] :: [String])
         <-- ["a"]
-        ~> ["Expected to contain all of [" ++ styleUserProvidedValue "a" ++ ", " ++ styleUserProvidedValue "b" ++ "] but got [" ++ styleUserProvidedValue "a" ++ "]."]
+        ~> ["Expected to contain all of " ++ styleLiteral "[\"a\", \"b\"]" ++ " but got " ++ styleLiteral "[\"a\"]" ++ "."]
 
     specify "combined usage" $ do
       let mockData = Map.fromList [("database", "mysql")] :: Map.Map String String
