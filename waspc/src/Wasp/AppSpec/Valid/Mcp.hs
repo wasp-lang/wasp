@@ -88,7 +88,8 @@ validateConfirmations spec mcp tools =
 validateConfirmRouteRequired :: Mcp -> [(AS.Operation.Operation, McpTool)] -> [ValidationError]
 validateConfirmRouteRequired mcp tools =
   [ GenericValidationError $
-      describeTool (AS.Operation.getMcpToolName operation tool)
+      "The MCP tool "
+        ++ styleUserProvidedValue (AS.Operation.getMcpToolName operation tool)
         ++ " is destructive, so it waits for the user's approval: set "
         ++ styleLiteral "app.mcp.confirmRoute"
         ++ " (the page with "
@@ -368,11 +369,6 @@ describeOperation :: AS.Operation.Operation -> String
 describeOperation operation =
   (if AS.Operation.isQuery operation then "The query " else "The action ")
     ++ styleUserProvidedValue (AS.Operation.getName operation)
-
-describeTool :: String -> String
-describeTool toolName
-  | isBlank toolName = "An MCP tool with an empty name"
-  | otherwise = "The MCP tool " ++ styleUserProvidedValue toolName
 
 -- | Names a scope that something refers to. An empty name is said in words,
 -- because empty quotes are easy to miss.
