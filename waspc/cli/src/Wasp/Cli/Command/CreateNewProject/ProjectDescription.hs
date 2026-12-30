@@ -97,7 +97,7 @@ obtainNewProjectDescription NewProjectArgs {projectName = projectNameArg, templa
 
 askForName :: Prompter -> Command String
 askForName prompter =
-  liftIO $ prompter.askForRequiredInput "Enter the project name (e.g. my-project)"
+  liftIO $ prompter.askForRequiredInput ("Enter the project name (e.g. " ++ styleUserProvidedValue "my-project" ++ ")")
 
 askForTemplate :: Prompter -> [StarterTemplate] -> Command StarterTemplate
 askForTemplate prompter starterTemplates =

@@ -10,7 +10,7 @@ import Network.URI (URI (..), URIAuth (..), parseAbsoluteURI)
 import Options.Applicative qualified as Opt
 import Wasp.Cli.Util.PortArgument (parsePort)
 import Wasp.Util (isBlank)
-import Wasp.Util.TextStyle (styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
 
 httpUrlParser :: String -> String -> Opt.Parser URI
 httpUrlParser optionName helpText =
@@ -30,7 +30,7 @@ parseHttpUrl input = case parseAbsoluteURI input of
   Just uri
     | uriScheme uri `notElem` ["http:", "https:"] -> Left $ styleUserProvidedValue input ++ " must start with " ++ styleUserProvidedValue "http://" ++ " or " ++ styleUserProvidedValue "https://"
     | not (hasHost uri) -> Left $ styleUserProvidedValue input ++ " must contain a host"
-    | not (hasValidPort uri) -> Left $ styleUserProvidedValue input ++ " has an invalid port, it must be between 1 and 65535"
+    | not (hasValidPort uri) -> Left $ styleUserProvidedValue input ++ " has an invalid port, it must be between " ++ styleLiteral "1" ++ " and " ++ styleLiteral "65535"
     | not (null $ uriQuery uri) || not (null $ uriFragment uri) -> Left $ styleUserProvidedValue input ++ " must not contain a query or a fragment"
     | otherwise -> Right uri
   where
