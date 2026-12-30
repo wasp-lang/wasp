@@ -22,7 +22,6 @@ import StrongPath (File', Path, Posix, Rel)
 import StrongPath qualified as SP
 import System.FilePath qualified as FP
 import Wasp.Project.Common qualified as Project
-import Wasp.Util (isBlank)
 import Wasp.Util.TextStyle (styleUserProvidedValue)
 
 data ExtImport = ExtImport
@@ -61,9 +60,7 @@ instance FromJSON ExtImport where
       parseExtImportName kindStr nameStr = case kindStr of
         "default" -> pure $ ExtImportModule nameStr
         "named" -> pure $ ExtImportField nameStr
-        _
-          | isBlank kindStr -> fail "Failed to parse import kind: it is empty."
-          | otherwise -> fail $ "Failed to parse import kind: " <> styleUserProvidedValue kindStr
+        _ -> fail $ "Failed to parse import kind: " <> styleUserProvidedValue kindStr
 
 type ExtImportPath = Path Posix (Rel Project.UserSrcDir) File'
 

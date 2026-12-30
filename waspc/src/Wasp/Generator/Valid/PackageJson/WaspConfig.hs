@@ -53,6 +53,5 @@ forEachDep :: V.Validator DependencySpecification -> V.Validator P.DependenciesM
 forEachDep depValidator depMap =
   traverse_ validateDep (M.toList depMap)
   where
-    validateDep dep@(pkgName, _)
-      | isBlank pkgName = V.failure "The name of a dependency can't be empty."
-      | otherwise = V.withFieldName pkgName $ depValidator dep
+    validateDep dep@(pkgName, _) =
+      V.withFieldName pkgName $ depValidator dep
