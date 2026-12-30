@@ -16,7 +16,7 @@ import ShellCommands
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DevStatus (..), ServerDevStatus (..))
+import Wasp.Cli.DevStatus (ClientStatus (..), CompilationStatus (..), DevStatus (..), ServerStatus (..))
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..))
 
 waspProjectLockTest :: Test
@@ -101,9 +101,9 @@ waspProjectLockTest =
                     writeDevStatusFile
                       DevStatus
                         { pid = 999999999,
-                          compilation = UpToDate [],
+                          compilation = CompilationUpToDate [],
                           client = ClientStatus Nothing,
-                          server = ServerDevStatus Nothing
+                          server = ServerStatus Nothing
                         },
                   return addBlockingNpmPreinstallHook,
                   startWaspInstallInBackground,
@@ -119,7 +119,7 @@ waspProjectLockTest =
         "db-command-runs-alongside-watcher-only-while-generated-app-is-up-to-date"
         -- We hold `.projectlock` (as a dev session) with a real `wasp dev`
         -- stalled inside its initial `npm install` (via the preinstall hook),
-        -- and then rewrite `dev-status.json` to step through the generated app
+        -- and then rewrite `dev-status.json` to step through the compilation
         -- statuses without starting Vite or the server.
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
@@ -131,12 +131,12 @@ waspProjectLockTest =
                   return addBlockingNpmPreinstallHook,
                   startStalledWaspDevInBackground,
                   return waitForLockToBeHeld,
-                  -- `wasp dev` starts with `generatedApp = Compiling`, so the
+                  -- `wasp dev` starts with `compilation = Compiling`, so the
                   -- db command waits for it and proceeds without compiling once
-                  -- the generated app is up to date.
+                  -- compilation is up to date.
                   return startWaspDbMigrateDevInBackground,
                   return $ waitUntil $ "grep -qF " ++ waitingForCompilationMessage ++ " .wasp-e2e-db.log",
-                  return $ setDevStatusCompilation (UpToDate []),
+                  return $ setDevStatusCompilation (CompilationUpToDate []),
                   return "wait \"$WASP_E2E_DB_PID\"",
                   return "grep -qF 'is already watching this project, skipping compilation.' .wasp-e2e-db.log",
                   return $ setDevStatusCompilation (CompilationFailed [] []),

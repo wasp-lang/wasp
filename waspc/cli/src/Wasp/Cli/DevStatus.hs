@@ -6,7 +6,7 @@ module Wasp.Cli.DevStatus
   ( DevStatus (..),
     CompilationStatus (..),
     ClientStatus (..),
-    ServerDevStatus (..),
+    ServerStatus (..),
     DevStatusEvent (..),
     DevStatusReporter (..),
     DevStatusReadError (..),
@@ -44,14 +44,14 @@ data DevStatus = DevStatus
   { pid :: WaspProcessId,
     compilation :: CompilationStatus,
     client :: ClientStatus,
-    server :: ServerDevStatus
+    server :: ServerStatus
   }
   deriving stock (Show, Eq, Generic)
   deriving anyclass (FromJSON, ToJSON)
 
 data CompilationStatus
   = Compiling
-  | UpToDate [CompileWarning]
+  | CompilationUpToDate [CompileWarning]
   | CompilationFailed [CompileWarning] [CompileError]
   deriving (Show, Eq)
 
@@ -59,7 +59,7 @@ instance ToJSON CompilationStatus where
   toJSON = \case
     Compiling ->
       object ["status" .= ("Compiling" :: String)]
-    UpToDate warnings ->
+    CompilationUpToDate warnings ->
       object
         [ "status" .= ("UpToDate" :: String),
           "warnings" .= warnings
@@ -76,7 +76,7 @@ instance FromJSON CompilationStatus where
     status :: String <- o .: "status"
     case status of
       "Compiling" -> return Compiling
-      "UpToDate" -> UpToDate <$> o .: "warnings"
+      "UpToDate" -> CompilationUpToDate <$> o .: "warnings"
       "Failed" -> CompilationFailed <$> o .: "warnings" <*> o .: "errors"
       other -> fail $ "Unknown compilation status: " ++ other
 
@@ -86,7 +86,7 @@ newtype ClientStatus = ClientStatus
   deriving stock (Show, Eq, Generic)
   deriving anyclass (FromJSON, ToJSON)
 
-newtype ServerDevStatus = ServerDevStatus
+newtype ServerStatus = ServerStatus
   { url :: Maybe URI
   }
   deriving stock (Show, Eq, Generic)
@@ -103,7 +103,7 @@ instance Inspectable DevStatus where
       compilationRow :: CompilationStatus -> InspectionEntry
       compilationRow = \case
         Compiling -> componentRow "Compilation" "Compiling" Nothing
-        UpToDate warnings -> componentRow "Compilation" "Up to date" $ formatDiagnosticSummary warnings []
+        CompilationUpToDate warnings -> componentRow "Compilation" "Up to date" $ formatDiagnosticSummary warnings []
         CompilationFailed warnings errors -> componentRow "Compilation" "Failed" $ formatDiagnosticSummary warnings errors
 
       formatDiagnosticSummary :: [a] -> [b] -> Maybe String
@@ -118,7 +118,7 @@ instance Inspectable DevStatus where
 
       diagnosticTables :: CompilationStatus -> [InspectionEntry]
       diagnosticTables Compiling = []
-      diagnosticTables (UpToDate warnings) =
+      diagnosticTables (CompilationUpToDate warnings) =
         diagnosticEntries "Compilation warnings" warnings
       diagnosticTables (CompilationFailed warnings errors) =
         diagnosticEntries "Compilation errors" errors
@@ -135,7 +135,7 @@ instance Inspectable DevStatus where
             ++ maybe [] (\details -> [("Details", details)]) maybeDetails
 
 data DevStatusEvent
-  = DevUrlsUpdated {clientUrl :: URI, serverUrl :: URI}
+  = UrlsUpdated {clientUrl :: URI, serverUrl :: URI}
   | CompileStarted
   | CompileSucceeded [CompileWarning]
   | CompileFailed [CompileWarning] [CompileError]
@@ -167,17 +167,22 @@ withDevStatusReporting projectLock waspProjectDir action = do
       devStatusMVar <- liftIO $ newMVar $ Claimed initialDevStatus
       action
         DevStatusReporter
-          { recordEvent = \event ->
-              -- Holding the 'MVar' while writing the file keeps concurrent updates from
-              -- overwriting each other's changes, in the value and in the file.
-              modifyMVar_ devStatusMVar $ \claimableDevStatus -> do
-                let updatedClaimableDevStatus = applyEvent event claimableDevStatus
-                    updatedDevStatus = latest updatedClaimableDevStatus
-                when (updatedDevStatus /= latest claimableDevStatus) $
-                  writeDevStatusFile waspProjectDir updatedDevStatus
-                return updatedClaimableDevStatus,
-            claimDevStatus = modifyMVar devStatusMVar (return . claim)
+          { recordEvent = recordEvent devStatusMVar,
+            claimDevStatus = claimDevStatus devStatusMVar
           }
+  where
+    recordEvent devStatusMVar event =
+      -- Holding the 'MVar' while writing the file keeps concurrent updates from
+      -- overwriting each other's changes, in the value and in the file.
+      modifyMVar_ devStatusMVar $ \claimableDevStatus -> do
+        let updatedClaimableDevStatus = applyEvent event claimableDevStatus
+            updatedDevStatus = latest updatedClaimableDevStatus
+        when (updatedDevStatus /= latest claimableDevStatus) $
+          writeDevStatusFile waspProjectDir updatedDevStatus
+        return updatedClaimableDevStatus
+
+    claimDevStatus devStatusMVar =
+      modifyMVar devStatusMVar (return . claim)
 
 data DevStatusReadError
   = DevSessionNotRunning
@@ -196,23 +201,23 @@ makeInitialDevStatus pid =
   DevStatus
     { pid,
       compilation = Compiling,
-      -- 'Nothing' until the initial compile finishes.
+      -- URLs are 'Nothing' until the initial compile finishes.
       client = ClientStatus Nothing,
-      server = ServerDevStatus Nothing
+      server = ServerStatus Nothing
     }
 
 applyEvent :: DevStatusEvent -> Claimable DevStatus -> Claimable DevStatus
 applyEvent = \case
-  DevUrlsUpdated {clientUrl, serverUrl} ->
+  UrlsUpdated {clientUrl, serverUrl} ->
     keepClaimState $ \devStatus ->
       devStatus
         { client = ClientStatus $ Just clientUrl,
-          server = ServerDevStatus $ Just serverUrl
+          server = ServerStatus $ Just serverUrl
         }
   CompileStarted ->
     keepClaimState $ \devStatus -> devStatus {compilation = Compiling}
   CompileSucceeded warnings ->
-    markUnclaimed $ \devStatus -> devStatus {compilation = UpToDate warnings}
+    markUnclaimed $ \devStatus -> devStatus {compilation = CompilationUpToDate warnings}
   CompileFailed warnings errors ->
     markUnclaimed $ \devStatus -> devStatus {compilation = CompilationFailed warnings errors}
   where
