@@ -158,8 +158,9 @@ validateScopeNameFormat scopeNames =
   ]
   where
     describeInvalidScopeName name
-      | isBlank name = "An MCP scope name (" ++ styleLiteral "app.mcp.scopes" ++ ") can't be empty."
-      | otherwise = "The MCP scope name " ++ styleUserProvidedValue name ++ " (" ++ styleLiteral "app.mcp.scopes" ++ ") must be printable ASCII without spaces, quotes, or backslashes."
+      | isBlank name = "An MCP scope name (" ++ styleLiteral "app.mcp.scopes" ++ ") can't be empty. It " ++ scopeNameRule
+      | otherwise = "The MCP scope name " ++ styleUserProvidedValue name ++ " (" ++ styleLiteral "app.mcp.scopes" ++ ") " ++ scopeNameRule
+    scopeNameRule = "must be printable ASCII without spaces, quotes, or backslashes."
 
 -- Per OAuth RFC 6749 section 3.3, scope tokens are printable ASCII excluding spaces, quotes, and backslashes.
 isValidScopeToken :: String -> Bool
@@ -254,15 +255,18 @@ validateToolNameFormat tools =
   ]
   where
     describeInvalidToolName operation toolName
-      | isBlank toolName = "The MCP tool name (" ++ describeOperation operation ++ ") can't be empty."
+      | isBlank toolName = "The MCP tool name (" ++ describeOperation operation ++ ") can't be empty. It " ++ toolNameRule
       | otherwise =
           "The MCP tool name "
             ++ styleUserProvidedValue toolName
             ++ " ("
             ++ describeOperation operation
-            ++ ") must start with a lowercase letter, contain only lowercase letters, digits, or underscores, and be at most 64 characters long (e.g. "
-            ++ styleUserProvidedValue "list_tasks"
-            ++ ")."
+            ++ ") "
+            ++ toolNameRule
+    toolNameRule =
+      "must start with a lowercase letter, contain only lowercase letters, digits, or underscores, and be at most 64 characters long (e.g. "
+        ++ styleUserProvidedValue "list_tasks"
+        ++ ")."
 
 isValidMcpToolName :: String -> Bool
 isValidMcpToolName [] = False
