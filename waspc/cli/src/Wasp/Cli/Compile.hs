@@ -50,7 +50,7 @@ waitEnsureCompile options =
 
     printWaiting numFailedTries _ =
       cliSendMessageC
-        $ Msg.Start
+        $ Msg.Info
         $ "Waiting for compilation to finish... ("
           ++ show numFailedTries
           ++ "/"

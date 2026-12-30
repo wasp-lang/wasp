@@ -43,6 +43,7 @@ import Wasp.Message qualified as Msg
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
+import Wasp.Util.TextStyle (styleLiteral)
 
 newtype Command a = Command {unCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
   deriving (Functor, Applicative, Monad, MonadIO, MonadError CommandError, MonadThrow, MonadCatch, MonadMask)
@@ -66,7 +67,7 @@ runCommand console cmd =
       console.reporter.send
         $ Msg.Failure "Internal Wasp error"
         $ "This is a bug in Wasp. Please report it at "
-          ++ newIssueUrl
+          ++ styleLiteral newIssueUrl
           ++ " and include the following error:\n"
           ++ indent 2 (show e)
       exitFailure

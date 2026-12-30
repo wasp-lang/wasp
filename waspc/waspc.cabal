@@ -705,6 +705,7 @@ test-suite wasp-cli-tests
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
+    Wasp.Cli.Console.Internal.TerminalReporterTest
     Wasp.Cli.PortTest
     Wasp.Cli.ShellTest
     Wasp.Cli.Util.EnvVarArgumentTest
