@@ -4,6 +4,7 @@ module Wasp.Cli.Util.HttpUrlArgument
   )
 where
 
+import Data.Char (isSpace)
 import Data.Either (isRight)
 import Data.Maybe (isJust)
 import Network.URI (URI (..), URIAuth (..), parseAbsoluteURI)
@@ -23,6 +24,7 @@ httpUrlParser optionName helpText =
 -- | Parses an absolute http(s) URL with a host, and without a query or a
 -- fragment.
 parseHttpUrl :: String -> Either String URI
+parseHttpUrl input | all isSpace input = Left "the URL can't be empty"
 parseHttpUrl input = case parseAbsoluteURI input of
   Nothing -> Left $ styleUserProvidedValue input ++ " is not a valid absolute URL"
   Just uri
