@@ -27,7 +27,7 @@ cliWriteRawOutputC outputStream text = do
 cliWriteLineC :: String -> Command ()
 cliWriteLineC text = cliWriteRawOutputC Stdout $ text ++ "\n"
 
-runTaskC :: String -> String -> Command a -> Command a
-runTaskC runningText successText task = do
+runTaskC :: String -> Command a -> Command a
+runTaskC taskText task = do
   console <- getConsole
-  runTaskWithStatusReport console.reporter runningText successText task
+  runTaskWithStatusReport console.reporter taskText task

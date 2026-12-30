@@ -12,12 +12,13 @@ newtype Reporter = Reporter
   { send :: Msg.Message -> IO ()
   }
 
--- | Runs a step of work and tells the user how it goes. It takes the text to
--- show while the step runs and the text to show once it succeeds. A step that
--- fails says nothing of its own, and its error passes on unchanged.
-runTaskWithStatusReport :: (MonadIO m) => Reporter -> String -> String -> m a -> m a
-runTaskWithStatusReport reporter runningText successText task = do
-  liftIO $ reporter.send $ Msg.Start runningText
+-- | Runs a step of work and tells the user how it goes. It takes the text
+-- that says what the step does (e.g. "Building the SDK"), and shows it when
+-- the step starts and again when it succeeds. A step that fails says nothing
+-- of its own, and its error passes on unchanged.
+runTaskWithStatusReport :: (MonadIO m) => Reporter -> String -> m a -> m a
+runTaskWithStatusReport reporter taskText task = do
+  liftIO $ reporter.send $ Msg.Start taskText
   result <- task
-  liftIO $ reporter.send $ Msg.Success successText
+  liftIO $ reporter.send $ Msg.Success taskText
   return result

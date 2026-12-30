@@ -69,7 +69,7 @@ installProjectNpmDependencies ::
   Reporter -> WriteOutput -> SP.Path SP.System Abs (Dir WaspProjectDir) -> IO (Either String ())
 installProjectNpmDependencies reporter writeOutput projectDir =
   runExceptT
-    $ runTaskWithStatusReport reporter "Installing npm dependencies..." "Successfully completed npm install."
+    $ runTaskWithStatusReport reporter "Installing npm dependencies"
     $ ExceptT
     $ Job.run writeOutput (Job.prefixWith Job.Wasp $ installNpmDependenciesAndReport projectDir)
       <&> checkExitSuccess "Project setup"
