@@ -158,8 +158,9 @@ validateScopeNameFormat scopeNames =
     not (isValidScopeToken name)
   ]
   where
-    describeInvalidScopeName "" = "An MCP scope name (" ++ styleLiteral "app.mcp.scopes" ++ ") can't be empty."
-    describeInvalidScopeName name = "The MCP scope name " ++ styleUserProvidedValue name ++ " (" ++ styleLiteral "app.mcp.scopes" ++ ") must be printable ASCII without spaces, quotes, or backslashes."
+    describeInvalidScopeName name
+      | isBlank name = "An MCP scope name (" ++ styleLiteral "app.mcp.scopes" ++ ") can't be empty."
+      | otherwise = "The MCP scope name " ++ styleUserProvidedValue name ++ " (" ++ styleLiteral "app.mcp.scopes" ++ ") must be printable ASCII without spaces, quotes, or backslashes."
 
 -- Per OAuth RFC 6749 section 3.3, scope tokens are printable ASCII excluding spaces, quotes, and backslashes.
 isValidScopeToken :: String -> Bool
@@ -250,15 +251,16 @@ validateToolNameFormat tools =
     not (isValidMcpToolName toolName)
   ]
   where
-    describeInvalidToolName operation "" = "The MCP tool name (" ++ describeOperation operation ++ ") can't be empty."
-    describeInvalidToolName operation toolName =
-      "The MCP tool name "
-        ++ styleUserProvidedValue toolName
-        ++ " ("
-        ++ describeOperation operation
-        ++ ") must start with a lowercase letter, contain only lowercase letters, digits, or underscores, and be at most 64 characters long (e.g. "
-        ++ styleUserProvidedValue "list_tasks"
-        ++ ")."
+    describeInvalidToolName operation toolName
+      | isBlank toolName = "The MCP tool name (" ++ describeOperation operation ++ ") can't be empty."
+      | otherwise =
+          "The MCP tool name "
+            ++ styleUserProvidedValue toolName
+            ++ " ("
+            ++ describeOperation operation
+            ++ ") must start with a lowercase letter, contain only lowercase letters, digits, or underscores, and be at most 64 characters long (e.g. "
+            ++ styleUserProvidedValue "list_tasks"
+            ++ ")."
 
 isValidMcpToolName :: String -> Bool
 isValidMcpToolName [] = False
@@ -367,5 +369,6 @@ describeOperation operation =
 -- | Names a scope that something refers to. An empty name is said in words,
 -- because empty quotes are easy to miss.
 describeReferencedScope :: String -> String
-describeReferencedScope "" = "a scope with an empty name"
-describeReferencedScope scopeName = "the scope " ++ styleUserProvidedValue scopeName
+describeReferencedScope scopeName
+  | isBlank scopeName = "a scope with an empty name"
+  | otherwise = "the scope " ++ styleUserProvidedValue scopeName
