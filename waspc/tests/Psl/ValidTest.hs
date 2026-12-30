@@ -109,7 +109,7 @@ spec_PrismaSchemaValid = do
                     }
                   |]
            in PslV.validatePrismaSchema prismaSchema
-                `shouldBe` [Valid.GenericValidationError $ "The database provider in the " ++ styleLiteral "schema.prisma" ++ " file can't be empty."]
+                `shouldBe` [Valid.GenericValidationError $ "The database provider in the " ++ styleLiteral "schema.prisma" ++ " file can't be empty. Wasp supports " ++ styleUserProvidedValue "postgresql" ++ " and " ++ styleUserProvidedValue "sqlite" ++ "."]
 
         it "should return an error when db system is unsupported" $
           let prismaSchema =
