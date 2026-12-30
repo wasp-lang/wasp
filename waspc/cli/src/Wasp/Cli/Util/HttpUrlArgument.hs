@@ -24,7 +24,7 @@ httpUrlParser optionName helpText =
 -- | Parses an absolute http(s) URL with a host, and without a query or a
 -- fragment.
 parseHttpUrl :: String -> Either String URI
-parseHttpUrl input | isBlank input = Left "the URL can't be empty"
+parseHttpUrl input | isBlank input = Left $ "the URL can't be empty, it must start with " ++ styleUserProvidedValue "http://" ++ " or " ++ styleUserProvidedValue "https://"
 parseHttpUrl input = case parseAbsoluteURI input of
   Nothing -> Left $ styleUserProvidedValue input ++ " is not a valid absolute URL"
   Just uri
