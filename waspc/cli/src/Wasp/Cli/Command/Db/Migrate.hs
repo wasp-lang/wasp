@@ -15,7 +15,10 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
-import Wasp.Cli.Util.Parser (ArgsParser (..))
+import Wasp.Cli.Util.Parser
+  ( ArgsParser (..),
+    nonBlankReader,
+  )
 import Wasp.Env (EnvVar)
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..))
@@ -52,5 +55,5 @@ migrateArgsParser =
   withDevDbOptions
     $ ArgsParser "wasp db migrate-dev"
     $ MigrateArgs
-      <$> Opt.optional (Opt.strOption (Opt.long "name" <> Opt.metavar "NAME" <> Opt.help "Migration name"))
+      <$> Opt.optional (Opt.option (nonBlankReader "the migration name") (Opt.long "name" <> Opt.metavar "NAME" <> Opt.help "Migration name"))
       <*> Opt.switch (Opt.long "create-only" <> Opt.help "Create the migration without applying it")
