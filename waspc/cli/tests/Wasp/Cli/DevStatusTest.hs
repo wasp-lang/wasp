@@ -17,7 +17,7 @@ import Wasp.Cli.DevStatus
     DevStatusEvent (..),
     DevStatusReadError (..),
     DevStatusReporter (..),
-    ServerDevStatus (..),
+    ServerStatus (..),
     readDevStatus,
     withDevStatusReporting,
   )
@@ -37,9 +37,9 @@ spec_DevStatus = do
       let devStatus =
             DevStatus
               { pid = 42,
-                compilation = UpToDate ["deprecated field"],
+                compilation = CompilationUpToDate ["deprecated field"],
                 client = ClientStatus $ Just clientUrl,
-                server = ServerDevStatus $ Just serverUrl
+                server = ServerStatus $ Just serverUrl
               }
       toJSON devStatus
         `shouldBe` object
@@ -82,9 +82,9 @@ spec_DevStatus = do
       let devStatus =
             DevStatus
               { pid = 42,
-                compilation = UpToDate [],
+                compilation = CompilationUpToDate [],
                 client = ClientStatus $ Just clientUrl,
-                server = ServerDevStatus $ Just serverUrl
+                server = ServerStatus $ Just serverUrl
               }
       inspect devStatus
         `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date")],
@@ -111,8 +111,8 @@ spec_DevStatus = do
                         ]
 
     it "emits compilation warnings for UpToDate and omits empty sections" $ do
-      let withWarnings = (makeTestDevStatus 42) {compilation = UpToDate ["warn 1"]}
-          withoutWarnings = (makeTestDevStatus 42) {compilation = UpToDate []}
+      let withWarnings = (makeTestDevStatus 42) {compilation = CompilationUpToDate ["warn 1"]}
+          withoutWarnings = (makeTestDevStatus 42) {compilation = CompilationUpToDate []}
       inspect withWarnings
         `shouldContain` [InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date"), ("Details", "1 warning")]]
       inspect withWarnings
@@ -134,7 +134,7 @@ spec_DevStatus = do
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        writeStatusFile waspProjectDir (makeTestDevStatus 999) {compilation = UpToDate []}
+        writeStatusFile waspProjectDir (makeTestDevStatus 999) {compilation = CompilationUpToDate []}
         withDevStatusReporting projectLock waspProjectDir $ \_ ->
           readStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
@@ -146,12 +146,12 @@ spec_DevStatus = do
     it "updates URLs and compilation status via recordEvent" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReporting projectLock waspProjectDir $ \reporter -> do
-          reporter.recordEvent $ DevUrlsUpdated clientUrl serverUrl
-          let withUrls = initialDevStatus {client = ClientStatus $ Just clientUrl, server = ServerDevStatus $ Just serverUrl}
+          reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
+          let withUrls = initialDevStatus {client = ClientStatus $ Just clientUrl, server = ServerStatus $ Just serverUrl}
           readStatusFile waspProjectDir `shouldReturn` Just withUrls
 
           reporter.recordEvent $ CompileSucceeded ["warn 1"]
-          readStatusFile waspProjectDir `shouldReturn` Just withUrls {compilation = UpToDate ["warn 1"]}
+          readStatusFile waspProjectDir `shouldReturn` Just withUrls {compilation = CompilationUpToDate ["warn 1"]}
 
           reporter.recordEvent CompileStarted
           readStatusFile waspProjectDir `shouldReturn` Just withUrls {compilation = Compiling}
@@ -168,12 +168,12 @@ spec_DevStatus = do
           reporter.claimDevStatus `shouldReturn` Nothing
 
           reporter.recordEvent $ CompileSucceeded ["warn 1"]
-          reporter.recordEvent $ DevUrlsUpdated clientUrl serverUrl
+          reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
           let expectedUpToDate =
                 initialDevStatus
-                  { compilation = UpToDate ["warn 1"],
+                  { compilation = CompilationUpToDate ["warn 1"],
                     client = ClientStatus $ Just clientUrl,
-                    server = ServerDevStatus $ Just serverUrl
+                    server = ServerStatus $ Just serverUrl
                   }
           reporter.claimDevStatus `shouldReturn` Just expectedUpToDate
           reporter.claimDevStatus `shouldReturn` Nothing
@@ -191,7 +191,7 @@ spec_DevStatus = do
         { pid,
           compilation = Compiling,
           client = ClientStatus Nothing,
-          server = ServerDevStatus Nothing
+          server = ServerStatus Nothing
         }
 
     devStatusFilePath waspProjectDir =
