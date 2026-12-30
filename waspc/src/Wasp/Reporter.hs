@@ -11,6 +11,7 @@ import Control.Monad.Catch (ExitCase (..), MonadMask, generalBracket)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Maybe (isJust)
 import Wasp.Message qualified as Msg
+import Wasp.Util (isBlank)
 
 -- | How Wasp says things to the user.
 newtype Reporter = Reporter
@@ -61,5 +62,6 @@ runTaskWithEndDescription reporter taskText describeTaskEnd task =
 data TaskEnd = TaskSucceeded String | TaskFailed String
 
 withDetails :: String -> String -> String
-withDetails text "" = text
-withDetails text details = text ++ ": " ++ details
+withDetails text details
+  | isBlank details = text
+  | otherwise = text ++ ": " ++ details

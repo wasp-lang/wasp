@@ -179,7 +179,7 @@ printUsage =
         cmd   "    new [<name>] [args]   Creates a new Wasp project. Run it without arguments for interactive mode.",
               "      OPTIONS:",
               "        -t|--template <template-name>",
-              "           Available starter templates are: " <> intercalate ", " (map show availableStarterTemplates) <> ".",
+              "           Available starter templates are: " <> intercalate ", " (map (TextStyle.styleUserProvidedValue . show) availableStarterTemplates) <> ".",
               "",
         cmd   "    help                  Prints this help message.",
         cmd   "    version               Prints current version of CLI.",
@@ -194,20 +194,20 @@ printUsage =
               "                          Optionally specify the ports the client and the server run on.",
               "                          If not specified, Wasp picks the first free port when the default one is taken.",
               "                          Optionally specify the URLs the client and the server are reachable at,",
-              "                          if they differ from http://localhost:<port> (e.g. a LAN hostname or an HTTPS tunnel).",
-              "                          `wasp start` is a deprecated alias for this command.",
-        cmd   "    db <db-cmd> [args]    Executes a database command. Run 'wasp db help' for more info.",
-        cmd   "    install               Sets up all internal Wasp npm dependencies and runs npm install.",
-        cmd   "    clean                 Deletes the generated app, all cached artifacts, and the node_modules dir.",
+              "                          if they differ from " <> TextStyle.styleLiteral "http://localhost:<port>" <> " (e.g. a LAN hostname or an HTTPS tunnel).",
+              "                          " <> TextStyle.styleCode "wasp start" <> " is a deprecated alias for this command.",
+        cmd $ "    db <db-cmd> [args]    Executes a database command. Run " <> TextStyle.styleCode "wasp db help" <> " for more info.",
+        cmd $ "    install               Sets up all internal Wasp npm dependencies and runs " <> TextStyle.styleCode "npm install" <> ".",
+        cmd $ "    clean                 Deletes the generated app, all cached artifacts, and the " <> TextStyle.styleLiteral "node_modules" <> " dir.",
               "                          Wasp equivalent of 'have you tried closing and opening it again?'.",
         cmd   "    compile               Compiles your Wasp project and reports any errors, without running it.",
         cmd   "    build                 Generates the full web app, ready for deployment.",
         cmd   "    build start [args]    Previews the built production app locally.",
-              "                          Accepts the same port and URL options as 'dev'.",
+              "                          Accepts the same port and URL options as " <> TextStyle.styleLiteral "dev" <> ".",
         cmd   "    deploy                Deploys your Wasp app to cloud hosting providers.",
         cmd   "    telemetry             Prints telemetry status.",
         cmd   "    deps                  Prints the dependencies that Wasp uses in your project.",
-        cmd   "    dockerfile            Prints the contents of the Wasp generated Dockerfile.",
+        cmd $ "    dockerfile            Prints the contents of the Wasp generated " <> TextStyle.styleLiteral "Dockerfile" <> ".",
         cmd   "    show spec [--json]    Prints an overview of your app: routes, pages, queries, actions, and more.",
         cmd   "    show build [--json]   Prints information about your app's current build.",
         cmd   "    studio [--port <port>]",
@@ -216,13 +216,13 @@ printUsage =
         cmd   "    news                  Read the latest Wasp-related news.",
               "",
         TextStyle.styleTitle "EXAMPLES",
-              "  wasp new MyApp",
-              "  wasp dev",
-              "  wasp db migrate-dev",
+              "  " <> TextStyle.styleLiteral "wasp new MyApp",
+              "  " <> TextStyle.styleLiteral "wasp dev",
+              "  " <> TextStyle.styleLiteral "wasp db migrate-dev",
               "",
-        TextStyle.applyStyles [TextStyle.Green]   "Docs:" ++ " https://wasp.sh/docs",
-        TextStyle.applyStyles [TextStyle.Magenta] "Discord (chat):" ++ " https://discord.gg/rzdnErX",
-        TextStyle.applyStyles [TextStyle.Cyan]    "Newsletter:" ++ " https://wasp.sh/#signup"
+        TextStyle.applyStyles [TextStyle.Green]   "Docs:" ++ " " ++ TextStyle.styleLiteral "https://wasp.sh/docs",
+        TextStyle.applyStyles [TextStyle.Magenta] "Discord (chat):" ++ " " ++ TextStyle.styleLiteral "https://discord.gg/rzdnErX",
+        TextStyle.applyStyles [TextStyle.Cyan]    "Newsletter:" ++ " " ++ TextStyle.styleLiteral "https://wasp.sh/#signup"
       ]
 {- ORMOLU_ENABLE -}
 
@@ -235,7 +235,7 @@ printVersion = do
         "If you wish to install/switch to the latest version of Wasp, do:",
         indent 2 $ TextStyle.styleLiteral $ getInstallationCommand Nothing,
         "",
-        "If you want a specific x.y.z version of Wasp, do:",
+        "If you want a specific " ++ TextStyle.styleLiteral "x.y.z" ++ " version of Wasp, do:",
         indent 2 $ TextStyle.styleLiteral $ getInstallationCommand $ Just "x.y.z",
         legacyVersionsNote,
         "",
@@ -272,7 +272,7 @@ printDbUsage =
               "                               If the port is not specified, Wasp picks the first free port when the default one is taken."
         ],
         cmd   "  reset [args]                 Drops all data and tables from development database and re-applies all migrations.",
-        cmd   "  seed [name]                  Executes a db seed function (specified via app.db.seeds).",
+        cmd $ "  seed [name]                  Executes a db seed function (specified via " <> TextStyle.styleLiteral "app.db.seeds" <> ").",
               "                               If there are multiple seeds, you can specify a seed to execute by providing its name,",
               "                               or if not then you will be asked to provide the name interactively.",
         cmd $ intercalate "\n" [
@@ -289,17 +289,19 @@ printDbUsage =
               "                               If the port is not specified, Wasp picks a free port."
         ],
               "",
-              "  reset, seed, migrate-dev and studio start the managed dev database if it isn't running,",
-              "  and stop it when they finish. They accept the same options as start for it:",
+              "  " <> lit "reset" <> ", " <> lit "seed" <> ", " <> lit "migrate-dev" <> " and " <> lit "studio" <> " start the managed dev database if it isn't running,",
+              "  and stop it when they finish. They accept the same options as " <> lit "start" <> " for it:",
               "  [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "",
         TextStyle.styleTitle "EXAMPLES",
-              "  wasp db migrate-dev",
-              "  wasp db migrate-dev --name \"Added User entity\"",
-              "  wasp db migrate-dev --create-only",
-              "  wasp db studio",
-              "  wasp db start --db-port 8080"
+              "  " <> lit "wasp db migrate-dev",
+              "  " <> lit "wasp db migrate-dev --name \"Added User entity\"",
+              "  " <> lit "wasp db migrate-dev --create-only",
+              "  " <> lit "wasp db studio",
+              "  " <> lit "wasp db start --db-port 8080"
       ]
+  where
+    lit = TextStyle.styleLiteral
 {- ORMOLU_ENABLE -}
 
 cmd :: String -> String

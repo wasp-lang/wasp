@@ -15,7 +15,7 @@ getInstallationCommand version =
     versionString = fromMaybe "latest" version
 
 legacyVersionsNote :: String
-legacyVersionsNote = "Wasp versions before 0.27 are published under " ++ styleLiteral "@wasp.sh/wasp-cli" ++ " instead."
+legacyVersionsNote = "Wasp versions before " ++ styleLiteral "0.27" ++ " are published under " ++ styleLiteral "@wasp.sh/wasp-cli" ++ " instead."
 
 uninstallationCommand :: String
 uninstallationCommand =
