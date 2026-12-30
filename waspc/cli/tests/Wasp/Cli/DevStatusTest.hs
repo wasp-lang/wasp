@@ -20,14 +20,15 @@ import Wasp.Cli.DevStatus
     DevStatusEvent (..),
     DevStatusReadError (..),
     DevStatusReporter (..),
-    ServerDevStatus (..),
     ServerState (..),
+    ServerStatus (..),
     readDevStatus,
     withDevStatusReporting,
   )
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
-import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
+import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..))
+import Wasp.Generator.ServerGenerator.ServerStatus qualified as ServerGenerator
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
 import Wasp.Util.IO qualified as IOUtil
@@ -42,9 +43,9 @@ spec_DevStatus = do
       let devStatus =
             DevStatus
               { pid = 42,
-                compilation = UpToDate ["deprecated field"],
+                compilation = CompilationUpToDate ["deprecated field"],
                 client = ClientStatus $ Just clientUrl,
-                server = ServerDevStatus {url = Just serverUrl, state = Running, upToDate = True}
+                server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
               }
       toJSON devStatus
         `shouldBe` object
@@ -88,9 +89,9 @@ spec_DevStatus = do
             let devStatus =
                   DevStatus
                     { pid = 42,
-                      compilation = UpToDate [],
+                      compilation = CompilationUpToDate [],
                       client = ClientStatus Nothing,
-                      server = ServerDevStatus {url = Nothing, state = Down downReason, upToDate = False}
+                      server = ServerStatus {url = Nothing, state = Down downReason, upToDate = False}
                     }
             toJSON devStatus
               `shouldBe` object
@@ -112,9 +113,9 @@ spec_DevStatus = do
       let devStatus =
             DevStatus
               { pid = 42,
-                compilation = UpToDate [],
+                compilation = CompilationUpToDate [],
                 client = ClientStatus $ Just clientUrl,
-                server = ServerDevStatus {url = Just serverUrl, state = Running, upToDate = True}
+                server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
               }
       inspect devStatus
         `shouldBe` [ InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date")],
@@ -131,8 +132,8 @@ spec_DevStatus = do
                    ]
 
     it "marks an out-of-date running server and renders down reasons" $ do
-      let staleServer = (makeTestDevStatus 42) {server = ServerDevStatus {url = Just serverUrl, state = Running, upToDate = False}}
-          downServer = (makeTestDevStatus 42) {server = ServerDevStatus {url = Nothing, state = Down (ServerProcessExited (ExitFailure 1)), upToDate = False}}
+      let staleServer = (makeTestDevStatus 42) {server = ServerStatus {url = Just serverUrl, state = Running, upToDate = False}}
+          downServer = (makeTestDevStatus 42) {server = ServerStatus {url = Nothing, state = Down (ServerProcessExited (ExitFailure 1)), upToDate = False}}
       inspect staleServer
         `shouldContain` [InspectionEntry "Dev status" [("Component", "Server"), ("Status", "Running"), ("Details", "http://localhost:3001 (out of date)")]]
       inspect downServer
@@ -149,8 +150,8 @@ spec_DevStatus = do
                         ]
 
     it "emits compilation warnings for UpToDate and omits empty sections" $ do
-      let withWarnings = (makeTestDevStatus 42) {compilation = UpToDate ["warn 1"]}
-          withoutWarnings = (makeTestDevStatus 42) {compilation = UpToDate []}
+      let withWarnings = (makeTestDevStatus 42) {compilation = CompilationUpToDate ["warn 1"]}
+          withoutWarnings = (makeTestDevStatus 42) {compilation = CompilationUpToDate []}
       inspect withWarnings
         `shouldContain` [InspectionEntry "Dev status" [("Component", "Compilation"), ("Status", "Up to date"), ("Details", "1 warning")]]
       inspect withWarnings
@@ -172,7 +173,7 @@ spec_DevStatus = do
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        writeStatusFile waspProjectDir (makeTestDevStatus 999) {compilation = UpToDate []}
+        writeStatusFile waspProjectDir (makeTestDevStatus 999) {compilation = CompilationUpToDate []}
         withDevStatusReporting projectLock waspProjectDir $ \_ ->
           readStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
@@ -184,14 +185,14 @@ spec_DevStatus = do
     it "derives server upToDate across compile and server events" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReporting projectLock waspProjectDir $ \reporter -> do
-          reporter.recordEvent $ DevUrlsUpdated clientUrl serverUrl
+          reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
           reporter.recordEvent $ InitialCompileSucceeded []
-          reporter.recordEvent $ ServerStatusChanged $ ServerRunning t1
+          reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t1
           let runningUpToDate =
                 initialDevStatus
-                  { compilation = UpToDate [],
+                  { compilation = CompilationUpToDate [],
                     client = ClientStatus $ Just clientUrl,
-                    server = ServerDevStatus {url = Just serverUrl, state = Running, upToDate = True}
+                    server = ServerStatus {url = Just serverUrl, state = Running, upToDate = True}
                   }
           readStatusFile waspProjectDir `shouldReturn` Just runningUpToDate
 
@@ -199,7 +200,7 @@ spec_DevStatus = do
           readStatusFile waspProjectDir
             `shouldReturn` Just runningUpToDate {server = runningUpToDate.server {upToDate = False}}
 
-          reporter.recordEvent $ ServerStatusChanged $ ServerRunning t2
+          reporter.recordEvent $ ServerStatusChanged $ ServerGenerator.ServerRunning t2
           readStatusFile waspProjectDir `shouldReturn` Just runningUpToDate
 
           reporter.recordEvent CompileStarted
@@ -219,12 +220,12 @@ spec_DevStatus = do
           reporter.claimDevStatus `shouldReturn` Nothing
 
           reporter.recordEvent $ InitialCompileSucceeded ["warn 1"]
-          reporter.recordEvent $ DevUrlsUpdated clientUrl serverUrl
+          reporter.recordEvent $ UrlsUpdated clientUrl serverUrl
           let expectedUpToDate =
                 initialDevStatus
-                  { compilation = UpToDate ["warn 1"],
+                  { compilation = CompilationUpToDate ["warn 1"],
                     client = ClientStatus $ Just clientUrl,
-                    server = ServerDevStatus {url = Just serverUrl, state = Updating, upToDate = False}
+                    server = ServerStatus {url = Just serverUrl, state = Updating, upToDate = False}
                   }
           reporter.claimDevStatus `shouldReturn` Just expectedUpToDate
           reporter.claimDevStatus `shouldReturn` Nothing
@@ -244,7 +245,7 @@ spec_DevStatus = do
         { pid,
           compilation = Compiling,
           client = ClientStatus Nothing,
-          server = ServerDevStatus {url = Nothing, state = Updating, upToDate = False}
+          server = ServerStatus {url = Nothing, state = Updating, upToDate = False}
         }
 
     devStatusFilePath waspProjectDir =
