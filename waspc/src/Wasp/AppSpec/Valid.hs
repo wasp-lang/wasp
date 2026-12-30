@@ -57,30 +57,27 @@ validateAppSpec :: AppSpec -> [ValidationError]
 validateAppSpec spec =
   case validateExactlyOneAppExists spec of
     Just err -> [err]
-    Nothing
-      -- The other checks name the declarations, so they wait until each has a name.
-      | any (isBlank . getDeclName) spec.decls -> validateDeclarationNames spec
-      | otherwise ->
-          -- NOTE: We check these only if App exists because they all rely on it existing.
-          concat
-            [ validateWasp spec,
-              validateAppAuthIsSetIfAnyPageRequiresAuth spec,
-              validateUserEntity spec,
-              validateOnlyEmailOrUsernameAndPasswordAuthIsUsed spec,
-              validateEmailSenderIsDefinedIfEmailAuthIsUsed spec,
-              validateDummyEmailSenderIsNotUsedInProduction spec,
-              validateDbIsPostgresIfPgBossUsed spec,
-              validateApiRoutesAreUnique spec,
-              validateApiNamespacePathsAreUnique spec,
-              validateOperationEntitiesAreUnique spec,
-              validateUniqueDeclarationNames spec,
-              validateDeclarationNames spec,
-              validateWebAppBaseDir spec,
-              validateUserNodeVersionRange spec,
-              validateAtLeastOneRoute spec,
-              validatePrerenderRoutes spec,
-              validateMcp spec (getApp spec)
-            ]
+    Nothing ->
+      -- NOTE: We check these only if App exists because they all rely on it existing.
+      concat
+        [ validateWasp spec,
+          validateAppAuthIsSetIfAnyPageRequiresAuth spec,
+          validateUserEntity spec,
+          validateOnlyEmailOrUsernameAndPasswordAuthIsUsed spec,
+          validateEmailSenderIsDefinedIfEmailAuthIsUsed spec,
+          validateDummyEmailSenderIsNotUsedInProduction spec,
+          validateDbIsPostgresIfPgBossUsed spec,
+          validateApiRoutesAreUnique spec,
+          validateApiNamespacePathsAreUnique spec,
+          validateOperationEntitiesAreUnique spec,
+          validateUniqueDeclarationNames spec,
+          validateDeclarationNames spec,
+          validateWebAppBaseDir spec,
+          validateUserNodeVersionRange spec,
+          validateAtLeastOneRoute spec,
+          validatePrerenderRoutes spec,
+          validateMcp spec (getApp spec)
+        ]
 
 validateExactlyOneAppExists :: AppSpec -> Maybe ValidationError
 validateExactlyOneAppExists spec =

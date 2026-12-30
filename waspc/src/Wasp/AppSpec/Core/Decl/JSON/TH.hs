@@ -12,7 +12,6 @@ import Data.Functor ((<&>))
 import Language.Haskell.TH
 import Wasp.AppSpec.Core.Decl (Decl, makeDecl)
 import Wasp.AppSpec.Core.IsDecl (IsDecl (declTypeName))
-import Wasp.Util (isBlank)
 import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
 
 generateFromJsonInstanceForDecl :: Q [Dec]
@@ -21,9 +20,9 @@ generateFromJsonInstanceForDecl = do
   caseMatches <- mapM getCaseMatchForDeclType declTypes
 
   -- Generates:
-  --   _ -> fail $ describeUnknownDeclType declType
+  --   _ -> fail $ "Unknown " <> styleLiteral "declType" <> " " <> styleUserProvidedValue declType <> "."
   defaultCaseMatch <-
-    [e|fail $ describeUnknownDeclType declType|]
+    [e|fail $ "Unknown " <> styleLiteral "declType" <> " " <> styleUserProvidedValue declType <> "."|]
       <&> \body -> [Match WildP (NormalB body) []]
 
   [d|
@@ -63,8 +62,3 @@ generateFromJsonInstanceForDecl = do
     reifyInstancesOfIsDeclClass = do
       ClassI _ isDeclInstances <- reify ''IsDecl
       pure [t | InstanceD _ _ (AppT _ t) _ <- isDeclInstances]
-
-describeUnknownDeclType :: String -> String
-describeUnknownDeclType declType
-  | isBlank declType = "A declaration has an empty " <> styleLiteral "declType" <> "."
-  | otherwise = "Unknown " <> styleLiteral "declType" <> " " <> styleUserProvidedValue declType <> "."
