@@ -6,7 +6,7 @@ import Wasp.AppSpec qualified as AS
 import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Generator.Valid.PackageJson.Common (DependencySpecification, getAllWaspDependencies)
 import Wasp.Util (isBlank)
-import Wasp.Util.TextStyle (styleLiteral, styleUserProvidedValue)
+import Wasp.Util.TextStyle (styleUserProvidedValue)
 import Wasp.Validator qualified as V
 
 waspConfigValidator :: AS.AppSpec -> V.Validator P.PackageJson
@@ -33,7 +33,7 @@ overriddenDepsValidator spec =
 
     overriddenVersionValidator Nothing _ = unrecognizedDepError
     overriddenVersionValidator (Just expectedVersion) actualVersion
-      | isBlank actualVersion = V.failure $ "Wasp requires version " ++ styleLiteral expectedVersion ++ ", but the override has an empty version."
+      | isBlank actualVersion = V.failure $ "Wasp requires version " ++ styleUserProvidedValue expectedVersion ++ ", but the override has an empty version."
       | actualVersion == expectedVersion = V.success
       | otherwise = incorrectDepVersionError expectedVersion actualVersion
 
