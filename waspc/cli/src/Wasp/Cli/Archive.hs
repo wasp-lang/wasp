@@ -46,4 +46,4 @@ fetchArchiveAndCopySubdirToDisk archiveDownloadUrl targetFolder destinationOnDis
         =<< BL.readFile (SP.fromAbsFile sourceFile)
 
     showException :: SomeException -> Either String ()
-    showException = Left . show
+    showException exception = Left $ "Couldn't download or unpack the archive: " ++ show exception

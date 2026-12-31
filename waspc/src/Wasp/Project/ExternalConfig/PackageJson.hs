@@ -37,7 +37,7 @@ parseAndValidateUserPackageJson waspDir tsConfigPaths = fmap eitherToValidation 
     errors -> liftEither $ Left errors
   where
     userPackageJsonFileOrError = maybeToEither fileNotFoundMessage <$> findUserPackageJsonFile waspDir
-    fileNotFoundMessage = "Couldn't find the " ++ styleLiteral "package.json" ++ " file in the " ++ styleValue (toFilePath waspDir) ++ " directory"
+    fileNotFoundMessage = "Couldn't find the " ++ styleLiteral "package.json" ++ " file in the " ++ styleValue (toFilePath waspDir) ++ " directory."
 
 findUserPackageJsonFile :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe (Path' Abs (File UserPackageJsonFile)))
 findUserPackageJsonFile waspProjectDir = findFileInWaspProjectDir waspProjectDir userPackageJsonInWaspProjectDir

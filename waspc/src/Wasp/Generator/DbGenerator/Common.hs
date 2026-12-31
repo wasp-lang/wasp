@@ -139,5 +139,5 @@ parseEntity name body = case Psl.Parser.Model.parseBody body of
   Left err ->
     logAndThrowGeneratorError
       $ GenericGeneratorError
-      $ "Error while generating " ++ styleLiteral name ++ " entity: " ++ show err
+      $ "Error while generating " ++ styleLiteral name ++ " entity: " ++ err
   Right pslBody -> return $ AS.Entity.makeEntity $ Psl.Model.Model name pslBody

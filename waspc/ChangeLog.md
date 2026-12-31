@@ -133,6 +133,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The Wasp CLI now uses more consistent styles for code, file names, URLs, commands and the telemetry status. ([#5625](https://github.com/wasp-lang/wasp/pull/5625))
 - When a value given to the Wasp CLI is empty (e.g. `--client-url=`, or an MCP scope with no name), the error now says so in words, and what the value should be. ([#5855](https://github.com/wasp-lang/wasp/pull/5855))
 - The lists of facts that the Wasp CLI prints (e.g. the addresses that `wasp dev` shows) now follow the new look too. ([#5626](https://github.com/wasp-lang/wasp/pull/5626))
+- The Wasp CLI's messages are reworded to read the same way everywhere, e.g. `Building the SDK`, `Failed to migrate the database` and `Couldn't find the Wasp project root`. ([#5566](https://github.com/wasp-lang/wasp/pull/5566))
 
 ### 📖 Documentation
 

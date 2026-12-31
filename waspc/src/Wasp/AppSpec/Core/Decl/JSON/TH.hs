@@ -20,9 +20,9 @@ generateFromJsonInstanceForDecl = do
   caseMatches <- mapM getCaseMatchForDeclType declTypes
 
   -- Generates:
-  --   _ -> fail $ "Unknown " <> styleLiteral "declType" <> " " <> styleValue declType
+  --   _ -> fail $ "Unknown " <> styleLiteral "declType" <> " " <> styleValue declType <> "."
   defaultCaseMatch <-
-    [e|fail $ "Unknown " <> styleLiteral "declType" <> " " <> styleValue declType|]
+    [e|fail $ "Unknown " <> styleLiteral "declType" <> " " <> styleValue declType <> "."|]
       <&> \body -> [Match WildP (NormalB body) []]
 
   [d|

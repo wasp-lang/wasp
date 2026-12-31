@@ -30,7 +30,7 @@ import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal (PrismaCliReady, SdkReady, UserCodeTypeChecked))
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 import Wasp.Util (isBlank)
-import Wasp.Util.TextStyle (styleValue)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 -- | Seed functions import the SDK.--
 -- Seeding type-checks the user's code with `tsc --build`, which doesn't notice
@@ -45,9 +45,9 @@ seed (SeedArgs {seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCom
   nameOfSeedToRun <- obtainNameOfExistingSeedToRun maybeUserProvidedSeedName appSpec
 
   console <- getConsole
-  runTaskC ("Running database seed " <> nameOfSeedToRun) . handOverTerminalC $
+  runTaskC ("Running the " <> styleValue nameOfSeedToRun <> " seed") . handOverTerminalC $
     liftIO (dbSeed console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir nameOfSeedToRun)
-      >>= either (E.throwError . singleProblemError "Database seeding failed") return
+      >>= either (E.throwError . singleProblemError "Failed to seed the database") return
 
 newtype SeedArgs = SeedArgs
   { seedName :: Maybe String
@@ -97,8 +97,10 @@ obtainNameOfExistingSeedToRun maybeUserProvidedSeedName spec = do
       Just seeds@(_ : _) -> return $ NE.fromList seeds
       _noSeeds ->
         (E.throwError . singleProblemError "No seeds defined") $
-          "You haven't defined any database seeding functions, so there is nothing to run!\n"
-            <> "To do so, define seeding functions via app.db.seeds in your Wasp spec."
+          "You haven't defined any database seeding functions, so there is nothing to run.\n"
+            <> "To do so, define seeding functions via "
+            <> styleLiteral "app.db.seeds"
+            <> " in your Wasp spec."
 
     getSeedNames :: (Functor f) => f AS.ExtImport.ExtImport -> f String
     getSeedNames seeds = AS.ExtImport.importIdentifier <$> seeds

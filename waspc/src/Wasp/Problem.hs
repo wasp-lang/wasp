@@ -7,6 +7,7 @@ module Wasp.Problem
   )
 where
 
+import Data.List (isSuffixOf)
 import Wasp.Util (trim)
 
 -- | An error or a warning for the user.
@@ -42,4 +43,7 @@ problemWithToolOutput text failedToolOutput = (problem text) {toolOutput = Just 
 
 describeProblem :: Problem -> String
 describeProblem Problem {headline = problemHeadline, details = ""} = problemHeadline
-describeProblem Problem {headline = problemHeadline, details = problemDetails} = problemHeadline ++ ": " ++ problemDetails
+describeProblem Problem {headline = problemHeadline, details = problemDetails}
+  -- A headline that is a full sentence is followed by the details as they are.
+  | "." `isSuffixOf` problemHeadline = problemHeadline ++ " " ++ problemDetails
+  | otherwise = problemHeadline ++ ": " ++ problemDetails

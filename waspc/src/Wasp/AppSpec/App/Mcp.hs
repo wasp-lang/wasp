@@ -52,7 +52,7 @@ instance FromJSON McpRateLimit where
     case (kind :: T.Text) of
       "disabled" -> pure RateLimitDisabled
       "enabled" -> RateLimitEnabled <$> obj .:? "maxRequests" <*> obj .:? "windowSeconds"
-      other -> fail $ "Unknown " ++ styleLiteral "McpRateLimit" ++ " kind: " ++ styleValue (T.unpack other)
+      other -> fail $ "Unknown " ++ styleLiteral "McpRateLimit" ++ " kind: " ++ styleValue (T.unpack other) ++ "."
 
 instance ToJSON McpRateLimit where
   toJSON RateLimitDisabled = object ["kind" .= ("disabled" :: T.Text)]
@@ -72,7 +72,7 @@ instance FromJSON McpInsufficientScope where
   parseJSON = withText "McpInsufficientScope" $ \case
     "stepUp" -> pure StepUp
     "hide" -> pure Hide
-    other -> fail $ "Unknown " ++ styleLiteral "insufficientScope" ++ ": " ++ styleValue (T.unpack other)
+    other -> fail $ "Unknown " ++ styleLiteral "insufficientScope" ++ ": " ++ styleValue (T.unpack other) ++ ". Wasp supports " ++ styleValue "stepUp" ++ " and " ++ styleValue "hide" ++ "."
 
 instance ToJSON McpInsufficientScope where
   toJSON StepUp = Aeson.String "stepUp"

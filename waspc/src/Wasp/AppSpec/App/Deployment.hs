@@ -24,7 +24,7 @@ instance FromJSON DeploymentMode where
   parseJSON = withText "DeploymentMode" $ \deploymentMode ->
     case deploymentMode of
       "split" -> pure Split
-      _ -> fail $ "Unknown deployment mode: " ++ styleValue (T.unpack deploymentMode)
+      _ -> fail $ "Unknown deployment mode: " ++ styleValue (T.unpack deploymentMode) ++ ". Wasp supports " ++ styleValue "split" ++ "."
 
 instance ToJSON DeploymentMode where
   toJSON Split = String "split"
