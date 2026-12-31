@@ -23,9 +23,7 @@ import Data.Char (isControl, showLitChar)
 import Data.List (stripPrefix)
 
 -- | Applies the Wasp CLI standardized code styling to a string. Meant for a
--- command or a piece of code that is mentioned in a sentence. A single word
--- of code (a config field, a flag, a keyword) marks its own ends, so it gets
--- 'styleLiteral'.
+-- command or a piece of code that is mentioned in a sentence.
 styleCode :: String -> String
 styleCode "" = ""
 styleCode code = styleLiteral $ "`" ++ code ++ "`"
