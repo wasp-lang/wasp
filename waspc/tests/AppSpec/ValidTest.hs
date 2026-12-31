@@ -84,11 +84,11 @@ spec_AppSpecValid = do
                              [ "Invalid Wasp version requirement: " ++ styleValue invalidWaspVersion,
                                "Make sure to use a npm-compatible version range.",
                                "For example: "
-                                 ++ styleLiteral (show $ SV.backwardsCompatibleWith WV.waspVersion)
+                                 ++ styleValue (show $ SV.backwardsCompatibleWith WV.waspVersion)
                                  ++ ", "
-                                 ++ styleLiteral (show $ SV.approximatelyEquivalentTo WV.waspVersion)
+                                 ++ styleValue (show $ SV.approximatelyEquivalentTo WV.waspVersion)
                                  ++ " or "
-                                 ++ styleLiteral (show $ SV.eq WV.waspVersion)
+                                 ++ styleValue (show $ SV.eq WV.waspVersion)
                              ]
                        ]
 
@@ -100,7 +100,7 @@ spec_AppSpecValid = do
                            unlines
                              [ "Your Wasp version does not match the app's requirements.",
                                "You are running Wasp " ++ styleLiteral (show WV.waspVersion) ++ ".",
-                               "This app requires Wasp " ++ styleLiteral ("^" ++ show incompatibleWaspVersion) ++ ".",
+                               "This app requires Wasp " ++ styleValue ("^" ++ show incompatibleWaspVersion) ++ ".",
                                "To install a specific version of Wasp, do:",
                                "  " ++ styleLiteral "npm i -g @wasp/cli@x.y.z",
                                "where " ++ styleLiteral "x.y.z" ++ " is your desired version.",
