@@ -2,6 +2,7 @@ module Wasp.Util.TextStyle
   ( Style (..),
     styleCode,
     styleLiteral,
+    styleValue,
     applyStyles,
     getAnsiCodeFor,
     ansiEscapeCode,
@@ -17,6 +18,7 @@ module Wasp.Util.TextStyle
   )
 where
 
+import Data.Char (isControl, showLitChar)
 import Data.List (stripPrefix)
 
 -- | Applies the Wasp CLI standardized code styling to a string. Meant for a
@@ -34,6 +36,20 @@ styleCode code = styleLiteral $ "`" ++ code ++ "`"
 styleLiteral :: String -> String
 styleLiteral "" = ""
 styleLiteral str = ansiEscapeCode ++ getAnsiCodeFor Yellow ++ str ++ ansiEscapeCode ++ ansiResetForegroundCode
+
+-- | For a value that the user provides: one that they did provide (something
+-- they typed in a command, a name or a text from their project, a path on
+-- their machine), or one that Wasp tells them to provide. It is shown in
+-- quotes, so that a value that is empty, or has spaces at its ends, can still
+-- be seen.
+styleValue :: String -> String
+styleValue value = styleLiteral $ "\"" ++ concatMap escapeChar value ++ "\""
+  where
+    escapeChar '"' = "\\\""
+    escapeChar '\\' = "\\\\"
+    escapeChar char
+      | isControl char = showLitChar char ""
+      | otherwise = [char]
 
 -- | Applies the Wasp CLI standardized text styling to a string. Currently, this
 -- is a no-op, but it exists for future-proofing. And to make consecutive calls

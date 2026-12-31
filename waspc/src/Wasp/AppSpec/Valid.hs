@@ -11,7 +11,7 @@ where
 
 import Control.Monad (unless)
 import Data.Bifunctor (first)
-import Data.List (find, groupBy, intercalate, sortBy)
+import Data.List (find, groupBy, intercalate, nub, sortBy)
 import Data.Maybe (fromMaybe, isJust, isNothing)
 import Text.Parsec qualified as P
 import Wasp.AppSpec (AppSpec)
@@ -48,6 +48,7 @@ import Wasp.SemanticVersion qualified as SV
 import Wasp.SemanticVersion.VersionBound qualified as SVB
 import Wasp.Util (findDuplicateElems, indent, isCapitalized)
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 import Wasp.Util.WebRouterPath (doesConcretePathMatchRoutePattern, pathHasDynamicSegments)
 import Wasp.Valid (ValidationError (..))
 import Wasp.Version qualified as WV
@@ -81,12 +82,12 @@ validateAppSpec spec =
 validateExactlyOneAppExists :: AppSpec -> Maybe ValidationError
 validateExactlyOneAppExists spec =
   case AS.takeDecls @App spec.decls of
-    [] -> Just $ GenericValidationError "You are missing an 'app' declaration in your Wasp app."
+    [] -> Just $ GenericValidationError $ "You are missing an " ++ styleLiteral "app" ++ " declaration in your Wasp app."
     [_] -> Nothing
     apps ->
       Just
         $ GenericValidationError
-        $ "You have more than one 'app' declaration in your Wasp app. You have " ++ show (length apps) ++ "."
+        $ "You have more than one " ++ styleLiteral "app" ++ " declaration in your Wasp app. You have " ++ show (length apps) ++ "."
 
 validateWasp :: AppSpec -> [ValidationError]
 validateWasp = validateWaspVersion . Wasp.version . App.wasp . getApp
@@ -103,14 +104,14 @@ validateWaspVersion specWaspVersionStr = eitherUnitToErrorList $ do
     parseErrorToValidationError _err =
       GenericValidationError $
         unlines
-          [ "Invalid Wasp version requirement: " ++ specWaspVersionStr,
+          [ "Invalid Wasp version requirement: " ++ styleValue specWaspVersionStr,
             "Make sure to use a npm-compatible version range.",
             "For example: "
-              ++ show (SV.backwardsCompatibleWith WV.waspVersion)
+              ++ styleValue (show $ SV.backwardsCompatibleWith WV.waspVersion)
               ++ ", "
-              ++ show (SV.approximatelyEquivalentTo WV.waspVersion)
+              ++ styleValue (show $ SV.approximatelyEquivalentTo WV.waspVersion)
               ++ " or "
-              ++ show (SV.eq WV.waspVersion)
+              ++ styleValue (show $ SV.eq WV.waspVersion)
           ]
 
     incompatibleVersionError :: SV.Version -> SV.Range -> ValidationError
@@ -118,13 +119,13 @@ validateWaspVersion specWaspVersionStr = eitherUnitToErrorList $ do
       GenericValidationError $
         unlines
           [ "Your Wasp version does not match the app's requirements.",
-            "You are running Wasp " ++ show actualVersion ++ ".",
-            "This app requires Wasp " ++ show expectedVersionRange ++ ".",
+            "You are running Wasp " ++ styleLiteral (show actualVersion) ++ ".",
+            "This app requires Wasp " ++ styleValue (show expectedVersionRange) ++ ".",
             "To install a specific version of Wasp, do:",
-            indent 2 $ getInstallationCommand $ Just "x.y.z",
-            "where x.y.z is your desired version.",
+            indent 2 $ styleLiteral $ getInstallationCommand $ Just "x.y.z",
+            "where " ++ styleLiteral "x.y.z" ++ " is your desired version.",
             legacyVersionsNote,
-            "Check https://github.com/wasp-lang/wasp/releases for the list of valid versions."
+            "Check " ++ styleLiteral "https://github.com/wasp-lang/wasp/releases" ++ " for the list of valid versions."
           ]
 
     eitherUnitToErrorList :: Either e () -> [e]
@@ -146,13 +147,13 @@ validateUserEntity spec =
         userEntity = AS.resolveRef spec auth.userEntity
         userEntityName = Entity.getName userEntity
 
-        userEntityMissingIdFieldError = GenericValidationError $ "Entity '" ++ userEntityName ++ "' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute)"
-        userEntityIdFieldMissingDefaultAttrError = GenericValidationError $ "Entity '" ++ userEntityName ++ "' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute) with a default value"
+        userEntityMissingIdFieldError = GenericValidationError $ "Entity " ++ styleValue userEntityName ++ " (referenced by " ++ styleLiteral "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleLiteral "@id" ++ " attribute)"
+        userEntityIdFieldMissingDefaultAttrError = GenericValidationError $ "Entity " ++ styleValue userEntityName ++ " (referenced by " ++ styleLiteral "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleLiteral "@id" ++ " attribute) with a default value"
 
 validateAppAuthIsSetIfAnyPageRequiresAuth :: AppSpec -> [ValidationError]
 validateAppAuthIsSetIfAnyPageRequiresAuth spec =
-  [ GenericValidationError
-      "Expected app.auth to be defined since there are Pages with authRequired set to true."
+  [ GenericValidationError $
+      "Expected " ++ styleLiteral "app.auth" ++ " to be defined since there are Pages with " ++ styleLiteral "authRequired" ++ " set to " ++ styleLiteral "true" ++ "."
   | anyPageRequiresAuth && not (isAuthEnabled spec)
   ]
   where
@@ -163,8 +164,8 @@ validateOnlyEmailOrUsernameAndPasswordAuthIsUsed spec =
   case (getApp spec).auth of
     Nothing -> []
     Just auth ->
-      [ GenericValidationError
-          "Expected app.auth to use either email or username and password authentication, but not both."
+      [ GenericValidationError $
+          "Expected " ++ styleLiteral "app.auth" ++ " to use either email or username and password authentication, but not both."
       | areBothAuthMethodsUsed
       ]
       where
@@ -173,7 +174,7 @@ validateOnlyEmailOrUsernameAndPasswordAuthIsUsed spec =
 validateDbIsPostgresIfPgBossUsed :: AppSpec -> [ValidationError]
 validateDbIsPostgresIfPgBossUsed spec =
   [ GenericValidationError
-      ("The database provider in the schema.prisma file must be \"" ++ Psl.Db.dbProviderPostgresqlStringLiteral ++ "\" since there are jobs with executor set to PgBoss.")
+      ("The database provider in the " ++ styleLiteral "schema.prisma" ++ " file must be " ++ styleValue Psl.Db.dbProviderPostgresqlStringLiteral ++ " since there are jobs with " ++ styleLiteral "executor" ++ " set to " ++ styleValue "PgBoss" ++ ".")
   | isPgBossJobExecutorUsed spec && not (isPostgresUsed spec)
   ]
 
@@ -182,7 +183,7 @@ validateEmailSenderIsDefinedIfEmailAuthIsUsed spec = case app.auth of
   Nothing -> []
   Just auth ->
     if Auth.isEmailAuthEnabled auth && isNothing app.emailSender
-      then [GenericValidationError "app.emailSender must be specified when using email auth. You can use the Dummy email sender for development purposes."]
+      then [GenericValidationError $ styleLiteral "app.emailSender" ++ " must be specified when using email auth. You can use the " ++ styleValue "Dummy" ++ " email sender for development purposes."]
       else []
   where
     app = getApp spec
@@ -190,7 +191,7 @@ validateEmailSenderIsDefinedIfEmailAuthIsUsed spec = case app.auth of
 validateDummyEmailSenderIsNotUsedInProduction :: AppSpec -> [ValidationError]
 validateDummyEmailSenderIsNotUsedInProduction spec =
   if AS.isProduction spec && isDummyEmailSenderUsed
-    then [GenericValidationError "app.emailSender must not be set to Dummy when building for production."]
+    then [GenericValidationError $ styleLiteral "app.emailSender" ++ " must not be set to " ++ styleValue "Dummy" ++ " when building for production."]
     else []
   where
     isDummyEmailSenderUsed = maybe False AS.EmailSender.isDummyEmailSender app.emailSender
@@ -200,10 +201,13 @@ validateApiRoutesAreUnique :: AppSpec -> [ValidationError]
 validateApiRoutesAreUnique spec =
   if null groupsOfConflictingRoutes
     then []
-    else [GenericValidationError $ "`api` routes must be unique. Duplicates: " ++ intercalate ", " (show <$> groupsOfConflictingRoutes)]
+    else [GenericValidationError $ styleLiteral "api" ++ " routes must be unique. Duplicates: " ++ intercalate ", " (describeRoutes <$> groupsOfConflictingRoutes)]
   where
     apiRoutes = AS.Api.httpRoute <$> AS.getApis spec
     groupsOfConflictingRoutes = filter ((> 1) . length) (groupBy routesHaveConflictingDefinitions $ sortBy routeComparator apiRoutes)
+
+    describeRoutes = intercalate " and " . map describeRoute . nub
+    describeRoute (method, path) = styleLiteral (show method) ++ " " ++ styleValue path
 
     routeComparator :: (AS.Api.HttpMethod, String) -> (AS.Api.HttpMethod, String) -> Ordering
     routeComparator l r | routesHaveConflictingDefinitions l r = EQ
@@ -220,7 +224,7 @@ validateApiNamespacePathsAreUnique :: AppSpec -> [ValidationError]
 validateApiNamespacePathsAreUnique spec =
   if null duplicatePaths
     then []
-    else [GenericValidationError $ "`apiNamespace` paths must be unique. Duplicates: " ++ intercalate ", " duplicatePaths]
+    else [GenericValidationError $ styleLiteral "apiNamespace" ++ " paths must be unique. Duplicates: " ++ intercalate ", " (map styleValue duplicatePaths)]
   where
     namespacePaths = AS.ApiNamespace.path <$> AS.getApiNamespaces spec
     duplicatePaths = findDuplicateElems namespacePaths
@@ -236,16 +240,18 @@ validateOperationEntitiesAreUnique spec =
         [ GenericValidationError $
             "The "
               ++ describeOperation operation
-              ++ " lists the same entity more than once in its 'entities' list: "
-              ++ intercalate ", " (map show duplicateEntityNames)
+              ++ " lists the same entity more than once in its "
+              ++ styleLiteral "entities"
+              ++ " list: "
+              ++ intercalate ", " (map styleValue duplicateEntityNames)
               ++ ". Please remove the duplicate entity references."
         ]
       where
         entityNames = maybe [] (map AS.refName) (AS.Operation.getEntities operation)
 
     describeOperation :: AS.Operation.Operation -> String
-    describeOperation (AS.Operation.QueryOp query) = "query '" ++ query.name ++ "'"
-    describeOperation (AS.Operation.ActionOp action) = "action '" ++ action.name ++ "'"
+    describeOperation (AS.Operation.QueryOp query) = "query " ++ styleValue query.name
+    describeOperation (AS.Operation.ActionOp action) = "action " ++ styleValue action.name
 
 {- ORMOLU_DISABLE -}
 -- *** MAKE SURE TO UPDATE: Unit tests in `AppSpec.ValidTest` module named "duplicate declarations validation"
@@ -270,10 +276,10 @@ validateUniqueDeclarationNames spec =
       (firstDuplicateDeclName : _) ->
         [ GenericValidationError $
             "There are duplicate "
-              ++ declTypeName
-              ++ " declarations with name '"
-              ++ firstDuplicateDeclName
-              ++ "'."
+              ++ styleLiteral declTypeName
+              ++ " declarations with name "
+              ++ styleValue firstDuplicateDeclName
+              ++ "."
         ]
       where
         duplicateDeclNames :: [String]
@@ -295,7 +301,7 @@ validateDeclarationNames spec =
             _ ->
               [ GenericValidationError $
                   "Operation names must start with a lowercase letter. Please rename operations: "
-                    ++ intercalate ", " capitalizedOperationNames
+                    ++ intercalate ", " (map styleValue capitalizedOperationNames)
                     ++ "."
               ]
 
@@ -306,7 +312,7 @@ validateDeclarationNames spec =
             _ ->
               [ GenericValidationError $
                   "Job names must start with a lowercase letter. Please rename jobs: "
-                    ++ intercalate ", " capitalizedJobNames
+                    ++ intercalate ", " (map styleValue capitalizedJobNames)
                     ++ "."
               ]
 
@@ -317,7 +323,7 @@ validateDeclarationNames spec =
             _ ->
               [ GenericValidationError $
                   "Entity names must start with an uppercase letter. Please rename entities: "
-                    ++ intercalate ", " nonCapitalizedEntityNames
+                    ++ intercalate ", " (map styleValue nonCapitalizedEntityNames)
                     ++ "."
               ]
 
@@ -344,7 +350,7 @@ validateDeclarationNames spec =
             _ ->
               [ GenericValidationError
                   $ intercalate "\n"
-                  $ ("Please rename: " ++ intercalate ", " invalidIdentifierDeclNames ++ ". Each declaration name:")
+                  $ ("Please rename: " ++ intercalate ", " (map styleValue invalidIdentifierDeclNames) ++ ". Each declaration name:")
                     : map (indent 2 . ("- " ++)) waspIdentifierNameRules
               ]
 
@@ -352,7 +358,7 @@ validateWebAppBaseDir :: AppSpec -> [ValidationError]
 validateWebAppBaseDir spec = case maybeBaseDir of
   Just baseDir
     | not (startsWithSlash baseDir) ->
-        [GenericValidationError "The app.client.baseDir should start with a slash e.g. \"/test\""]
+        [GenericValidationError $ "The " ++ styleLiteral "app.client.baseDir" ++ " should start with a slash e.g. " ++ styleValue "/test"]
   _anyOtherCase -> []
   where
     maybeBaseDir = Client.baseDir =<< (getApp spec).client
@@ -376,12 +382,12 @@ validateUserNodeVersionRange spec =
         then
           [ GenericValidationError $
               "Your app's Node version range ("
-                <> show userRange
+                <> styleLiteral (show userRange)
                 <> ") allows versions lower than "
-                <> show oldestWaspSupportedNodeVersion
+                <> styleLiteral (show oldestWaspSupportedNodeVersion)
                 <> "."
-                <> " Wasp only works with Node >= "
-                <> show oldestWaspSupportedNodeVersion
+                <> " Wasp only works with Node "
+                <> styleLiteral (">= " <> show oldestWaspSupportedNodeVersion)
                 <> "."
           ]
         else []
@@ -392,7 +398,7 @@ validateUserNodeVersionRange spec =
         then
           [ GenericValidationWarning $
               "Your app's Node version range ("
-                <> show userRange
+                <> styleLiteral (show userRange)
                 <> ") allows breaking changes."
                 <> "To ensure consistency between development and production environments,"
                 <> " we recommend you narrow down your Node version range to not allow breaking changes."
@@ -403,8 +409,8 @@ validateAtLeastOneRoute :: AppSpec -> [ValidationError]
 validateAtLeastOneRoute spec =
   if null routes
     then
-      [ GenericValidationError
-          "You must have at least one route in your app. You can add it using the 'route' declaration."
+      [ GenericValidationError $
+          "You must have at least one route in your app. You can add it using the " ++ styleLiteral "route" ++ " declaration."
       ]
     else []
   where
@@ -420,9 +426,13 @@ validatePrerenderRoutes spec =
     validatePrerenderRoute route =
       concatMap (validatePrerenderPath route) (prerenderPaths route)
         ++ [ GenericValidationError $
-               "Route '"
-                 ++ route.name
-                 ++ "' has prerendering enabled but its page has authRequired set to true."
+               "Route "
+                 ++ styleValue route.name
+                 ++ " has prerendering enabled but its page has "
+                 ++ styleLiteral "authRequired"
+                 ++ " set to "
+                 ++ styleLiteral "true"
+                 ++ "."
                  ++ " Prerendered routes cannot require authentication."
            | pageRequiresAuth (getPage route)
            ]
@@ -430,20 +440,20 @@ validatePrerenderRoutes spec =
     validatePrerenderPath route path
       | pathHasDynamicSegments path =
           [ GenericValidationError $
-              "Route '"
-                ++ route.name
-                ++ "' lists prerender path ("
-                ++ path
+              "Route "
+                ++ styleValue route.name
+                ++ " lists prerender path ("
+                ++ styleValue path
                 ++ ") which contains dynamic segments. Prerender paths must be fully static."
           ]
       | not (doesConcretePathMatchRoutePattern route.path path) =
           [ GenericValidationError $
-              "Route '"
-                ++ route.name
-                ++ "' lists prerender path ("
-                ++ path
+              "Route "
+                ++ styleValue route.name
+                ++ " lists prerender path ("
+                ++ styleValue path
                 ++ ") which does not match the route's path pattern ("
-                ++ route.path
+                ++ styleValue route.path
                 ++ ")."
           ]
       | otherwise = []

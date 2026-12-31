@@ -20,6 +20,7 @@ import Wasp.SemanticVersion qualified as SV
 import Wasp.Util (trim)
 import Wasp.Util.Docker qualified as Docker
 import Wasp.Util.GitRev (gitRevDescription)
+import Wasp.Util.TextStyle (styleLiteral)
 import Wasp.Util.TextStyle qualified as TextStyle
 import Wasp.Version (waspVersion)
 
@@ -55,7 +56,7 @@ checks =
     makeToolVersionCheck name minVersion getCurrentVersion =
       checkToolExists name
         >> checkToolVersion minVersion getCurrentVersion
-        <&> show
+        <&> styleLiteral . show
 
 renderCheckResult :: String -> Either String String -> String
 renderCheckResult title result =
@@ -67,13 +68,13 @@ renderCheckResult title result =
       Left _ -> TextStyle.styleError "[✗]"
 
 checkWasp :: Check String
-checkWasp = return $ show waspVersion ++ gitInfo
+checkWasp = return $ styleLiteral (show waspVersion) ++ gitInfo
   where
-    gitInfo = maybe "" (\description -> " (git " ++ description ++ ")") gitRevDescription
+    gitInfo = maybe "" (\description -> " (git " ++ styleLiteral description ++ ")") gitRevDescription
 
 checkSystem :: Check String
 checkSystem =
-  unwords . filter (not . null) . catMaybes
+  styleLiteral . unwords . filter (not . null) . catMaybes
     <$> sequence
       [ return $ Just System.Info.os,
         liftIO $ eitherToMaybe <$> getOsVersion,
@@ -88,7 +89,7 @@ checkDocker :: Check ()
 checkDocker =
   checkToolExists "docker"
     >> withExceptT
-      (const "docker daemon is not running")
+      (const $ styleLiteral "docker" ++ " daemon is not running")
       (ExceptT Docker.checkDockerDaemonConnection)
 
 checkToolVersion :: SV.Version -> Check SV.Version -> Check SV.Version
@@ -96,7 +97,7 @@ checkToolVersion minVersion getUserVersion = do
   userVersion <- getUserVersion
   when (userVersion < minVersion) $ do
     throwError $
-      show userVersion ++ " (Wasp requires at least " ++ show minVersion ++ ")"
+      styleLiteral (show userVersion) ++ " (Wasp requires at least " ++ styleLiteral (show minVersion) ++ ")"
   return userVersion
 
 checkToolExists :: String -> Check ()
@@ -104,4 +105,4 @@ checkToolExists toolName =
   liftIO (findExecutable toolName)
     >>= \case
       Just _ -> return ()
-      Nothing -> throwError "not found in PATH"
+      Nothing -> throwError $ "not found in " ++ styleLiteral "PATH"

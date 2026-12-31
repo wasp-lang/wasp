@@ -14,6 +14,7 @@ import Validation (Validation (..))
 import Wasp.ExternalConfig.TsConfig qualified as T
 import Wasp.Project.Common (CompileError, RootTsConfigFile, TsConfigPaths (..), WaspProjectDir, tsConfigPaths)
 import Wasp.Project.ExternalConfig.TsConfig (parseAndValidateTsConfigFile)
+import Wasp.Util.TextStyle (styleCode)
 import Wasp.Validator qualified as V
 
 parseAndValidateRootTsConfig ::
@@ -45,4 +46,4 @@ rootTsConfigValidator =
       where
         missingReferenceError =
           V.failure $
-            "Missing required reference { \"path\": " ++ show expectedPath ++ " }."
+            "Missing required reference " ++ styleCode ("{ \"path\": " ++ show expectedPath ++ " }") ++ "."

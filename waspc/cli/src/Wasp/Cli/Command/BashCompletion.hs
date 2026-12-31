@@ -36,9 +36,11 @@ bashCompletion = do
     throwNoInputToCompleteError =
       throwError
         $ CommandError "No input to complete"
-        $ ("`wasp completion:list` was called without the input it should complete (`" ++ compLineEnvVarName ++ "` isn't set).\n")
+        $ (styleCode "wasp completion:list" ++ " was called without the input it should complete (" ++ styleLiteral compLineEnvVarName ++ " isn't set).\n")
           ++ "This command isn't meant to be called directly. Your shell calls it to complete Wasp commands as you type.\n"
-          ++ "To set up the completion, run `wasp completion`."
+          ++ "To set up the completion, run "
+          ++ styleCode "wasp completion"
+          ++ "."
     commands =
       [ "new",
         "help",
@@ -78,7 +80,7 @@ printBashCompletionInstruction =
         "   - Bash: " ++ styleLiteral "~/.bashrc",
         "   - Zsh: " ++ styleLiteral "~/.zshrc",
         "",
-        "   Note for Zsh users: the " ++ styleCode "complete" ++ " builtin is provided by Bash, so you need",
+        "   Note for Zsh users: the " ++ styleLiteral "complete" ++ " builtin is provided by Bash, so you need",
         "   to enable Bash completion compatibility first by adding this line above it:",
         styleLiteral "     autoload -Uz +X bashcompinit && bashcompinit",
         "   Frameworks like Oh My Zsh enable this by default, so you can skip this step.",

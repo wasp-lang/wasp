@@ -34,6 +34,7 @@ import Wasp.Project.Env (dotEnvServer)
 import Wasp.Util (checkExitSuccess)
 import Wasp.Util.Docker qualified as Docker
 import Wasp.Util.IO.Process (WriteOutput)
+import Wasp.Util.TextStyle (styleLiteral)
 
 startPostgresDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> Command ()
 startPostgresDevDb waspProjectDir appName devDbOptions =
@@ -47,7 +48,7 @@ startPostgresDevDb waspProjectDir appName devDbOptions =
     throwDbIsAlreadyRunningError :: Dev.Postgres.DevDbSpec -> Command ()
     throwDbIsAlreadyRunningError devDbSpec =
       E.throwError
-        $ CommandError ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port)
+        $ CommandError ("Your PostgreSQL dev database is already running on port " ++ styleLiteral (show devDbSpec.port))
         $ unlines
         $ devDbInfoLines devDbSpec
 
@@ -85,8 +86,8 @@ withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
         devDbOptions.dbPort
         defaultPostgresPort
         []
-        "Choose a different port with --db-port, or free up this one."
-        "Free at least one of those ports by exiting the program listening on it, or choose the port yourself with --db-port."
+        ("Choose a different port with " ++ styleLiteral "--db-port" ++ ", or free up this one.")
+        ("Free at least one of those ports by exiting the program listening on it, or choose the port yourself with " ++ styleLiteral "--db-port" ++ ".")
 
     startDbOnPort :: PortNumber -> Command a
     startDbOnPort port = do
@@ -144,7 +145,7 @@ throwIfDockerIsNotAvailable :: Command ()
 throwIfDockerIsNotAvailable = do
   throwIfExeIsNotAvailable
     "docker"
-    "To run PostgreSQL dev database, Wasp needs `docker` installed and in PATH."
+    ("To run PostgreSQL dev database, Wasp needs " ++ styleLiteral "docker" ++ " installed and in " ++ styleLiteral "PATH" ++ ".")
   throwIfDockerDaemonIsNotReachable
   where
     throwIfDockerDaemonIsNotReachable :: Command ()
@@ -171,10 +172,10 @@ additionalInfoLines devDbSpec =
 devDbInfoLines :: Dev.Postgres.DevDbSpec -> [String]
 devDbInfoLines devDbSpec =
   [ " ℹ Connection URL, in case you might want to connect with external tools:",
-    "     " <> Dev.Postgres.getDevConnectionUrl devDbSpec,
+    "     " <> styleLiteral (Dev.Postgres.getDevConnectionUrl devDbSpec),
     " ℹ Database data is persisted in a Docker volume with the following name"
       <> " (useful to know if you will want to delete it at some point):",
-    "     " <> devDbSpec.dockerVolumeName
+    "     " <> styleLiteral devDbSpec.dockerVolumeName
   ]
 
 throwCustomDatabaseInUseError :: CustomDatabaseSource -> Command a

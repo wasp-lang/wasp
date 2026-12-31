@@ -36,6 +36,7 @@ import Wasp.Project.Db.Migrations (DbMigrationsDir)
 import Wasp.Psl.Ast.Model qualified as Psl.Model
 import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.Psl.Parser.Model qualified as Psl.Parser.Model
+import Wasp.Util.TextStyle (styleLiteral)
 
 data DbTemplatesDir
 
@@ -138,5 +139,5 @@ parseEntity name body = case Psl.Parser.Model.parseBody body of
   Left err ->
     logAndThrowGeneratorError
       $ GenericGeneratorError
-      $ "Error while generating " ++ name ++ " entity: " ++ show err
+      $ "Error while generating " ++ styleLiteral name ++ " entity: " ++ show err
   Right pslBody -> return $ AS.Entity.makeEntity $ Psl.Model.Model name pslBody

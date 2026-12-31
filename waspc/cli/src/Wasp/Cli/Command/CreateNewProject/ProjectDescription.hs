@@ -36,6 +36,7 @@ import Wasp.Cli.Util.Parser (requirePrompter)
 import Wasp.Node.PackageManager (PackageManager)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (indent, kebabToCamelCase, whenM)
+import Wasp.Util.TextStyle (styleValue)
 
 data NewProjectDescription = NewProjectDescription
   { projectName :: NewProjectName,
@@ -95,7 +96,7 @@ obtainNewProjectDescription NewProjectArgs {projectName = projectNameArg, templa
 
 askForName :: Prompter -> Command String
 askForName prompter =
-  liftIO $ prompter.askForRequiredInput "Enter the project name (e.g. my-project)"
+  liftIO $ prompter.askForRequiredInput ("Enter the project name (e.g. " ++ styleValue "my-project" ++ ")")
 
 askForTemplate :: Prompter -> [StarterTemplate] -> Command StarterTemplate
 askForTemplate prompter starterTemplates =
@@ -129,10 +130,10 @@ findTemplateOrThrow availableTemplates templateName = case findTemplateByString 
   Nothing -> throwProjectCreationError invalidTemplateNameError
   where
     invalidTemplateNameError =
-      "The template '"
-        <> templateName
-        <> "' doesn't exist. Available starter templates are: "
-        <> intercalate ", " (map show availableTemplates)
+      "The template "
+        <> styleValue templateName
+        <> " doesn't exist. Available starter templates are: "
+        <> intercalate ", " (map (styleValue . show) availableTemplates)
         <> "."
 
 obtainAvailableTemplateOutputDirPath :: String -> Command (Path' Abs (Dir TemplateOutputDir))
@@ -152,9 +153,9 @@ obtainAvailableTemplateOutputDirPath projectName = do
       do
         whenM (doesDirExist $ toPathAbsDir absTemplateOutputDir)
         $ throwProjectCreationError
-        $ "Directory `"
-          ++ projectDirName
-          ++ "` already exists. Choose a different name or delete the directory first."
+        $ "Directory "
+          ++ styleValue projectDirName
+          ++ " already exists. Choose a different name or delete the directory first."
 
 mkNewProjectDescription :: String -> NewProjectAppName -> Path' Abs (Dir TemplateOutputDir) -> StarterTemplate -> PackageManager -> NewProjectDescription
 mkNewProjectDescription projectName appName absTemplateOutputDir template packageManager =

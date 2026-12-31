@@ -31,6 +31,7 @@ import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
 import Wasp.Psl.Ast.Model qualified as Psl.Model
 import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.SemanticVersion qualified as SV
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 import Wasp.Valid qualified as Valid
 import Wasp.Version qualified as WV
 
@@ -43,7 +44,7 @@ spec_AppSpecValid = do
       it "returns an error if there is no 'app' declaration." $ do
         ASV.validateAppSpec (basicAppSpec {AS.decls = []})
           `shouldBe` [ Valid.GenericValidationError
-                         "You are missing an 'app' declaration in your Wasp app."
+                         ("You are missing an " ++ styleLiteral "app" ++ " declaration in your Wasp app.")
                      ]
       it "returns an error if there are 2 'app' declarations." $ do
         ASV.validateAppSpec
@@ -55,7 +56,7 @@ spec_AppSpecValid = do
               }
           )
           `shouldBe` [ Valid.GenericValidationError
-                         "You have more than one 'app' declaration in your Wasp app. You have 2."
+                         ("You have more than one " ++ styleLiteral "app" ++ " declaration in your Wasp app. You have 2.")
                      ]
 
     describe "'waspVersion' validation" $ do
@@ -80,14 +81,14 @@ spec_AppSpecValid = do
           ASV.validateAppSpec (basicAppSpecWithVersionRange invalidWaspVersion)
             `shouldBe` [ Valid.GenericValidationError $
                            unlines
-                             [ "Invalid Wasp version requirement: " ++ invalidWaspVersion,
+                             [ "Invalid Wasp version requirement: " ++ styleValue invalidWaspVersion,
                                "Make sure to use a npm-compatible version range.",
                                "For example: "
-                                 ++ show (SV.backwardsCompatibleWith WV.waspVersion)
+                                 ++ styleValue (show $ SV.backwardsCompatibleWith WV.waspVersion)
                                  ++ ", "
-                                 ++ show (SV.approximatelyEquivalentTo WV.waspVersion)
+                                 ++ styleValue (show $ SV.approximatelyEquivalentTo WV.waspVersion)
                                  ++ " or "
-                                 ++ show (SV.eq WV.waspVersion)
+                                 ++ styleValue (show $ SV.eq WV.waspVersion)
                              ]
                        ]
 
@@ -98,13 +99,13 @@ spec_AppSpecValid = do
             `shouldBe` [ Valid.GenericValidationError $
                            unlines
                              [ "Your Wasp version does not match the app's requirements.",
-                               "You are running Wasp " ++ show WV.waspVersion ++ ".",
-                               "This app requires Wasp ^" ++ show incompatibleWaspVersion ++ ".",
+                               "You are running Wasp " ++ styleLiteral (show WV.waspVersion) ++ ".",
+                               "This app requires Wasp " ++ styleValue ("^" ++ show incompatibleWaspVersion) ++ ".",
                                "To install a specific version of Wasp, do:",
-                               "  npm i -g @wasp/cli@x.y.z",
-                               "where x.y.z is your desired version.",
-                               "Wasp versions before 0.27 are published under \"@wasp.sh/wasp-cli\" instead.",
-                               "Check https://github.com/wasp-lang/wasp/releases for the list of valid versions."
+                               "  " ++ styleLiteral "npm i -g @wasp/cli@x.y.z",
+                               "where " ++ styleLiteral "x.y.z" ++ " is your desired version.",
+                               "Wasp versions before " ++ styleLiteral "0.27" ++ " are published under " ++ styleLiteral "@wasp.sh/wasp-cli" ++ " instead.",
+                               "Check " ++ styleLiteral "https://github.com/wasp-lang/wasp/releases" ++ " for the list of valid versions."
                              ]
                        ]
 
@@ -164,7 +165,7 @@ spec_AppSpecValid = do
         it "returns an error if there is a page with authRequired and app.auth is not set" $ do
           ASV.validateAppSpec (makeSpec Nothing (Just True))
             `shouldBe` [ Valid.GenericValidationError
-                           "Expected app.auth to be defined since there are Pages with authRequired set to true."
+                           ("Expected " ++ styleLiteral "app.auth" ++ " to be defined since there are Pages with " ++ styleLiteral "authRequired" ++ " set to " ++ styleLiteral "true" ++ ".")
                        ]
         it "contains expected fields" $ do
           ASV.doesUserEntityContainField (makeSpec Nothing Nothing) "id" `shouldBe` Nothing
@@ -272,7 +273,7 @@ spec_AppSpecValid = do
                 )
                 validUserEntity
             )
-            `shouldContain` [Valid.GenericValidationError "Expected app.auth to use either email or username and password authentication, but not both."]
+            `shouldContain` [Valid.GenericValidationError $ "Expected " ++ styleLiteral "app.auth" ++ " to use either email or username and password authentication, but not both."]
 
       describe "should validate that when app.auth is using UsernameAndPassword, user entity is of valid shape." $ do
         let makeSpec appAuth userEntity =
@@ -320,12 +321,12 @@ spec_AppSpecValid = do
         it "returns an error if app.auth is set and user entity without an ID field" $ do
           ASV.validateAppSpec (makeSpec (Just validAppAuth) invalidUserEntityWithoutIdField)
             `shouldBe` [ Valid.GenericValidationError
-                           "Entity 'User' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute)"
+                           ("Entity " ++ styleValue "User" ++ " (referenced by " ++ styleLiteral "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleLiteral "@id" ++ " attribute)")
                        ]
         it "returns an error if app.auth is set and user entity with an ID field that is missing the default attr" $ do
           ASV.validateAppSpec (makeSpec (Just validAppAuth) invalidUserEntityWithoutDefaultAttr)
             `shouldBe` [ Valid.GenericValidationError
-                           "Entity 'User' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute) with a default value"
+                           ("Entity " ++ styleValue "User" ++ " (referenced by " ++ styleLiteral "app.auth.userEntity" ++ ") must have an ID field (specified with the " ++ styleLiteral "@id" ++ " attribute) with a default value")
                        ]
 
       describe "should validate email sender setup." $ do
@@ -399,14 +400,14 @@ spec_AppSpecValid = do
                 }
 
         it "returns an error if no email sender is set but email auth is used" $ do
-          ASV.validateAppSpec (makeSpec Nothing False) `shouldBe` [Valid.GenericValidationError "app.emailSender must be specified when using email auth. You can use the Dummy email sender for development purposes."]
+          ASV.validateAppSpec (makeSpec Nothing False) `shouldBe` [Valid.GenericValidationError $ styleLiteral "app.emailSender" ++ " must be specified when using email auth. You can use the " ++ styleValue "Dummy" ++ " email sender for development purposes."]
         it "returns no error if email sender is defined while using email auth" $ do
           ASV.validateAppSpec (makeSpec (Just mailgunEmailSender) False) `shouldBe` []
         it "returns no error if the Dummy email sender is used in development" $ do
           ASV.validateAppSpec (makeSpec (Just dummyEmailSender) False) `shouldBe` []
         it "returns an error if the Dummy email sender is used when building the app" $ do
           ASV.validateAppSpec (makeSpec (Just dummyEmailSender) True)
-            `shouldBe` [Valid.GenericValidationError "app.emailSender must not be set to Dummy when building for production."]
+            `shouldBe` [Valid.GenericValidationError $ styleLiteral "app.emailSender" ++ " must not be set to " ++ styleValue "Dummy" ++ " when building for production."]
 
     describe "duplicate declarations validation" $ do
       -- Page
@@ -441,14 +442,14 @@ spec_AppSpecValid = do
             ASV.validateAppSpec (basicAppSpec {AS.decls = decls ++ [basicRouteDecl]})
               `shouldBe` [Valid.GenericValidationError expectedErrorMessage]
 
-      testDuplicateDecls [basicAppDecl, pageDecl, pageDecl] "page" "There are duplicate page declarations with name 'testPage'."
-      testDuplicateDecls [basicAppDecl, routeDecl, routeDecl] "route" "There are duplicate route declarations with name 'testRoute'."
-      testDuplicateDecls [basicAppDecl, actionDecl, actionDecl] "action" "There are duplicate action declarations with name 'testAction'."
-      testDuplicateDecls [basicAppDecl, queryDecl, queryDecl] "query" "There are duplicate query declarations with name 'testQuery'."
-      testDuplicateDecls [basicAppDecl, apiDecl1, apiDecl2] "api" "There are duplicate api declarations with name 'testApi'."
-      testDuplicateDecls [basicAppDecl, apiNamespaceDecl1, apiNamespaceDecl2] "apiNamespace" "There are duplicate apiNamespace declarations with name 'testApiNamespace'."
-      testDuplicateDecls [basicAppDecl, entityDecl, entityDecl] "entity" "There are duplicate entity declarations with name 'TestEntity'."
-      testDuplicateDecls [basicAppDecl, jobDecl, jobDecl] "job" "There are duplicate job declarations with name 'testJob'."
+      testDuplicateDecls [basicAppDecl, pageDecl, pageDecl] "page" ("There are duplicate " ++ styleLiteral "page" ++ " declarations with name " ++ styleValue "testPage" ++ ".")
+      testDuplicateDecls [basicAppDecl, routeDecl, routeDecl] "route" ("There are duplicate " ++ styleLiteral "route" ++ " declarations with name " ++ styleValue "testRoute" ++ ".")
+      testDuplicateDecls [basicAppDecl, actionDecl, actionDecl] "action" ("There are duplicate " ++ styleLiteral "action" ++ " declarations with name " ++ styleValue "testAction" ++ ".")
+      testDuplicateDecls [basicAppDecl, queryDecl, queryDecl] "query" ("There are duplicate " ++ styleLiteral "query" ++ " declarations with name " ++ styleValue "testQuery" ++ ".")
+      testDuplicateDecls [basicAppDecl, apiDecl1, apiDecl2] "api" ("There are duplicate " ++ styleLiteral "api" ++ " declarations with name " ++ styleValue "testApi" ++ ".")
+      testDuplicateDecls [basicAppDecl, apiNamespaceDecl1, apiNamespaceDecl2] "apiNamespace" ("There are duplicate " ++ styleLiteral "apiNamespace" ++ " declarations with name " ++ styleValue "testApiNamespace" ++ ".")
+      testDuplicateDecls [basicAppDecl, entityDecl, entityDecl] "entity" ("There are duplicate " ++ styleLiteral "entity" ++ " declarations with name " ++ styleValue "TestEntity" ++ ".")
+      testDuplicateDecls [basicAppDecl, jobDecl, jobDecl] "job" ("There are duplicate " ++ styleLiteral "job" ++ " declarations with name " ++ styleValue "testJob" ++ ".")
 
     describe "operation entities uniqueness validation" $ do
       let makeActionDeclWithEntities name entityNames =
@@ -481,13 +482,39 @@ spec_AppSpecValid = do
       it "returns an error when an action lists the same entity more than once" $ do
         ASV.validateAppSpec (makeSpecWithDecls [makeActionDeclWithEntities "myAction" ["Task", "User", "Task"]])
           `shouldBe` [ Valid.GenericValidationError
-                         "The action 'myAction' lists the same entity more than once in its 'entities' list: \"Task\". Please remove the duplicate entity references."
+                         ("The action " ++ styleValue "myAction" ++ " lists the same entity more than once in its " ++ styleLiteral "entities" ++ " list: " ++ styleValue "Task" ++ ". Please remove the duplicate entity references.")
                      ]
       it "returns an error when a query lists the same entity more than once" $ do
         ASV.validateAppSpec (makeSpecWithDecls [makeQueryDeclWithEntities "myQuery" ["Task", "Task"]])
           `shouldBe` [ Valid.GenericValidationError
-                         "The query 'myQuery' lists the same entity more than once in its 'entities' list: \"Task\". Please remove the duplicate entity references."
+                         ("The query " ++ styleValue "myQuery" ++ " lists the same entity more than once in its " ++ styleLiteral "entities" ++ " list: " ++ styleValue "Task" ++ ". Please remove the duplicate entity references.")
                      ]
+
+    describe "should validate that api routes are unique" $ do
+      let validateApis routes =
+            ASV.validateAppSpec $
+              basicAppSpec
+                { AS.decls =
+                    [basicAppDecl, basicRouteDecl]
+                      ++ [makeBasicApiDecl ("api" ++ show index) route | (index, route) <- zip [1 :: Int ..] routes]
+                }
+      let duplicatesError duplicates =
+            [Valid.GenericValidationError $ styleLiteral "api" ++ " routes must be unique. Duplicates: " ++ duplicates]
+
+      it "returns no error when every route is declared once" $ do
+        validateApis [(AS.Api.GET, "/foo"), (AS.Api.POST, "/foo"), (AS.Api.GET, "/bar")] `shouldBe` []
+      it "names a route once, however many times it is declared" $ do
+        validateApis [(AS.Api.GET, "/foo"), (AS.Api.GET, "/foo"), (AS.Api.GET, "/foo")]
+          `shouldBe` duplicatesError (styleLiteral "GET" ++ " " ++ styleValue "/foo")
+      it "names both routes when one of them takes every method" $ do
+        validateApis [(AS.Api.POST, "/bar"), (AS.Api.ALL, "/bar")]
+          `shouldBe` duplicatesError (styleLiteral "POST" ++ " " ++ styleValue "/bar" ++ " and " ++ styleLiteral "ALL" ++ " " ++ styleValue "/bar")
+      it "separates the groups of duplicates with commas" $ do
+        validateApis [(AS.Api.GET, "/foo"), (AS.Api.GET, "/foo"), (AS.Api.POST, "/bar"), (AS.Api.ALL, "/bar")]
+          `shouldBe` duplicatesError (styleLiteral "GET" ++ " " ++ styleValue "/foo" ++ ", " ++ styleLiteral "POST" ++ " " ++ styleValue "/bar" ++ " and " ++ styleLiteral "ALL" ++ " " ++ styleValue "/bar")
+      it "shows a path that is empty" $ do
+        validateApis [(AS.Api.GET, ""), (AS.Api.GET, "")]
+          `shouldBe` duplicatesError (styleLiteral "GET" ++ " " ++ styleValue "")
 
     describe "should validate that there's at least one 'route' declaration" $ do
       it "returns no error if there is at least one 'route' declaration" $ do
@@ -495,7 +522,7 @@ spec_AppSpecValid = do
       it "returns an error if there are no 'route' declarations" $ do
         ASV.validateAppSpec (basicAppSpec {AS.decls = [basicAppDecl]})
           `shouldBe` [ Valid.GenericValidationError
-                         "You must have at least one route in your app. You can add it using the 'route' declaration."
+                         ("You must have at least one route in your app. You can add it using the " ++ styleLiteral "route" ++ " declaration.")
                      ]
 
     describe "prerender route validation" $ do

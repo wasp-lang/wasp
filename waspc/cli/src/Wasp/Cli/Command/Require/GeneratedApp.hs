@@ -15,6 +15,7 @@ import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.WaspInfo qualified as WaspInfo
 import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common qualified as Project.Common
+import Wasp.Util.TextStyle (styleCode)
 
 data GeneratedAppIsDevelopment
   = GeneratedAppIsDevelopment (Path' Abs (Dir GeneratedAppDir))
@@ -29,7 +30,7 @@ instance Requirable GeneratedAppIsDevelopment where
       noDevelopmentCodeError =
         CommandError
           "Built app does not exist"
-          "You can build the app with the `wasp dev` or `wasp compile` commands."
+          $ "You can build the app with the " ++ styleCode "wasp dev" ++ " or " ++ styleCode "wasp compile" ++ " commands."
 
 data GeneratedAppIsProduction
   = GeneratedAppIsProduction (Path' Abs (Dir GeneratedAppDir))
@@ -44,7 +45,7 @@ instance Requirable GeneratedAppIsProduction where
       noProductionCodeError =
         CommandError
           "Built app does not exist"
-          "You can build the app with the `wasp build` command."
+          $ "You can build the app with the " ++ styleCode "wasp build" ++ " command."
 
 isBuildTypeCompatibleWithGeneratedApp ::
   BuildType.BuildType ->

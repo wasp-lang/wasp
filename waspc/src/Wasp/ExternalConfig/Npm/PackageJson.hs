@@ -30,6 +30,7 @@ import StrongPath (Abs, File, Path')
 import Wasp.ExternalConfig.Npm.Dependency (Dependency)
 import Wasp.ExternalConfig.Npm.Dependency qualified as D
 import Wasp.Util.IO qualified as IOUtil
+import Wasp.Util.TextStyle (styleLiteral)
 
 data PackageJson = PackageJson
   { name :: !(Maybe String),
@@ -130,4 +131,4 @@ class PackageJsonFile f
 parsePackageJsonFile :: (PackageJsonFile f) => Path' Abs (File f) -> IO (Either String PackageJson)
 parsePackageJsonFile packageJsonFile = do
   byteString <- IOUtil.readFileBytes packageJsonFile
-  return $ first ("Error parsing the package.json file: " ++) $ Aeson.eitherDecode byteString
+  return $ first (("Error parsing the " ++ styleLiteral "package.json" ++ " file: ") ++) $ Aeson.eitherDecode byteString

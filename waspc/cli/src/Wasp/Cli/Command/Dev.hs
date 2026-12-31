@@ -43,6 +43,7 @@ import Wasp.Project.RunConfig (ProjectRunConfig (..))
 import Wasp.Reporter (Reporter (..), runTaskWithStatusReport)
 import Wasp.Util.IO.Process (OutputStream (Stdout))
 import Wasp.Util.Network.URI (showUri)
+import Wasp.Util.TextStyle (styleLiteral)
 
 -- | Does initial compile of wasp code and then runs the generated project.
 -- It also listens for any file changes and recompiles and restarts generated project accordingly.
@@ -86,7 +87,7 @@ dev = withArguments devArgsParser $ \args ->
       when (isMcpEnabled appSpec)
         $ cliSendMessageC
         $ Msg.Info
-        $ " ℹ MCP server: " ++ stripTrailingSlash (showUri projectRunConfig.serverUrl) ++ "/mcp"
+        $ " ℹ MCP server: " ++ styleLiteral (stripTrailingSlash (showUri projectRunConfig.serverUrl) ++ "/mcp")
 
       watchOrStartResult <- liftIO $ do
         -- This MVar is used to exchange information between the two processes below running in
@@ -229,4 +230,4 @@ assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig = d
 
     readProjectFileIfExists dotEnvFile =
       findFileInWaspProjectDir waspProjectDir dotEnvFile
-        >>= maybe (return []) (EnvVarWithCtx.readDotEnvFile (SP.fromRelFile dotEnvFile))
+        >>= maybe (return []) (EnvVarWithCtx.readDotEnvFile (styleLiteral $ SP.fromRelFile dotEnvFile))

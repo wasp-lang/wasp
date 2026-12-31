@@ -14,6 +14,7 @@ import Wasp.Node.PackageManager.Detection.ProjectFiles (detectPackageManagerFrom
 import Wasp.Node.PackageManager.Detection.UserAgent (detectPackageManagerFromUserAgent)
 import Wasp.Node.PackageManager.PackageManager (PackageManager (..), defaultPackageManager, supportedPackageManagers)
 import Wasp.Project.Common (WaspProjectDir)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 -- | A package manager that was detected, but that Wasp can't use.
 newtype UnsupportedPackageManager = UnsupportedPackageManager Detection
@@ -58,9 +59,11 @@ getUnsupportedPackageManagerErrorMessage (UnsupportedPackageManager detection) =
     ++ "."
   where
     describeSource = \case
-      PackageManagerField file -> "the packageManager field in " ++ fromAbsFile file
-      DevEnginesField file -> "the devEngines field in " ++ fromAbsFile file
-      ConfigFile file -> fromAbsFile file
-      Lockfile file -> fromAbsFile file
-      InstallMetadata file -> fromAbsFile file
+      PackageManagerField file -> "the " ++ styleLiteral "packageManager" ++ " field in " ++ describeFile file
+      DevEnginesField file -> "the " ++ styleLiteral "devEngines" ++ " field in " ++ describeFile file
+      ConfigFile file -> describeFile file
+      Lockfile file -> describeFile file
+      InstallMetadata file -> describeFile file
       UserAgent -> "the command that started it"
+
+    describeFile = styleValue . fromAbsFile

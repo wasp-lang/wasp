@@ -12,6 +12,7 @@ import Wasp.Cli.Command.Message (cliWriteLineC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Project (compileAndRenderDockerfile)
+import Wasp.Util.TextStyle (styleLiteral)
 
 printDockerfile :: Command ()
 printDockerfile = do
@@ -20,6 +21,6 @@ printDockerfile = do
   console <- getConsole
   dockerfileContentOrCompileErrors <- liftIO $ compileAndRenderDockerfile waspProjectDir (defaultCompileOptions console waspProjectDir)
   either
-    (throwError . CommandError "Displaying Dockerfile failed due to a compilation error in your Wasp project" . unwords)
+    (throwError . CommandError ("Displaying " ++ styleLiteral "Dockerfile" ++ " failed due to a compilation error in your Wasp project") . unwords)
     (cliWriteLineC . T.unpack)
     dockerfileContentOrCompileErrors

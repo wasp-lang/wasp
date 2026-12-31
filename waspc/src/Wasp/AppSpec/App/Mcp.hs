@@ -24,6 +24,7 @@ import Data.Text qualified as T
 import GHC.Generics (Generic)
 import Wasp.AppSpec.Core.Ref (Ref)
 import Wasp.AppSpec.Route (Route)
+import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 data Mcp = Mcp
   { instructions :: String,
@@ -51,7 +52,7 @@ instance FromJSON McpRateLimit where
     case (kind :: T.Text) of
       "disabled" -> pure RateLimitDisabled
       "enabled" -> RateLimitEnabled <$> obj .:? "maxRequests" <*> obj .:? "windowSeconds"
-      other -> fail $ "Unknown McpRateLimit kind: " ++ show other
+      other -> fail $ "Unknown " ++ styleLiteral "McpRateLimit" ++ " kind: " ++ styleValue (T.unpack other)
 
 instance ToJSON McpRateLimit where
   toJSON RateLimitDisabled = object ["kind" .= ("disabled" :: T.Text)]
@@ -71,7 +72,7 @@ instance FromJSON McpInsufficientScope where
   parseJSON = withText "McpInsufficientScope" $ \case
     "stepUp" -> pure StepUp
     "hide" -> pure Hide
-    other -> fail $ "Unknown insufficientScope: " ++ show other
+    other -> fail $ "Unknown " ++ styleLiteral "insufficientScope" ++ ": " ++ styleValue (T.unpack other)
 
 instance ToJSON McpInsufficientScope where
   toJSON StepUp = Aeson.String "stepUp"

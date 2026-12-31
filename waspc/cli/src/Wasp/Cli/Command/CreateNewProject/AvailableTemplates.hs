@@ -87,7 +87,9 @@ openSaasStarterTemplate =
             { name = "saas",
               description =
                 "Everything a SaaS needs! Comes with Auth, ChatGPT API, Tailwind, Stripe payments and more."
-                  <> " Check out https://opensaas.sh/ for more details.",
+                  <> " Check out "
+                  <> styleLiteral "https://opensaas.sh/"
+                  <> " for more details.",
               migratesDbOnCreation = False,
               buildStartingInstructions = \projectDirName ->
                 unlines
@@ -108,7 +110,7 @@ openSaasStarterTemplate =
                     styleLiteral $ "    wasp dev",
                     styleText $ "",
                     styleText $
-                      "Check the README for additional guidance and the link to docs!"
+                      "Check the " <> styleLiteral "README" <> " for additional guidance and the link to docs!"
                   ]
             }
         )
