@@ -3,6 +3,7 @@ module Wasp.Util.TextStyle
     styleCode,
     styleLiteral,
     styleValue,
+    quoteValue,
     applyStyles,
     getAnsiCodeFor,
     ansiEscapeCode,
@@ -45,7 +46,12 @@ styleLiteral str = ansiEscapeCode ++ getAnsiCodeFor Yellow ++ str ++ ansiEscapeC
 -- quotes, so that a value that is empty, or has spaces at its ends, can still
 -- be seen.
 styleValue :: String -> String
-styleValue value = styleLiteral $ "\"" ++ concatMap escapeChar value ++ "\""
+styleValue = styleLiteral . quoteValue
+
+-- | Writes a value the way it is written in a config file or in code: in
+-- double quotes, with the characters that need it escaped.
+quoteValue :: String -> String
+quoteValue value = "\"" ++ concatMap escapeChar value ++ "\""
   where
     escapeChar '"' = "\\\""
     escapeChar '\\' = "\\\\"
