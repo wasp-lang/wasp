@@ -58,6 +58,10 @@ spec_McpValidation = do
   it "checks tool names" $ do
     validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just "ListTasks"}]}
       `shouldHaveErrorContaining` "The MCP tool name \"ListTasks\""
+    validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just ""}]}
+      `shouldHaveErrorContaining` "The MCP tool name (The query \"getTasks\") can't be empty."
+    validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just "  "}]}
+      `shouldHaveErrorContaining` "The MCP tool name (The query \"getTasks\") can't be empty."
     validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just (replicate 65 'a')}]}
       `shouldHaveErrorContaining` "at most 64 characters long"
     validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just "list_tasks"}, tool {AS.McpTool.name = Just "list_tasks"}]}
@@ -87,15 +91,19 @@ spec_McpValidation = do
   it "checks scope names, labels and implies" $ do
     let withScopes scopes = validate defaultSetup {setupScopes = Just scopes}
     withScopes [scope "tasks read" "View"]
-      `shouldHaveErrorContaining` "The MCP scope name \"tasks read\" (app.mcp.scopes) must be non-empty printable ASCII without spaces, quotes, or backslashes."
+      `shouldHaveErrorContaining` "The MCP scope name \"tasks read\" (app.mcp.scopes) must be printable ASCII without spaces, quotes, or backslashes."
     withScopes [scope "" "View"]
-      `shouldHaveErrorContaining` "The MCP scope name \"\" (app.mcp.scopes) must be non-empty"
+      `shouldHaveErrorContaining` "An MCP scope name (app.mcp.scopes) can't be empty."
+    withScopes [scope "  " "View"]
+      `shouldHaveErrorContaining` "An MCP scope name (app.mcp.scopes) can't be empty."
     withScopes [scope "tasks:read" "View", scope "tasks:read" "Read"]
       `shouldHaveErrorContaining` "The MCP scope \"tasks:read\" is declared more than once"
     withScopes [scope "tasks:read" " "]
       `shouldHaveErrorContaining` "The MCP scope \"tasks:read\" needs a label"
     withScopes [(scope "tasks:write" "Edit") {AS.Mcp.implies = Just ["tasks:read"]}]
-      `shouldHaveErrorContaining` "implies \"tasks:read\", which isn't declared"
+      `shouldHaveErrorContaining` "implies the scope \"tasks:read\", which isn't declared"
+    withScopes [(scope "tasks:write" "Edit") {AS.Mcp.implies = Just [""]}]
+      `shouldHaveErrorContaining` "implies a scope with an empty name, which isn't declared"
     withScopes
       [ (scope "a" "A") {AS.Mcp.implies = Just ["b"]},
         (scope "b" "B") {AS.Mcp.implies = Just ["a"]}
@@ -114,11 +122,16 @@ spec_McpValidation = do
     validate defaultSetup {setupActionTools = [tool {AS.McpTool.destructive = Just (AS.McpTool.McpDestructive Nothing)}], setupConfirm = True, setupConfirmAuthRequired = Nothing}
       `shouldHaveErrorContaining` "(app.mcp.confirmRoute) must point to a page with `authRequired: true`"
 
+  it "says in words that a tool needs a scope with an empty name" $ do
+    validate defaultSetup {setupTools = [tool {AS.McpTool.scope = Just ""}]}
+      `shouldHaveErrorContaining` "needs a scope with an empty name, which isn't declared in app.mcp.scopes."
+
   it "checks initialScopes against the declared scopes" $ do
     let withInitial initial = validate defaultSetup {setupScopes = Just validScopes, setupMcpOverrides = \mcp -> mcp {AS.Mcp.initialScopes = Just initial}}
     withInitial ["tasks:read"] `shouldBe` []
     withInitial [] `shouldHaveErrorContaining` "app.mcp.initialScopes can't be empty"
-    withInitial ["tasks:delete"] `shouldHaveErrorContaining` "app.mcp.initialScopes has \"tasks:delete\", which isn't declared"
+    withInitial ["tasks:delete"] `shouldHaveErrorContaining` "app.mcp.initialScopes has the scope \"tasks:delete\", which isn't declared"
+    withInitial [""] `shouldHaveErrorContaining` "app.mcp.initialScopes has a scope with an empty name, which isn't declared"
 
   it "checks the rate limit" $ do
     validate defaultSetup {setupMcpOverrides = \mcp -> mcp {AS.Mcp.rateLimit = Just (AS.Mcp.RateLimitEnabled (Just 0) (Just 60))}}

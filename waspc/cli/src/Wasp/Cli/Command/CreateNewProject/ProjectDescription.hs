@@ -35,7 +35,7 @@ import Wasp.Cli.FileSystem (getAbsPathToDirInCwd)
 import Wasp.Cli.Util.Parser (requirePrompter)
 import Wasp.Node.PackageManager (PackageManager)
 import Wasp.Project.Common (WaspProjectDir)
-import Wasp.Util (indent, kebabToCamelCase, whenM)
+import Wasp.Util (indent, isBlank, kebabToCamelCase, whenM)
 import Wasp.Util.TextStyle (styleValue)
 
 data NewProjectDescription = NewProjectDescription
@@ -130,11 +130,13 @@ findTemplateOrThrow availableTemplates templateName = case findTemplateByString 
   Nothing -> throwProjectCreationError invalidTemplateNameError
   where
     invalidTemplateNameError =
-      "The template "
-        <> styleValue templateName
-        <> " doesn't exist. Available starter templates are: "
+      whatIsWrongWithTemplateName
+        <> " Available starter templates are: "
         <> intercalate ", " (map (styleValue . show) availableTemplates)
         <> "."
+    whatIsWrongWithTemplateName
+      | isBlank templateName = "The template name can't be empty."
+      | otherwise = "The template " <> styleValue templateName <> " doesn't exist."
 
 obtainAvailableTemplateOutputDirPath :: String -> Command (Path' Abs (Dir TemplateOutputDir))
 obtainAvailableTemplateOutputDirPath projectName = do

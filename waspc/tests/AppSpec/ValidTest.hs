@@ -617,6 +617,15 @@ spec_AppSpecValid = do
         testInvalidDeclName makeBasicQueryDecl "my-query"
         testInvalidDeclName makeBasicActionDecl "my action"
 
+      it "says in words that a declaration name is empty" $ do
+        ASV.validateAppSpec (basicAppSpec {AS.decls = [basicAppDecl, makeBasicPageDecl "", basicRouteDecl]})
+          `shouldBe` [ Valid.GenericValidationError $
+                         "Please rename: the declaration with an empty name. Each declaration name:\n"
+                           ++ "  - must start with a letter or an underscore\n"
+                           ++ "  - must contain only letters, numbers, or underscores\n"
+                           ++ "  - must not be a Wasp keyword"
+                     ]
+
       describe "returns no error for valid identifiers" $ do
         testValidDeclName makeBasicPageDecl "Import"
         testValidDeclName makeBasicJobDecl "_1stJob"

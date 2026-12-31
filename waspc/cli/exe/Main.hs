@@ -41,7 +41,7 @@ import Wasp.Cli.Shell (Shell, newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Message qualified as Msg
-import Wasp.Util (indent)
+import Wasp.Util (indent, isBlank)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
 import Wasp.Util.TextStyle qualified as TextStyle
@@ -158,7 +158,10 @@ setDefaultCliEnvVars = do
 throwUnknownCommandError :: [String] -> String -> Command a
 throwUnknownCommandError unknownArgs helpCommand = throwError $ CommandError errorTitle errorMessage
   where
-    errorTitle = "Unknown command " ++ TextStyle.styleValue (unwords unknownArgs)
+    errorTitle
+      | isBlank unknownCommand = "The command can't be empty"
+      | otherwise = "Unknown command " ++ TextStyle.styleValue unknownCommand
+    unknownCommand = unwords unknownArgs
     errorMessage = "Run " ++ TextStyle.styleCode helpCommand ++ " to see the available commands."
 
 {- ORMOLU_DISABLE -}

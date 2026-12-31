@@ -95,6 +95,22 @@ spec_PrismaSchemaValid = do
            in PslV.validatePrismaSchema prismaSchema
                 `shouldBe` [Valid.GenericValidationError $ "You need to specify the " ++ styleLiteral "provider" ++ " field in the " ++ styleLiteral "datasource" ++ " block in your Prisma schema."]
 
+        it "should say in words that the db system is empty" $
+          let prismaSchema =
+                Util.getPrismaSchema
+                  [trimming|
+                    datasource db {
+                      provider = ""
+                      url      = env("DATABASE_URL")
+                    }
+
+                    generator client {
+                      provider = "prisma-client-js"
+                    }
+                  |]
+           in PslV.validatePrismaSchema prismaSchema
+                `shouldBe` [Valid.GenericValidationError $ "The database provider in the " ++ styleLiteral "schema.prisma" ++ " file can't be empty. Wasp supports " ++ styleValue "postgresql" ++ " and " ++ styleValue "sqlite" ++ "."]
+
         it "should return an error when db system is unsupported" $
           let prismaSchema =
                 Util.getPrismaSchema

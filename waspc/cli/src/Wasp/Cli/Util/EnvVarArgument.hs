@@ -9,6 +9,7 @@ where
 import Options.Applicative qualified as Opt
 import Wasp.Cli.Util.PathArgument (FilePathArgument, filePathReader)
 import Wasp.Env (EnvVar)
+import Wasp.Util (isBlank)
 import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 data EnvVarArgument
@@ -47,10 +48,12 @@ envVarArgumentLiteralParser shortOptionName longOptionName helpText =
 -- | Converts a string to an EnvVar, throwing an error if the string is not in
 -- the correct format. The input format is expected to be "NAME=VALUE".
 envVarFromString :: String -> Either String EnvVar
-envVarFromString var =
-  case break (== '=') var of
-    ([], _) -> failure
-    (name, '=' : value) -> Right (name, value)
-    _ -> failure
+envVarFromString var
+  | isBlank var = Left $ "the environment variable can't be empty, it " ++ formatRule
+  | otherwise = case break (== '=') var of
+      ([], _) -> failure
+      (name, '=' : value) -> Right (name, value)
+      _ -> failure
   where
-    failure = Left $ "Environment variable must be in the format " ++ styleLiteral "NAME=VALUE" ++ ": " ++ styleValue var
+    failure = Left $ "Environment variable " ++ formatRule ++ ": " ++ styleValue var
+    formatRule = "must be in the format " ++ styleLiteral "NAME=VALUE"

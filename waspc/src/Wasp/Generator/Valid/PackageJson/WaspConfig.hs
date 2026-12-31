@@ -5,6 +5,7 @@ import Data.Map qualified as M
 import Wasp.AppSpec qualified as AS
 import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Generator.Valid.PackageJson.Common (DependencySpecification, getAllWaspDependencies)
+import Wasp.Util (isBlank)
 import Wasp.Util.TextStyle (styleValue)
 import Wasp.Validator qualified as V
 
@@ -32,6 +33,7 @@ overriddenDepsValidator spec =
 
     overriddenVersionValidator Nothing _ = unrecognizedDepError
     overriddenVersionValidator (Just expectedVersion) actualVersion
+      | isBlank actualVersion = V.failure $ "Wasp requires version " ++ styleValue expectedVersion ++ ", but the override has an empty version."
       | actualVersion == expectedVersion = V.success
       | otherwise = incorrectDepVersionError expectedVersion actualVersion
 

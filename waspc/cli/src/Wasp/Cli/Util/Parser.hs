@@ -3,6 +3,7 @@ module Wasp.Cli.Util.Parser
     withArguments,
     getParserHelpMessage,
     requirePrompter,
+    nonBlankReader,
   )
 where
 
@@ -15,6 +16,7 @@ import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Message (cliWriteLineC)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Prompter (Prompter)
+import Wasp.Util (isBlank)
 
 data ArgsParser a = ArgsParser
   { commandName :: String,
@@ -36,6 +38,15 @@ getParserHelpMessage argsParser =
   where
     -- Must match the flag 'Opt.helper' defines.
     helpFlag = "--help"
+
+-- | Reads an argument that makes no sense when it is empty. It takes what the
+-- argument is (e.g. "the migration name"), for the error.
+nonBlankReader :: String -> Opt.ReadM String
+nonBlankReader argumentDescription = Opt.eitherReader parseNonBlank
+  where
+    parseNonBlank input
+      | isBlank input = Left $ argumentDescription ++ " can't be empty"
+      | otherwise = Right input
 
 -- | Call this before prompting the user.
 -- If there is nobody to answer, the command fails with its full usage, showing
