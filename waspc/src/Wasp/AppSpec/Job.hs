@@ -14,10 +14,8 @@ module Wasp.AppSpec.Job
 where
 
 import Data.Aeson (FromJSON, ToJSON, parseJSON, toJSON)
-import Data.Aeson qualified as Aeson
 import Data.Data (Data)
 import Data.List (intercalate)
-import Data.Text qualified as T
 import GHC.Generics (Generic)
 import Wasp.AppSpec.Core.IsDecl (IsDecl (..))
 import Wasp.AppSpec.Core.Ref (Ref, refName)
@@ -25,7 +23,6 @@ import Wasp.AppSpec.Entity (Entity)
 import Wasp.AppSpec.ExtImport (ExtImport, showExtImportFromProjectDir)
 import Wasp.AppSpec.JSON (JSON (..))
 import Wasp.Inspectable (Inspectable (..), InspectionEntry (InspectionEntry))
-import Wasp.Util.TextStyle (styleLiteral, styleValue)
 
 data Job = Job
   { name :: String,
@@ -59,10 +56,7 @@ data JobExecutor = PgBoss
 instance FromJSON JobExecutor where
   parseJSON executorStr = case executorStr of
     "PgBoss" -> pure PgBoss
-    _ -> fail $ "Failed to parse job executor: " <> describeJsonValue executorStr
-    where
-      describeJsonValue (Aeson.String text) = styleValue (T.unpack text)
-      describeJsonValue jsonValue = styleLiteral (show jsonValue)
+    _ -> fail $ "Failed to parse job executor: " <> show executorStr
 
 -- NOTE: Hand-written for the same single-data-constructor reason as FromJSON above.
 instance ToJSON JobExecutor where
