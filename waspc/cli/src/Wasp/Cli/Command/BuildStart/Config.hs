@@ -16,7 +16,7 @@ import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.Valid qualified as ASV
-import Wasp.Cli.Command (Command, CommandError (CommandError))
+import Wasp.Cli.Command (Command, singleProblemError)
 import Wasp.Cli.Command.BuildStart.ArgumentsParser (BuildStartArgs (..), buildStartArgsParser)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
@@ -82,7 +82,7 @@ makeBuildStartConfig appSpec args projectDir = do
     buildDir = projectDir </> generatedAppDirInWaspProjectDir
 
     noEnvVarsSourcesSpecifiedMsg =
-      CommandError
+      singleProblemError
         "No env vars specified"
         $ "You called "
           ++ styleCode buildStartArgsParser.commandName

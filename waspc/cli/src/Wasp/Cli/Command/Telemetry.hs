@@ -11,7 +11,7 @@ import Data.Foldable (for_)
 import Data.Maybe (isJust)
 import StrongPath qualified as SP
 import System.Environment qualified as ENV
-import Wasp.Cli.Command (Command, CommandError (..), getConsole)
+import Wasp.Cli.Command (Command, getConsole, singleProblemError)
 import Wasp.Cli.Command.Call qualified as Command.Call
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Telemetry.Common (ensureTelemetryCacheDirExists)
@@ -60,7 +60,7 @@ telemetry = do
 considerSendingData :: Command.Call.Call -> Command ()
 considerSendingData cmdCall = (`catchError` const (return ())) $ do
   telemetryDisabled <- liftIO isTelemetryDisabled
-  when telemetryDisabled $ throwError $ CommandError "Telemetry failed" "Telemetry disabled by user."
+  when telemetryDisabled $ throwError $ singleProblemError "Telemetry failed" "Telemetry disabled by user."
 
   telemetryCacheDirPath <- liftIO ensureTelemetryCacheDirExists
 
