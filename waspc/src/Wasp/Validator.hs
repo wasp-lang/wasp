@@ -9,7 +9,7 @@ import Data.Maybe (catMaybes)
 import Data.Typeable (Typeable, cast)
 import Validation qualified as V
 import Wasp.Util (indent)
-import Wasp.Util.TextStyle (stripStyles, styleLiteral, styleValue)
+import Wasp.Util.TextStyle (quoteValue, styleLiteral)
 
 type Validator input = input -> Validation
 
@@ -111,19 +111,23 @@ containsAll expected actual
   | otherwise =
       failure $ "Expected to contain all of " ++ describeValues expected ++ " but got " ++ describeValues actual ++ "."
 
--- | Shows a value of a config file the way the user writes it in that file: a
--- text in quotes, a list in brackets, a boolean in lowercase.
 describeValue :: (Show a, Typeable a) => a -> String
-describeValue value
-  | Just text <- cast value = styleValue text
-  | Just texts <- cast value = describeValues (texts :: [String])
-  | Just boolean <- cast value = styleLiteral $ if boolean then "true" else "false"
-  | otherwise = styleLiteral $ show value
+describeValue = styleLiteral . showConfigValue
 
 describeValues :: (Show a, Typeable a) => [a] -> String
--- The whole list gets one style, so that its brackets and commas read as part
--- of the value.
-describeValues values = styleLiteral $ "[" ++ intercalate ", " (map (stripStyles . describeValue) values) ++ "]"
+describeValues = styleLiteral . showConfigValues
+
+-- | Shows a value of a config file the way the user writes it in that file: a
+-- text in quotes, a list in brackets, a boolean in lowercase.
+showConfigValue :: (Show a, Typeable a) => a -> String
+showConfigValue value
+  | Just text <- cast value = quoteValue text
+  | Just texts <- cast value = showConfigValues (texts :: [String])
+  | Just boolean <- cast value = if boolean then "true" else "false"
+  | otherwise = show value
+
+showConfigValues :: (Show a, Typeable a) => [a] -> String
+showConfigValues values = "[" ++ intercalate ", " (map showConfigValue values) ++ "]"
 
 -- | Runs the inner validator only if the value is Just. If the value is
 -- Nothing, no validation is needed and the validation succeeds.
