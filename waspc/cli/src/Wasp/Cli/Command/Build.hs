@@ -63,8 +63,8 @@ build = ProjectLock.acquireExclusive $ do
     $ liftIO
     $ removeDirectory buildDir
 
+  console <- getConsole
   runTaskC "Building wasp project" $ do
-    console <- getConsole
     (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
     addWarnings $ map problem warnings
     unless (null errors) $ throwError $ makeCompileError errors

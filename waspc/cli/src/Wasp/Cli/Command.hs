@@ -7,6 +7,7 @@ module Wasp.Cli.Command
     singleProblemError,
     addWarnings,
     reportWarningsAddedBy,
+    countWarningsAddedBy,
     reportErrors,
     reportWarnings,
 
@@ -167,6 +168,16 @@ require =
       req <- checkRequirement
       Command $ modify (Requirement req :)
       return req
+
+-- | Runs a part of the command and says how many warnings it added that
+-- nobody has reported yet.
+countWarningsAddedBy :: Command a -> Command (a, Int)
+countWarningsAddedBy commandPart = do
+  context <- Command ask
+  unreportedWarningsCountBefore <- liftIO $ length <$> readIORef context.unreportedWarningsRef
+  result <- commandPart
+  unreportedWarningsCountAfter <- liftIO $ length <$> readIORef context.unreportedWarningsRef
+  return (result, unreportedWarningsCountAfter - unreportedWarningsCountBefore)
 
 -- | Returns how the command ended, and the warnings that it added and nobody
 -- has reported yet.
