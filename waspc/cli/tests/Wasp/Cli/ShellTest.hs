@@ -3,13 +3,14 @@ module Wasp.Cli.ShellTest where
 import Control.Concurrent.Async (wait, withAsync)
 import Control.Exception (bracket)
 import Control.Monad (replicateM)
+import Data.List (isPrefixOf)
 import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetChar, hGetContents', hGetLine, hPutStrLn, hSetBuffering, hSetEncoding, utf8)
 import System.Process (createPipe)
 import System.Timeout (timeout)
 import Test.Hspec
-import Wasp.Cli.Shell.Internal (InteractiveTerminal (..), PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, writeLine)
+import Wasp.Cli.Shell.Internal (InteractiveTerminal (..), LiveTerminal (..), PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, getLiveTerminal, hideLiveLine, newStateVar, resumeLiveLine, showLiveLine, suspendLiveLine, write, writeLine, writeLineAboveLiveLine)
 import Wasp.Util.IO.Process (OutputStream (..))
-import Wasp.Util.TextStyle (styleCode)
+import Wasp.Util.TextStyle (Style (Yellow), ansiEraseLineCode, ansiEscapeCode, applyStyles, styleCode)
 
 spec_writeLine :: Spec
 spec_writeLine = do
@@ -90,6 +91,98 @@ spec_getInteractiveTerminal = do
     it "gives none on CI" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal shell {isOnCi = True} Stdout `shouldBe` Nothing
 
+spec_getLiveTerminal :: Spec
+spec_getLiveTerminal = do
+  describe "getLiveTerminal" $ do
+    it "gives one when the output is a terminal" $ withTerminalShell $ \shell _ -> do
+      getLiveTerminal shell Stdout `shouldBe` Just (LiveTerminal shell Stdout)
+
+    it "gives one when the input isn't a terminal (e.g. `wasp build < /dev/null`)" $ withTerminalShell $ \shell _ -> do
+      getLiveTerminal (withNonTerminalInput shell) Stdout `shouldBe` Just (LiveTerminal (withNonTerminalInput shell) Stdout)
+
+    it "gives none when the output isn't a terminal (e.g. `wasp build > log.txt`)" $ withTerminalShell $ \shell _ -> do
+      getLiveTerminal (withNonTerminalOutput shell) Stdout `shouldBe` Nothing
+
+    it "gives none on CI" $ withTerminalShell $ \shell _ -> do
+      getLiveTerminal shell {isOnCi = True} Stdout `shouldBe` Nothing
+
+    it "gives none when the terminal is dumb" $ withTerminalShell $ \shell _ -> do
+      getLiveTerminal shell {isTerminalDumb = True} Stdout `shouldBe` Nothing
+
+spec_liveLine :: Spec
+spec_liveLine = do
+  describe "the live line" $ do
+    it "shows the text with a spinner in front of it, without ending the line" $ withLiveTerminal $ \terminal user -> do
+      showLiveLine terminal "Building the SDK"
+      user.readWrittenText Stdout (length firstLiveLine) `shouldReturn` Just firstLiveLine
+      hideLiveLine terminal
+
+    it "is erased when it's hidden" $ withLiveTerminal $ \terminal user -> do
+      showLiveLine terminal "Building the SDK"
+      hideLiveLine terminal
+      written <- user.closeOutputAndReadTheRest Stdout
+      written `shouldStartWith` firstLiveLine
+      written `shouldEndWith` eraseLine
+
+    it "stays below a line that is written while it's shown" $ withLiveTerminal $ \terminal user -> do
+      showLiveLine terminal "Building the SDK"
+      writeLineAboveLiveLine terminal "Installed 3 packages"
+      hideLiveLine terminal
+      written <- user.closeOutputAndReadTheRest Stdout
+      written `shouldContain` (eraseLine ++ "Installed 3 packages\n")
+      afterTheFirst (eraseLine ++ "Installed 3 packages\n") written `shouldContain` " Building the SDK"
+
+    it "holds back a line that isn't complete yet, since the live line needs a row of its own" $ withLiveTerminal $ \terminal@(LiveTerminal shell _) user -> do
+      showLiveLine terminal "Building the SDK"
+      write shell Stdout "Installed "
+      write shell Stdout "3 packages\n"
+      hideLiveLine terminal
+      written <- user.closeOutputAndReadTheRest Stdout
+      written `shouldContain` (eraseLine ++ "Installed 3 packages\n")
+
+    it "writes out a line that is still incomplete when it's hidden" $ withLiveTerminal $ \terminal@(LiveTerminal shell _) user -> do
+      showLiveLine terminal "Building the SDK"
+      write shell Stdout "Installed "
+      hideLiveLine terminal
+      user.closeOutputAndReadTheRest Stdout >>= (`shouldEndWith` (eraseLine ++ "Installed "))
+
+    it "gives its place to a newer one and takes it back when that one is hidden" $ withLiveTerminal $ \terminal user -> do
+      showLiveLine terminal "Compiling the project"
+      showLiveLine terminal "Building the SDK"
+      hideLiveLine terminal
+      hideLiveLine terminal
+      written <- user.closeOutputAndReadTheRest Stdout
+      afterTheFirst " Building the SDK" written `shouldContain` " Compiling the project"
+      written `shouldEndWith` eraseLine
+
+    it "is off the screen while it's suspended, and what is written then goes out right away" $ withLiveTerminal $ \terminal@(LiveTerminal shell _) user -> do
+      showLiveLine terminal "Migrating the database"
+      suspendLiveLine terminal
+      write shell Stdout "Enter a name: "
+      user.closeOutputAndReadTheRest Stdout >>= (`shouldEndWith` (eraseLine ++ "Enter a name: "))
+
+    it "comes back when it's resumed" $ withLiveTerminal $ \terminal user -> do
+      showLiveLine terminal "Migrating the database"
+      suspendLiveLine terminal
+      resumeLiveLine terminal
+      hideLiveLine terminal
+      written <- user.closeOutputAndReadTheRest Stdout
+      afterTheFirst eraseLine written `shouldContain` " Migrating the database"
+  where
+    firstLiveLine = applyStyles [Yellow] "⠋" ++ " Building the SDK"
+
+    eraseLine = "\r" ++ ansiEscapeCode ++ ansiEraseLineCode
+
+    afterTheFirst :: String -> String -> String
+    afterTheFirst part text = case breakOnPart text of
+      Just rest -> rest
+      Nothing -> ""
+      where
+        breakOnPart remaining
+          | part `isPrefixOf` remaining = Just $ drop (length part) remaining
+          | null remaining = Nothing
+          | otherwise = breakOnPart $ drop 1 remaining
+
 spec_displayLine :: Spec
 spec_displayLine = do
   describe "displayLine" $ do
@@ -158,6 +251,7 @@ withNonTerminalShell test =
             getShellEnd outputStream = case outputStream of
               Stdout -> output
               Stderr -> errorOutput
+        stateVar <- newStateVar
         test
           Shell
             { input = Stream input (Just False),
@@ -165,7 +259,8 @@ withNonTerminalShell test =
               errorOutput = Stream errorOutput (Just False),
               isOnCi = False,
               isTerminalDumb = False,
-              isColorTurnedOff = False
+              isColorTurnedOff = False,
+              stateVar
             }
           ShellUser
             { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
@@ -198,6 +293,13 @@ withUncheckableInput shell = shell {input = shell.input {isATerminal = Nothing}}
 
 withNonTerminalOutput :: Shell -> Shell
 withNonTerminalOutput shell = shell {output = shell.output {isATerminal = Just False}}
+
+withLiveTerminal :: (LiveTerminal -> ShellUser -> Expectation) -> Expectation
+withLiveTerminal test =
+  withTerminalShell $ \shell user ->
+    case getLiveTerminal shell Stdout of
+      Nothing -> expectationFailure "Expected to get a live terminal"
+      Just terminal -> test terminal user
 
 withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
 withInteractiveTerminal test =

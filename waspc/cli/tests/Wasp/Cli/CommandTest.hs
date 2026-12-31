@@ -64,7 +64,8 @@ newRecordingConsole = do
           { reporter = Reporter {send = \message -> modifyIORef' sentMessagesRef (++ [describeMessage message])},
             writeRawOutput = \_ _ -> return (),
             prompter = Nothing,
-            isMessageOutputATerminal = Just False
+            isMessageOutputATerminal = Just False,
+            handOverTerminal = id
           }
   return (console, sentMessagesRef)
 
@@ -74,6 +75,7 @@ describeMessage = \case
   Msg.Task (Msg.TaskStarted text) -> "started: " ++ text
   Msg.Task (Msg.TaskSucceeded text) -> "succeeded: " ++ text
   Msg.Task (Msg.TaskFailed text) -> "failed: " ++ text
+  Msg.Task Msg.TaskInterrupted -> "interrupted"
   Msg.Failure headline _ -> "error: " ++ headline
   Msg.Warning headline _ -> "warning: " ++ headline
 

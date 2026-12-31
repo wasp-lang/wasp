@@ -44,7 +44,7 @@ runTaskWithEndDescription reporter taskText describeTaskEnd task =
       ExitCaseSuccess taskResult -> case describeTaskEnd taskResult of
         TaskSucceeded details -> sendTaskMessageWithDetails Msg.TaskSucceeded details
         TaskFailed details -> sendTaskMessageWithDetails Msg.TaskFailed details
-      ExitCaseException exception | wasInterrupted exception -> return ()
+      ExitCaseException exception | wasInterrupted exception -> reporter.send $ Msg.Task Msg.TaskInterrupted
       ExitCaseException _ -> sendTaskMessage Msg.TaskFailed
       ExitCaseAbort -> sendTaskMessage Msg.TaskFailed
 

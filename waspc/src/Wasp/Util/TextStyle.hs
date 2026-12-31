@@ -7,6 +7,7 @@ module Wasp.Util.TextStyle
     getAnsiCodeFor,
     ansiEscapeCode,
     ansiResetAllCode,
+    ansiEraseLineCode,
     styleText,
     styleTitle,
     styleStrong,
@@ -152,6 +153,9 @@ ansiEscapeCode = "\ESC"
 
 ansiResetAllCode :: String
 ansiResetAllCode = "[0m"
+
+ansiEraseLineCode :: String
+ansiEraseLineCode = "[2K"
 
 ansiResetForegroundCode :: String
 ansiResetForegroundCode = "[39m"

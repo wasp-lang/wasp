@@ -5,6 +5,7 @@ module Wasp.Cli.Command.Message
     runTaskC,
     describeProblemCounts,
     describeFailureProblemCounts,
+    handOverTerminalC,
   )
 where
 
@@ -63,3 +64,9 @@ describeProblemCounts errorsCount warningsCount =
     describeCount (0, _) = Nothing
     describeCount (1, name) = Just $ "1 " ++ name
     describeCount (count, name) = Just $ show count ++ " " ++ name ++ "s"
+
+-- | See 'handOverTerminal'.
+handOverTerminalC :: Command a -> Command a
+handOverTerminalC action = do
+  console <- getConsole
+  handOverTerminal console action
