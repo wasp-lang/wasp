@@ -59,8 +59,8 @@ spec_Validator = do
 
     specify "eqJust" $ do
       V.eqJust True <-- Just True ~> []
-      V.eqJust True <-- Just False ~> ["Expected " ++ styleLiteral "true" ++ " but got " ++ styleLiteral "false" ++ "."]
-      V.eqJust True <-- Nothing ~> ["Missing value, expected " ++ styleLiteral "true" ++ "."]
+      V.eqJust True <-- Just False ~> ["Expected " ++ styleLiteral "True" ++ " but got " ++ styleLiteral "False" ++ "."]
+      V.eqJust True <-- Nothing ~> ["Missing value, expected " ++ styleLiteral "True" ++ "."]
 
     specify "containsAll" $ do
       V.containsAll (["a", "b"] :: [String])
@@ -74,7 +74,7 @@ spec_Validator = do
         ~> []
       V.containsAll (["a", "b"] :: [String])
         <-- ["a"]
-        ~> ["Expected to contain all of " ++ styleLiteral "[\"a\", \"b\"]" ++ " but got " ++ styleLiteral "[\"a\"]" ++ "."]
+        ~> ["Expected to contain all of " ++ styleLiteral "[\"a\",\"b\"]" ++ " but got " ++ styleLiteral "[\"a\"]" ++ "."]
 
     specify "combined usage" $ do
       let mockData = Map.fromList [("database", "mysql")] :: Map.Map String String
