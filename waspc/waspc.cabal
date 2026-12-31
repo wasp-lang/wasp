@@ -692,6 +692,7 @@ test-suite wasp-cli-tests
     base,
     cli-lib,
     hspec,
+    mtl,
     network,
     network-uri,
     process,
@@ -704,8 +705,10 @@ test-suite wasp-cli-tests
   other-modules:
     Paths_waspc
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
+    Wasp.Cli.Command.MessageTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
+    Wasp.Cli.CommandTest
     Wasp.Cli.Console.Internal.TerminalReporterTest
     Wasp.Cli.PortTest
     Wasp.Cli.ShellTest
