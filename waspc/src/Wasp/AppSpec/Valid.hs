@@ -107,11 +107,11 @@ validateWaspVersion specWaspVersionStr = eitherUnitToErrorList $ do
           [ "Invalid Wasp version requirement: " ++ styleValue specWaspVersionStr,
             "Make sure to use a npm-compatible version range.",
             "For example: "
-              ++ styleLiteral (show $ SV.backwardsCompatibleWith WV.waspVersion)
+              ++ styleValue (show $ SV.backwardsCompatibleWith WV.waspVersion)
               ++ ", "
-              ++ styleLiteral (show $ SV.approximatelyEquivalentTo WV.waspVersion)
+              ++ styleValue (show $ SV.approximatelyEquivalentTo WV.waspVersion)
               ++ " or "
-              ++ styleLiteral (show $ SV.eq WV.waspVersion)
+              ++ styleValue (show $ SV.eq WV.waspVersion)
           ]
 
     incompatibleVersionError :: SV.Version -> SV.Range -> ValidationError
@@ -120,7 +120,7 @@ validateWaspVersion specWaspVersionStr = eitherUnitToErrorList $ do
         unlines
           [ "Your Wasp version does not match the app's requirements.",
             "You are running Wasp " ++ styleLiteral (show actualVersion) ++ ".",
-            "This app requires Wasp " ++ styleLiteral (show expectedVersionRange) ++ ".",
+            "This app requires Wasp " ++ styleValue (show expectedVersionRange) ++ ".",
             "To install a specific version of Wasp, do:",
             indent 2 $ styleLiteral $ getInstallationCommand $ Just "x.y.z",
             "where " ++ styleLiteral "x.y.z" ++ " is your desired version.",
@@ -206,7 +206,8 @@ validateApiRoutesAreUnique spec =
     apiRoutes = AS.Api.httpRoute <$> AS.getApis spec
     groupsOfConflictingRoutes = filter ((> 1) . length) (groupBy routesHaveConflictingDefinitions $ sortBy routeComparator apiRoutes)
 
-    describeRoutes = intercalate " and " . map (\(method, path) -> styleLiteral (show method) ++ " " ++ styleValue path) . nub
+    describeRoutes = intercalate " and " . map describeRoute . nub
+    describeRoute (method, path) = styleLiteral (show method) ++ " " ++ styleValue path
 
     routeComparator :: (AS.Api.HttpMethod, String) -> (AS.Api.HttpMethod, String) -> Ordering
     routeComparator l r | routesHaveConflictingDefinitions l r = EQ
