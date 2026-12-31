@@ -43,4 +43,4 @@ spec_runTaskC = do
                          "warning: first"
                        ]
   where
-    compileError errorHeadline = Problem {headline = errorHeadline, details = ""}
+    compileError errorHeadline = Problem {headline = errorHeadline, details = "", toolOutput = Nothing}

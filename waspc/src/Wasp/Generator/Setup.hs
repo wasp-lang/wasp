@@ -29,7 +29,6 @@ import Wasp.Generator.NpmInstall (installNpmDependenciesWithInstallRecord)
 import Wasp.Generator.SdkGenerator qualified as SdkGenerator
 import Wasp.Job qualified as J
 import Wasp.Reporter (Reporter, runTaskWithStatusReport)
-import Wasp.Util.IO.Process (WriteOutput)
 
 -- | Something a command needs from the generated app, after code generation.
 data SetupGoal
@@ -72,10 +71,10 @@ type Setup = ExceptT [GeneratorError] (WriterT [GeneratorWarning] IO)
 
 -- | Runs the setup steps the goals need, each after its prerequisites.
 -- Stops at the first step that fails.
-setUpGeneratedApp :: [SetupGoal] -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
-setUpGeneratedApp goals spec generatedAppDir reporter writeOutput =
+setUpGeneratedApp :: [SetupGoal] -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> Setup ()
+setUpGeneratedApp goals spec generatedAppDir reporter =
   forM_ (resolveSetupSteps goals) $ \step ->
-    runSetupStep step spec generatedAppDir reporter writeOutput
+    runSetupStep step spec generatedAppDir reporter
 
 runSetup :: Setup a -> IO ([GeneratorWarning], [GeneratorError])
 runSetup setupAction = do
@@ -98,19 +97,19 @@ withPrerequisites = nub . concatMap prerequisitesThenStep
   where
     prerequisitesThenStep step = concatMap prerequisitesThenStep (prerequisites step) ++ [step]
 
-runSetupStep :: SetupStep -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
-runSetupStep step spec generatedAppDir reporter writeOutput = case step of
-  InstallNpmDeps -> installDependencies spec generatedAppDir reporter writeOutput
+runSetupStep :: SetupStep -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> Setup ()
+runSetupStep step spec generatedAppDir reporter = case step of
+  InstallNpmDeps -> installDependencies spec generatedAppDir reporter
   FormatPrismaSchema -> formatPrismaSchema generatedAppDir
-  GeneratePrismaClient -> generatePrismaClient spec generatedAppDir reporter writeOutput
+  GeneratePrismaClient -> generatePrismaClient spec generatedAppDir reporter
   -- todo(filip): Should we consider building SDK as part of code generation?
   -- todo(filip): Avoid building on each setup if we don't need to.
-  BuildSdk -> buildSdk generatedAppDir reporter writeOutput
-  TypeCheckUserCode -> typeCheckUserCode spec reporter writeOutput
+  BuildSdk -> buildSdk generatedAppDir reporter
+  TypeCheckUserCode -> typeCheckUserCode spec reporter
 
-installDependencies :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
-installDependencies spec generatedAppDir reporter writeOutput = do
-  result <- liftIO $ installNpmDependenciesWithInstallRecord reporter writeOutput spec generatedAppDir
+installDependencies :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> Setup ()
+installDependencies spec generatedAppDir reporter = do
+  result <- liftIO $ installNpmDependenciesWithInstallRecord reporter spec generatedAppDir
   either (throwError . pure) return result
 
 formatPrismaSchema :: Path' Abs (Dir GeneratedAppDir) -> Setup ()
@@ -120,26 +119,23 @@ formatPrismaSchema generatedAppDir = do
     Just generatorError -> throwError [generatorError]
     Nothing -> return ()
 
-generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
-generatePrismaClient spec generatedAppDir reporter writeOutput =
+generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> Setup ()
+generatePrismaClient spec generatedAppDir reporter =
   runTaskWithStatusReport reporter "Ensuring the Prisma client is up to date" $ do
-    maybeGeneratorError <- liftIO $ DbGenerator.generatePrismaClient writeOutput spec generatedAppDir
+    maybeGeneratorError <- liftIO $ DbGenerator.generatePrismaClient spec generatedAppDir
     forM_ maybeGeneratorError $ throwError . pure
 
-buildSdk :: Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
-buildSdk generatedAppDir reporter writeOutput =
+buildSdk :: Path' Abs (Dir GeneratedAppDir) -> Reporter -> Setup ()
+buildSdk generatedAppDir reporter =
   runTaskWithStatusReport reporter "Building SDK" $ do
-    result <- liftIO $ SdkGenerator.buildSdk writeOutput generatedAppDir
-    either (throwError . pure . GenericGeneratorError) return result
+    result <- liftIO $ SdkGenerator.buildSdk generatedAppDir
+    either (throwError . pure . GeneratorToolError "Building the SDK failed.") return result
 
-typeCheckUserCode :: AppSpec -> Reporter -> WriteOutput -> Setup ()
-typeCheckUserCode spec reporter writeOutput =
+typeCheckUserCode :: AppSpec -> Reporter -> Setup ()
+typeCheckUserCode spec reporter =
   runTaskWithStatusReport reporter "Type-checking user code" $ do
-    exitCode <- liftIO $ J.run writeOutput $ J.prefixWith J.Wasp typeCheck
-    case exitCode of
-      ExitSuccess -> return ()
-      ExitFailure code ->
-        throwError [GenericGeneratorError $ "User code type-check failed with exit code: " ++ show code]
+    result <- liftIO $ J.runCapturingToolOutput "tsc" typeCheck
+    either (throwError . pure . GeneratorToolError "Your code has type errors.") return result
   where
     typeCheck :: J.Job ExitCode
     typeCheck =

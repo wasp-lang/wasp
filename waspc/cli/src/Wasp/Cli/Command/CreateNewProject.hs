@@ -88,8 +88,8 @@ installDepsForNewProject :: Console -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -
 installDepsForNewProject console absWaspProjectDir =
   installIO console absWaspProjectDir >>= \case
     Right () -> return True
-    Left _err -> do
-      console.reporter.send $ Msg.Warning "The project was created, but dependency installation failed" ""
+    Left npmInstallOutput -> do
+      console.reporter.send $ Msg.Warning "The project was created, but dependency installation failed" "" (Just npmInstallOutput)
       return False
 
 -- | Creates and applies the project's initial migration, so users can run the
@@ -128,6 +128,7 @@ migrateDbForNewProject absWaspProjectDir =
         Msg.Warning
           "The project was created, but its database wasn't migrated"
           (intercalate "\n" (map describeProblem migrationError.errors))
+          Nothing
       return False
 
 -- | This function assumes that the project dir was created inside the current working directory.
@@ -148,3 +149,4 @@ printExtraInstructionsForProject reporter steps =
       ( "Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
           ++ intercalate "\n" (map (indent 4 . styleLiteral) steps)
       )
+      Nothing

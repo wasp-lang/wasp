@@ -10,6 +10,7 @@ import Data.List (dropWhileEnd, intercalate)
 import Wasp.Cli.Shell (LiveTerminal, Shell)
 import Wasp.Cli.Shell qualified as Shell
 import Wasp.Message qualified as Msg
+import Wasp.Problem (ToolOutput (..))
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream)
@@ -43,11 +44,17 @@ renderMessage :: Msg.Message -> String
 renderMessage = \case
   Msg.Info text -> text
   Msg.Task taskMessage -> renderTaskMessage taskMessage
-  Msg.Failure headline details -> renderProblem errorLabel headline details
-  Msg.Warning headline details -> renderProblem warningLabel headline details
+  Msg.Failure headline details maybeToolOutput ->
+    renderProblem errorLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleError) maybeToolOutput
+  Msg.Warning headline details maybeToolOutput ->
+    renderProblem warningLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleWarning) maybeToolOutput
   where
     errorLabel = renderProblemLabel TextStyle.Red "ERROR"
     warningLabel = renderProblemLabel TextStyle.Yellow "WARNING"
+
+    followedBy "" text = text
+    followedBy text "" = text
+    followedBy text moreText = text ++ "\n" ++ moreText
 
 renderTaskMessage :: Msg.TaskMessage -> String
 renderTaskMessage = \case
@@ -65,6 +72,18 @@ renderProblem label headline details = intercalate "\n" (headlineLine : detailsL
     -- Details that come from a tool or an exception often end with a line
     -- break, which would show up as an empty line after the message.
     trimmedDetails = dropWhileEnd isSpace details
+
+-- | Shows what the tool printed behind a gutter, which sets it apart from what
+-- Wasp itself says.
+renderToolOutput :: (String -> String) -> ToolOutput -> String
+renderToolOutput styleGutter failedToolOutput =
+  intercalate "\n" $
+    ("Output of " ++ TextStyle.styleCode failedToolOutput.command ++ ":")
+      : map renderOutputLine (lines failedToolOutput.output)
+      ++ [styleGutter "└─" ++ " exited with code " ++ TextStyle.styleLiteral (show failedToolOutput.exitCode)]
+  where
+    renderOutputLine "" = styleGutter "│"
+    renderOutputLine outputLine = styleGutter "│" ++ " " ++ outputLine
 
 renderProblemLabel :: TextStyle.Style -> String -> String
 renderProblemLabel color name = symbol ++ " " ++ badge
