@@ -289,19 +289,17 @@ printDbUsage =
               "                               If the port is not specified, Wasp picks a free port."
         ],
               "",
-              "  " <> lit "reset" <> ", " <> lit "seed" <> ", " <> lit "migrate-dev" <> " and " <> lit "studio" <> " start the managed dev database if it isn't running,",
-              "  and stop it when they finish. They accept the same options as " <> lit "start" <> " for it:",
+              "  " <> TextStyle.styleLiteral "reset" <> ", " <> TextStyle.styleLiteral "seed" <> ", " <> TextStyle.styleLiteral "migrate-dev" <> " and " <> TextStyle.styleLiteral "studio" <> " start the managed dev database if it isn't running,",
+              "  and stop it when they finish. They accept the same options as " <> TextStyle.styleLiteral "start" <> " for it:",
               "  [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "",
         TextStyle.styleTitle "EXAMPLES",
-              "  " <> lit "wasp db migrate-dev",
-              "  " <> lit "wasp db migrate-dev --name \"Added User entity\"",
-              "  " <> lit "wasp db migrate-dev --create-only",
-              "  " <> lit "wasp db studio",
-              "  " <> lit "wasp db start --db-port 8080"
+              "  " <> TextStyle.styleLiteral "wasp db migrate-dev",
+              "  " <> TextStyle.styleLiteral "wasp db migrate-dev --name \"Added User entity\"",
+              "  " <> TextStyle.styleLiteral "wasp db migrate-dev --create-only",
+              "  " <> TextStyle.styleLiteral "wasp db studio",
+              "  " <> TextStyle.styleLiteral "wasp db start --db-port 8080"
       ]
-  where
-    lit = TextStyle.styleLiteral
 {- ORMOLU_ENABLE -}
 
 cmd :: String -> String
