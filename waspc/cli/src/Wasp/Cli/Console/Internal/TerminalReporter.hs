@@ -31,6 +31,7 @@ renderTaskMessage :: Msg.TaskMessage -> String
 renderTaskMessage = \case
   Msg.TaskStarted text -> "▶ " ++ text
   Msg.TaskSucceeded text -> TextStyle.styleSuccess "✔ DONE" ++ " " ++ text
+  Msg.TaskFailed text -> TextStyle.styleError "✖ FAILED" ++ " " ++ text
 
 renderProblem :: String -> String -> String -> String
 renderProblem label headline details = intercalate "\n" (headlineLine : detailsLines)
