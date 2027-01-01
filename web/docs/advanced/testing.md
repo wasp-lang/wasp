@@ -10,9 +10,11 @@ import { CardLink } from '@site/src/components/CardLink'
 
 Wasp provides helpers for testing your client code with [Vitest](https://vitest.dev/).
 
+This page covers unit and component tests for your client code. To test your whole app the way a user would, including the server, see [End to end tests](../deployment/ci-cd.md#end-to-end-tests), which shows how to run [Playwright](https://playwright.dev/) tests in CI and links to a working [example app](https://github.com/wasp-lang/e2e-test-example).
+
 ## Testing server code
 
-Wasp doesn't provide helpers for testing server code yet. You can follow the progress in [this GitHub issue](https://github.com/wasp-lang/wasp/issues/2049).
+Wasp doesn't provide helpers for testing server code yet. You can follow the progress in [this GitHub issue](https://github.com/wasp-lang/wasp/issues/2049). Until then, [end to end tests](../deployment/ci-cd.md#end-to-end-tests) are a way to cover your server code, since they exercise it through the running app.
 
 ## Setting up client tests
 
