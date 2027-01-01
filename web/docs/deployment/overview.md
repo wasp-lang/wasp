@@ -39,6 +39,16 @@ We'll show you different ways of how to deploy your app in the [deployment metho
 
 Server needs to be able to communicate with the database, we'll show you how to set that up using [env variables](./env-vars.md).
 
+### Deploying parts independently
+
+You can deploy all three parts together with one provider, or put each part on a different provider. The parts communicate over HTTP and PostgreSQL, so mixing providers works as long as these constraints are met:
+
+- **Client app (static files):** Deploy the built `web-app/build` files to any static host or CDN, such as [Netlify](https://www.netlify.com/), [Cloudflare Pages](https://pages.cloudflare.com/), or [Vercel](https://vercel.com/). It needs to know the server's public URL through `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` as described in [env variables](./env-vars.md).
+- **Server app (Node.js):** Deploy the generated server app with its `Dockerfile` to any host that runs a Node.js process or Docker container, such as [Fly.io](https://fly.io/), [Railway](https://railway.com/), or [Render](https://render.com/). It must be able to reach the database and have the server env variables set. If your host runs many instances or serverless functions, consider a pooled database connection as described in [Connection poolers](../guides/deployment/database/connection-poolers.md).
+- **Database (PostgreSQL):** Use any PostgreSQL host reachable from the server, such as [Supabase](../guides/deployment/database/supabase.md), [Neon](https://neon.tech/), [Prisma Postgres](https://www.prisma.io/postgres), or a database on your own server. If your provider gives you pooled and direct connection strings, read [Connection poolers](./database.md#connection-poolers) before setting `DATABASE_URL`.
+
+For provider-specific steps, see the [cloud provider guides](./methods/cloud-providers.md), the [self-hosted guides](./methods/self-hosted.md), or the [database guides](../guides/deployment/database/).
+
 ### Deploying your app
 
 In the following sections, we'll go through all the different things you need to know about deployment:
