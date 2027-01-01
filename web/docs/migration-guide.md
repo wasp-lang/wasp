@@ -705,7 +705,7 @@ export default app({
 
 #### 20. Install Python or OpenSSL if your server code runs them
 
-The generated Dockerfile no longer installs `python3` and `openssl` in the final image, because the Wasp server doesn't use them. If your server code needs them, install them in a [custom Dockerfile](./deployment/methods/overview#customizing-the-dockerfile):
+The generated Dockerfile no longer installs `python3` and `openssl` in the final image, because the Wasp server doesn't use them. If your server code needs them, install them in a [custom Dockerfile](./deployment/extras#customizing-the-dockerfile):
 
 ```dockerfile title="Dockerfile"
 RUN apk add --no-cache python3 openssl

@@ -202,7 +202,7 @@ The server runs with your project's root directory as its working directory, bot
 `wasp dev` watches your project's `src/` folder and top-level files. If your server writes there, `wasp dev` restarts the server or rebuilds your app, and a server that writes into `src/` on startup gets stuck in a restart loop. Write files to a subfolder of the project root instead, like `uploads/`.
 :::
 
-In the Docker image that `wasp build` generates, the project root is `/app`. The image doesn't include your project's files, so if your server reads any of them at runtime, keep them in `src/` and copy them into the image with a [custom Dockerfile](../../deployment/methods/overview.md#customizing-the-dockerfile):
+In the Docker image that `wasp build` generates, the project root is `/app`. The image doesn't include your project's files, so if your server reads any of them at runtime, keep them in `src/` and copy them into the image with a [custom Dockerfile](../../deployment/extras.md#customizing-the-dockerfile):
 
 ```dockerfile title="Dockerfile"
 COPY src/data/ /app/src/data/
