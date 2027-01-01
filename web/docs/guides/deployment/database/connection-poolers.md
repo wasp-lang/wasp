@@ -58,7 +58,7 @@ In production, Wasp applies pending migrations with its internal `db-migrate-pro
 
 ### With a generated Dockerfile
 
-Most deployment methods, including Wasp Deploy and our self-hosted guides, use the [Dockerfile that Wasp generates](../../../deployment/methods/overview.md#customizing-the-dockerfile). Its server applies migrations every time it starts, using its own `DATABASE_URL`.
+Most deployment methods, including Wasp Deploy and our self-hosted guides, use the [Dockerfile that Wasp generates](../../../deployment/extras.md#customizing-the-dockerfile). Its server applies migrations every time it starts, using its own `DATABASE_URL`.
 
 To change that, **create a `Dockerfile` in your project's root directory with the following content**. Wasp appends it to the end of the generated Dockerfile, so it becomes part of the server's final build stage:
 

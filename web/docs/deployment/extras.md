@@ -1,7 +1,7 @@
 ---
 title: "Deployment extras: custom domain, CDN and DDoS"
 sidebar_label: Extras
-description: Set up a custom domain for a Wasp client and server, add a CDN and DDoS protection such as Cloudflare, and read how production ready Wasp apps are.
+description: Set up a custom domain for a Wasp client and server, add a CDN and DDoS protection such as Cloudflare, customize the generated Dockerfile, and read how production ready Wasp apps are.
 ---
 
 # Deployment extras
@@ -77,6 +77,34 @@ When deploying your Wasp app, you might want to consider using a Content Deliver
 We recommend using [Cloudflare](https://www.cloudflare.com/) for both CDN and DDoS protection. It's easy to set up and provides a free tier that should be enough for most small to medium-sized apps.
 
 There are other CDN providers like [Fastly](https://www.fastly.com/), [Bunny](https://bunnycdn.com/) and [Amazon Cloudfront](https://aws.amazon.com/cloudfront/) that you can consider as well.
+
+### Customizing the Dockerfile
+
+By default, Wasp generates a multi-stage Dockerfile.
+This file is used to build and run a Docker image with the Wasp-generated server code.
+It also runs any pending migrations.
+
+You can **add extra steps to this multi-stage `Dockerfile`** by creating your own `Dockerfile` in the project's root directory.
+If Wasp finds a Dockerfile in the project's root, it appends its contents at the _bottom_ of the default multi-stage Dockerfile.
+
+Since the last definition in a Dockerfile wins, you can override or continue from any existing build stages.
+You can also choose not to use any of our build stages and have your own custom Dockerfile used as-is.
+
+A few things to keep in mind:
+
+- If you override an intermediate build stage, no later build stages will be used unless you reproduce them below.
+- The generated Dockerfile's content is dynamic and depends on which features your app uses. The content can also change in future releases, so please verify it from time to time.
+- Make sure to supply `ENTRYPOINT` in your final build stage. Your changes won't have any effect if you don't.
+
+Read more in the official Docker docs on [multi-stage builds](https://docs.docker.com/build/building/multi-stage/).
+
+To see what your project's (potentially combined) Dockerfile will look like, run:
+
+```shell
+wasp dockerfile
+```
+
+Join our [Discord](https://discord.gg/rzdnErX) if you have any questions, or if you need more customization than this hook provides.
 
 ### Are Wasp apps production ready?
 
