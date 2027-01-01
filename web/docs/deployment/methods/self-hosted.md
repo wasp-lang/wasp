@@ -57,8 +57,16 @@ To self-host your Wasp app, you'll follow these general steps:
 3. Install dependencies with **`wasp install`** and build your app with **`wasp build`**.
 4. Build and run the **server app**.
    - Wasp gives you a `Dockerfile` in the `.wasp/out` directory that you can use to build and run the server app.
+   - From your project root, build the Docker image using `.wasp/out` as the build context:
+     ```shell
+     docker build -t myapp-server .wasp/out
+     ```
+   - Create an env file (for example, `.env.production`) with your server env variables, such as `DATABASE_URL`, `WASP_WEB_CLIENT_URL`, `WASP_SERVER_URL`, and `PORT`, then run the image:
+     ```shell
+     docker run -d --name myapp-server --env-file .env.production -p 3001:3001 myapp-server
+     ```
+     The generated server applies pending database migrations when it starts.
    - We are using Docker to run the server app, but you can run it without Docker if you prefer - just make sure to replicate the setup in the `Dockerfile`.
-   - When you run the server app with Docker, you need to set up the server env variables. You can do this with a `.env` file or by passing the env variables directly to the `docker run` command.
 5. Start the **database** on the server or use a managed database service.
    - We usually run the database in Docker on the same server, but you can run the database directly on the server.
    - You can also use a managed database service which you can connect to from your server. This is a great option if you don't want to manage the database yourself, but it can be more expensive.
