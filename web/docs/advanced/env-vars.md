@@ -45,7 +45,7 @@ You can read them from the client code like this:
   </TabItem>
 </Tabs>
 
-The `env` object only contains the [Wasp-defined client env vars](#wasp-client-env-vars) and the ones in your [validation schema](#custom-env-var-validations). Any other env var is `undefined`, even if its name starts with `REACT_APP_`.
+The `env` object only contains the [Wasp-defined client env vars](#wasp-client-env-vars) and the ones in your [validation schema](#custom-env-var-validations). Any other env var is `undefined`, even if its name starts with `REACT_APP_`. To access your own env vars through `env`, add them to an env validation schema; otherwise you can read them directly from `import.meta.env`.
 
 Read more about the `env` object in the [API reference](#client-env-vars-api).
 
@@ -87,7 +87,7 @@ You can read the env vars from server code like this:
   </TabItem>
 </Tabs>
 
-The `env` object only contains the [Wasp-defined server env vars](#wasp-server-env-vars) and the ones in your [validation schema](#custom-env-var-validations). Any other env var is `undefined`.
+The `env` object only contains the [Wasp-defined server env vars](#wasp-server-env-vars) and the ones in your [validation schema](#custom-env-var-validations). Any other env var is `undefined`. To access your own env vars through `env`, add them to an env validation schema; otherwise you can read them directly from `process.env`.
 
 Read more about the `env` object in the [API reference](#server-env-vars-1).
 
@@ -298,9 +298,11 @@ As an alternative, you can use single quotes to avoid escaping the quotes inside
 PG_BOSS_NEW_OPTIONS='{"connectionString":"...db url...","expireInSeconds":60,"retryLimit":3}'
 ```
 
-## Custom Env Var Validations
+## Using your own env vars {#custom-env-var-validations}
 
-If your code requires some environment variables, you usually want to ensure that they are correctly defined. In Wasp, you can define your environment variables validation by defining a [Zod object schema](https://zod.dev/?id=basic-usage) and telling Wasp to use it.
+To access your own environment variables through the `env` object from `wasp/client` or `wasp/server`, you **must** include them in a validation schema. Defining a schema also makes sure they are correctly defined. If you don't want to validate your env vars, you can skip this section and use `import.meta.env` (client) or `process.env` (server) directly.
+
+In Wasp, you define your environment variable validation by defining a [Zod object schema](https://zod.dev/?id=basic-usage) and telling Wasp to use it.
 
 :::info What is Zod?
 
