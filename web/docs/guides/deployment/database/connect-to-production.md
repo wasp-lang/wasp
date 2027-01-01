@@ -1,7 +1,7 @@
 ---
 title: "Connect to your production database: SQL shell and Database Studio"
 sidebar_label: Connect to Production
-description: Open a SQL shell or Prisma Studio on your Wasp app's production database on Fly.io, Railway, Heroku, Render, Supabase, Neon, or any PostgreSQL host, and change data safely.
+description: Open a SQL shell or Prisma Studio on your Wasp app's production database on Fly.io, Railway, Render, Supabase, Neon, or any PostgreSQL host, and change data safely.
 comments: true
 ---
 
@@ -81,25 +81,6 @@ railway connect Postgres --environment production --tunnel-only
 ```
 
 Keep it running in its own terminal while you work, and press `Ctrl+C` to close the tunnel when you're done.
-
-### Heroku {#heroku}
-
-Replace `my-wasp-app` with your Heroku app's name.
-
-#### SQL shell
-
-Use the [command for your database plan](https://devcenter.heroku.com/articles/managing-heroku-postgres-using-cli#data-pg-psql-and-pg-psql):
-
-- Advanced plans: `heroku data:pg:psql DATABASE_URL -a my-wasp-app`
-- All other plans: `heroku pg:psql -a my-wasp-app`
-
-#### Connection string
-
-Print the connection string your Wasp server uses:
-
-```bash
-heroku config:get DATABASE_URL -a my-wasp-app
-```
 
 ### Render {#render}
 

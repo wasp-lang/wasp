@@ -29,6 +29,7 @@ export const docsRedirects: DocsRedirect[] = [
   { from: "/docs/guides/auth-ui",                                     to: "/docs/features/auth/ui" },
   { from: "/docs/guides/crud",                                        to: "/docs/guides/legacy/crud" },
   { from: "/docs/guides/debugging/db-studio-fly-io",                  to: "/docs/guides/deployment/database/connect-to-production#flyio" },
+  { from: "/docs/guides/deployment/cloud-providers/heroku",          to: "/docs/0.27/guides/deployment/cloud-providers/heroku" },
   { from: "/docs/guides/email-auth",                                  to: "/docs/features/auth/email/overview" },
   { from: "/docs/guides/middleware-customization",                    to: "/docs/advanced/server-customization/middleware" },
   { from: "/docs/guides/testing",                                     to: "/docs/advanced/testing" },
