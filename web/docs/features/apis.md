@@ -175,7 +175,7 @@ For more information about middleware configuration, please see: [Middleware Con
 
 ## Using Entities in APIs
 
-In many cases, resources used in APIs will be [Entities](./data/entities.md).
+In many cases, resources used in APIs will be [Entities](./data/entities.md). For the shared `context.entities` mechanism, see [Using Entities in server contexts](./data/entities.md#using-entities-in-server-contexts).
 To use an Entity in your API, add it to the `api` spec in Wasp:
 
 ```ts title="main.wasp.ts"

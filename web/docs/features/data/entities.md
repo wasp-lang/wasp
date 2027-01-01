@@ -131,7 +131,26 @@ Let's see how you can define and work with Wasp Entities:
 
 #### Using Entities in Operations
 
-Most of the time, you will be working with Entities within the context of [Operations (Queries & Actions)](./operations/overview). We'll see how that's done on the next page.
+Most of the time, you will be working with Entities within the context of [Operations (Queries & Actions)](./operations/overview). See [Using Entities in server contexts](#using-entities-in-server-contexts) for how Wasp injects Entities into server functions.
+
+## Using Entities in server contexts {#using-entities-in-server-contexts}
+
+Queries, Actions, APIs and Jobs are all server functions that can work with Entities through the `context` argument. To give a server function access to Entities, list them in its Wasp declaration:
+
+- a [Query](./operations/queries.md#using-entities-in-queries) uses `query(myQuery, { entities: ["Task"] })`
+- an [Action](./operations/actions.md#using-entities-in-actions) uses `action(myAction, { entities: ["Task"] })`
+- an [API](../apis.md#using-entities-in-apis) uses `api("GET", "/path", myApi, { entities: ["Task"] })`
+- a [Job](../jobs.md) uses `job(myJob, { executor: "PgBoss", entities: ["Task"] })`
+
+Wasp injects the listed Entities into that function's `context` argument. Each Entity is available as `context.entities.<EntityName>`, which exposes Prisma's CRUD API for that model:
+
+```ts
+export const getTasks = async (args, context) => {
+  return context.entities.Task.findMany({});
+};
+```
+
+The declaration options and handler types differ slightly for each server function type; follow the page-specific sections linked above for the full examples.
 
 #### Using Entities directly
 

@@ -501,7 +501,7 @@ To change this, set `retry` for a [single Query](../../../api/wasp/client/operat
 
 ### Using Entities in Queries
 
-In most cases, resources used in Queries will be [Entities](../entities.md).
+In most cases, resources used in Queries will be [Entities](../entities.md). For the shared `context.entities` mechanism, see [Using Entities in server contexts](../entities.md#using-entities-in-server-contexts).
 To use an Entity in your Query, add it to the `query` spec in Wasp:
 
 ```ts title="main.wasp.ts"

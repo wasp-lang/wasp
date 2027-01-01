@@ -23,6 +23,8 @@ Wasp supports background jobs that can help you with this:
 
 ## Using Jobs
 
+Jobs use the same `context.entities` mechanism as other server functions; see [Using Entities in server contexts](./data/entities.md#using-entities-in-server-contexts).
+
 ### Job spec and Usage
 
 Let's write an example Job that will print a message to the console and return a list of tasks from the database.

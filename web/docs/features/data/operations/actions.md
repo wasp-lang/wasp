@@ -467,7 +467,7 @@ To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Requ
 
 ### Using Entities in Actions
 
-In most cases, resources used in Actions will be [Entities](../entities.md).
+In most cases, resources used in Actions will be [Entities](../entities.md). For the shared `context.entities` mechanism, see [Using Entities in server contexts](../entities.md#using-entities-in-server-contexts).
 To use an Entity in your Action, add it to the `action` spec in Wasp:
 
 ```ts title="main.wasp.ts"
