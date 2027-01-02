@@ -1,5 +1,6 @@
 module Project.ExternalConfig.WaspTsConfigTest (spec_WaspTsConfig) where
 
+import Control.Monad (forM_)
 import Data.List (isInfixOf)
 import Test.Hspec
 import Wasp.ExternalConfig.TsConfig qualified as T
@@ -11,6 +12,15 @@ spec_WaspTsConfig = do
   describe "waspTsConfigValidator" $ do
     it "returns no errors for a valid tsconfig" $
       validate validTsConfig `shouldBe` []
+
+    it "accepts the lowercase target and library emitted by TypeScript" $ do
+      let options = validCompilerOptions {T.target = Just "es2025", T.lib = Just ["es2025"]}
+      validate (validTsConfig {T.compilerOptions = Just options}) `shouldBe` []
+
+    it "requires exactly the ES2025 library" $
+      forM_ [Nothing, Just [], Just ["es2024"], Just ["es2025", "dom"]] $ \lib ->
+        assertReturnsValidationErrorMentioningField "lib" $
+          validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.lib = lib})}
 
     it "returns an error when a compilerOption has a wrong value"
       $ assertReturnsValidationErrorMentioningField "strict"

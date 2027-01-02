@@ -12,6 +12,22 @@ spec_SrcTsConfig = do
     it "returns no errors for a valid tsconfig" $
       validate validTsConfig `shouldBe` []
 
+    it "accepts enum-like options with mixed casing" $ do
+      let options =
+            validCompilerOptions
+              { T._module = Just "ESNext",
+                T.moduleResolution = Just "Bundler",
+                T.moduleDetection = Just "Force",
+                T.jsx = Just "React-JSX"
+              }
+      validate (validTsConfig {T.compilerOptions = Just options}) `shouldBe` []
+
+    it "keeps package names and paths case-sensitive" $ do
+      assertReturnsValidationErrorMentioningField "types" $
+        validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.types = Just ["React", "node"]})}
+      assertReturnsValidationErrorMentioningField "outDir" $
+        validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.outDir = Just ".wasp/out/User"})}
+
     it "returns an error when a compilerOption has a wrong value"
       $ assertReturnsValidationErrorMentioningField "moduleResolution"
       $ validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.moduleResolution = Just "nodenext"})}
