@@ -22,6 +22,12 @@ spec_SrcTsConfig = do
               }
       validate (validTsConfig {T.compilerOptions = Just options}) `shouldBe` []
 
+    it "keeps package names and paths case-sensitive" $ do
+      assertReturnsValidationErrorMentioningField "types" $
+        validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.types = Just ["React", "node"]})}
+      assertReturnsValidationErrorMentioningField "outDir" $
+        validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.outDir = Just ".wasp/out/User"})}
+
     it "returns an error when a compilerOption has a wrong value"
       $ assertReturnsValidationErrorMentioningField "moduleResolution"
       $ validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.moduleResolution = Just "nodenext"})}

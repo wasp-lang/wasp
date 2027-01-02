@@ -17,7 +17,9 @@ import Data.Aeson
   )
 import Data.Aeson qualified as Aeson
 import Data.ByteString.Lazy.UTF8 qualified as BS
+import Data.Char (toLower)
 import Data.Map.Strict (Map)
+import Data.String (IsString)
 import GHC.Generics (Generic)
 import StrongPath (Abs, File, Path', basename, fromRelFile)
 import Wasp.Util (indent)
@@ -33,18 +35,24 @@ data TsConfig = TsConfig
   }
   deriving (Show, Generic, FromJSON)
 
+newtype CaseInsensitiveString = CaseInsensitiveString String
+  deriving newtype (FromJSON, IsString, Show)
+
+instance Eq CaseInsensitiveString where
+  CaseInsensitiveString a == CaseInsensitiveString b = map toLower a == map toLower b
+
 data CompilerOptions = CompilerOptions
-  { _module :: !(Maybe String),
-    target :: !(Maybe String),
+  { _module :: !(Maybe CaseInsensitiveString),
+    target :: !(Maybe CaseInsensitiveString),
     composite :: !(Maybe Bool),
     skipLibCheck :: !(Maybe Bool),
-    moduleResolution :: !(Maybe String),
-    moduleDetection :: !(Maybe String),
+    moduleResolution :: !(Maybe CaseInsensitiveString),
+    moduleDetection :: !(Maybe CaseInsensitiveString),
     isolatedModules :: !(Maybe Bool),
-    jsx :: !(Maybe String),
+    jsx :: !(Maybe CaseInsensitiveString),
     strict :: !(Maybe Bool),
     esModuleInterop :: !(Maybe Bool),
-    lib :: !(Maybe [String]),
+    lib :: !(Maybe [CaseInsensitiveString]),
     types :: !(Maybe [String]),
     paths :: !(Maybe (Map String [String])),
     allowJs :: !(Maybe Bool),
