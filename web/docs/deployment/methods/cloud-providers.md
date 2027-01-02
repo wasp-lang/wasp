@@ -60,7 +60,7 @@ You'll have to [switch to PostgreSQL](../../features/data/databases.md#migrating
 
 There's a Dockerfile that defines an image for building the server in the `.wasp/out` directory.
 
-To run the server in production, deploy this Docker image to a hosting provider and make sure the required env variables are correctly set up. Usually, you use the provider's dashboard UI or a CLI tool to set up these env variables.
+To run the server in production, deploy this Docker image to a hosting provider and make sure the required env variables are correctly set up. Usually, you use the provider's dashboard UI or a CLI tool to set up these env variables. For a concrete example of building and running the image with Docker, including the env file and starting the database first, see the [manual deployment steps](./self-hosted.md#manual-deployment).
 
 Check the [required server env variables](../env-vars.md#server-env-vars) and make sure they are set up for your server.
 
