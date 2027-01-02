@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { resolve } from "path";
 import { fileURLToPath, pathToFileURL } from "url";
 
 import { Command } from "commander";
@@ -9,7 +10,7 @@ import morgan from "morgan";
 import { Server } from "socket.io";
 
 function getUrlFromRelativePathToCwd(path: string) {
-  return pathToFileURL(path);
+  return pathToFileURL(resolve(process.cwd(), path));
 }
 
 const program = new Command();
